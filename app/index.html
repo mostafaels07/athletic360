@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Athletic 360° app</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAuMDAgMTAwLjAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkF0aGxldGljIDM2MMKwIj48dGl0bGU+QXRobGV0aWMgMzYwwrA8L3RpdGxlPjxyZWN0IHdpZHRoPSIxMDAuMDAiIGhlaWdodD0iMTAwLjAwIiByeD0iMjIuNTAiIGZpbGw9IiNmZjNkMmUiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNi41NiAyMikiPjxwYXRoIGQ9Ik0yMy43NiA1NS4xMiAyMy42IDQ4LjE2UTIzLjY4IDQ4IDIzLjUyIDQ3Ljg4UTIzLjM2IDQ3Ljc2IDIzLjIgNDcuNzZIMTQuOFExNC4zMiA0Ny43NiAxNC4zMiA0OC4xNkwxMi41NiA1NS4xMlExMi4zMiA1NiAxMS40NCA1NkgwLjRRLTAuNTYgNTYgLTAuMjQgNTQuOTZMMTcuNiAwLjg4UTE3Ljg0IC03LjExZS0xNSAxOC43MiAtNy4xMWUtMTVIMzEuMzZRMzIuMzIgLTcuMTFlLTE1IDMyLjMyIDAuODhMMzYuOCA1NC45NlY1NS4yUTM2LjggNTYgMzUuOTIgNTZIMjQuNjRRMjMuNzYgNTYgMjMuNzYgNTUuMTJaTTE3LjYgMzcuNTJIMjIuOFEyMy4yIDM3LjUyIDIzLjIgMzcuMTJMMjIuNjQgMTguODhRMjIuNjQgMTguNTYgMjIuNDggMTguNTZRMjIuMzIgMTguNTYgMjIuMTYgMTguODhMMTcuMzYgMzcuMTJRMTcuMzYgMzcuNTIgMTcuNiAzNy41MloiIGZpbGw9IiNmZmZmZmYiLz48Y2lyY2xlIGN4PSI1MS45MCIgY3k9IjExLjYyIiByPSI4LjQwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iNi40NCIvPjwvZz48L3N2Zz4=">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:image" content="thumb.png">
+<meta name="claude:search" content="Mobile app prototype for Athletic 360°, a sports performance testing lab in Egypt using Italian TecnoBody technology. Athletes and parents sign up with a safety check and data consent, see a lab-verified performance index, where they rank in their age group, a performance passport radar chart, practice reaction and jump tests, and book a testing slot with a prep checklist and privacy controls, in English or Arabic. Dark kinetic sports-tech phone app, like a fitness tracker or athlete combine app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,600;1,700;1,800&family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0f;--p1:#15171c;--p2:#1e2128;--ln:#2a2e37;--ink:#f3f3f0;--mu:#a3a6ae;--ac:#ff3d2e;--sp:#6fc8ff;--ok:#3ddc84;--d:'Barlow Condensed','Cairo',sans-serif;--b:'Inter','Cairo',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#050506;color:var(--ink);font:16px/1.5 var(--b);display:grid;place-items:center;overflow:hidden}
+[dir=rtl]{--d:'Cairo','Barlow Condensed',sans-serif;--b:'Cairo','Inter',sans-serif}
+svg{direction:ltr}
+.phone{width:100%;height:100%;background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column}
+@media(min-width:600px) and (min-height:760px){body{background:radial-gradient(60% 60% at 50% 40%,#2a0f0d,#050506)}.phone{width:400px;height:min(860px,94vh);border-radius:44px;border:10px solid #1b1c20;box-shadow:0 40px 80px -20px #000}}
+.num{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--d);font-weight:800;line-height:1.05;margin:0}
+h1{font-size:40px;font-style:italic;text-transform:uppercase}
+h2{font-size:26px;text-transform:uppercase;font-style:italic}
+[dir=rtl] h1,[dir=rtl] h2{font-style:normal;text-transform:none;line-height:1.25}
+.nm{border:1.5px dashed currentColor;border-radius:6px;padding:0 .3em}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(24px);transition:opacity .3s,transform .3s}
+[dir=rtl] .scr{transform:translateX(-24px)}
+.scr.on{opacity:1;pointer-events:auto;transform:none}
+.body{flex:1;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px 110px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.muted{color:var(--mu);font-size:14px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:16px;background:var(--ac);color:#fff;font:700 17px var(--b);cursor:pointer;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.gh{background:var(--p2);color:var(--ink)}
+.ib{width:44px;height:44px;border-radius:14px;border:0;background:var(--p2);color:var(--ink);display:grid;place-items:center;cursor:pointer;font:600 14px var(--b)}
+:focus-visible{outline:3px solid var(--sp);outline-offset:2px}
+.card{background:var(--p1);border-radius:22px;padding:16px;margin-bottom:12px}
+/* onboarding */
+.ob{background:radial-gradient(90% 60% at 50% 20%,#3a120e,var(--bg) 70%)}
+.ob .body{display:flex;flex-direction:column;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+.slides{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px}
+.slides::-webkit-scrollbar{display:none}
+.sl{flex:0 0 100%;scroll-snap-align:center;padding:0 18px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.sl svg{width:100%;max-height:260px}
+.big{font-size:110px;line-height:.9;color:var(--ink)}
+.big small{font-size:32px;color:var(--ac)}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0}
+.dots i{width:8px;height:8px;border-radius:8px;background:var(--ln);transition:width .3s,background .3s}
+.dots i.on{width:26px;background:var(--ac)}
+.ob .btn+.btn{margin-top:10px}
+/* signup */
+.prog{display:flex;gap:5px;margin:4px 0 18px}
+.prog i{flex:1;height:5px;border-radius:5px;background:var(--ln);overflow:hidden;position:relative}
+.prog i.on{background:var(--ac)}
+.f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.f label,.f .lb{font-size:14px;font-weight:600;color:var(--mu)}
+.f input,.f select{min-height:52px;border:1.5px solid var(--ln);border-radius:14px;background:var(--p1);color:var(--ink);padding:0 14px;font:16px var(--b);width:100%}
+.f input:focus,.f select:focus{outline:none;border-color:var(--ac)}
+.f.err input,.f.err select,.f.err .opts{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac);border-radius:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;background:var(--p2);color:var(--ink);font-size:15px;cursor:pointer}
+.opts input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.opts label:has(input:checked){background:var(--ac);color:#fff}
+.role{display:grid;gap:10px}
+.role label{position:relative;display:block;background:var(--p1);border:1.5px solid var(--ln);border-radius:18px;padding:14px 16px;cursor:pointer}
+.role input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.role label:has(input:checked){border-color:var(--ac);background:#24110f}
+.role b{display:block;font:800 21px var(--d);text-transform:uppercase}
+[dir=rtl] .role b{text-transform:none}
+.role span{font-size:14px;color:var(--mu)}
+.yn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14px}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--ac);margin-top:2px}
+.foot{position:absolute;inset:auto 0 0 0;padding:12px 18px calc(env(safe-area-inset-bottom,0px) + 16px);background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:10px}
+.foot .btn.gh{flex:0 0 96px}
+.alert{background:#24110f;border-radius:14px;padding:12px;font-size:14px;margin-top:10px}
+/* tabs */
+.tabs{position:absolute;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 10px);background:rgba(11,12,15,.92);backdrop-filter:blur(10px);border-top:1px solid var(--ln);z-index:5;transition:transform .3s}
+.tabs.hide{transform:translateY(120%)}
+.tabs button{border:0;background:none;color:var(--mu);font:600 12px var(--b);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;cursor:pointer}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--ink)}
+.tabs button[aria-current=page] svg{color:var(--ac)}
+.tabs .mid{position:relative;top:-14px}
+.tabs .mid span.c{width:62px;height:62px;border-radius:22px;background:var(--ac);display:grid;place-items:center;color:#fff;box-shadow:0 10px 24px -6px rgba(255,61,46,.7)}
+.tabs .mid span.c svg{color:#fff}
+/* home */
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;background:linear-gradient(135deg,#2a0f0d,var(--p1));}
+.ring{width:132px;height:132px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .v b{font-size:52px;line-height:.9}
+.ring .v span{font-size:12px;color:var(--mu);display:block}
+.chip{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 9px}
+.up{background:rgba(61,220,132,.15);color:var(--ok)}.dn{background:rgba(255,61,46,.16);color:var(--ac)}
+.hs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -18px 12px;padding:0 18px;scrollbar-width:none}
+.hs::-webkit-scrollbar{display:none}
+.mt{flex:0 0 46%;scroll-snap-align:start;background:var(--p1);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.mt .v{font-size:40px;line-height:1}
+.mt .v small{font-size:16px;color:var(--mu);margin-inline-start:3px}
+.mt svg{width:100%;height:40px}
+.next{display:flex;align-items:center;gap:14px}
+.cd{display:flex;gap:6px}
+.cd div{background:var(--p2);border-radius:12px;padding:6px 8px;text-align:center;min-width:52px}
+.cd b{display:block;font-size:28px;line-height:1}
+.cd span{font-size:11px;color:var(--mu)}
+.focus>div>div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}
+.focus>div>div:last-child{border:0}
+.focus i{width:28px;height:28px;border-radius:9px;background:var(--ac);color:#fff;display:grid;place-items:center;font:800 15px 'Barlow Condensed','Arial Narrow',sans-serif;font-style:normal}
+/* passport */
+.seg{display:flex;background:var(--p1);border-radius:14px;padding:4px;gap:4px;margin-bottom:12px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:none;color:var(--mu);font:600 14px var(--b);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ac);color:#fff}
+#radar{width:100%;display:block}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--ln)}
+.row .val{font-size:26px;direction:ltr}
+.row .val small{font-size:13px;color:var(--mu)}
+.bar{grid-column:1/-1;height:6px;background:var(--p2);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sp);border-radius:6px;transition:width 1s cubic-bezier(.2,.9,.1,1)}
+.odo{display:inline-flex;overflow:hidden;height:1em;line-height:1;vertical-align:bottom;direction:ltr}
+.odo .col{display:flex;flex-direction:column;transition:transform 1.1s cubic-bezier(.2,.9,.1,1)}
+.odo .col i{height:1em;font-style:normal}
+/* test */
+.pad{flex:1;display:grid;place-items:center;border-radius:28px;background:var(--p1);min-height:300px;cursor:pointer;user-select:none;text-align:center;padding:20px;transition:background .1s;touch-action:manipulation}
+.pad.wait{background:#1e2128}.pad.go{background:var(--ac)}.pad.early{background:#5a1a14}
+.pad b{display:block;font-size:84px;line-height:1}
+.hist{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.hist span{background:var(--p2);border-radius:10px;padding:4px 10px;font:800 18px 'Barlow Condensed','Arial Narrow',sans-serif}
+.tsel{display:flex;gap:8px;margin-bottom:12px}
+.tsel button{flex:1;min-height:44px;border-radius:14px;border:1.5px solid var(--ln);background:none;color:var(--ink);font:600 14px var(--b);cursor:pointer}
+.tsel button[aria-pressed=true]{border-color:var(--ac);background:#24110f}
+#jumpSvg{width:100%;height:180px;display:block}
+/* book */
+.days{display:flex;gap:8px;overflow-x:auto;margin:0 -18px 14px;padding:0 18px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.days button{flex:0 0 62px;min-height:78px;border-radius:18px;border:0;background:var(--p1);color:var(--ink);cursor:pointer;font:600 13px var(--b)}
+.days button b{display:block;font:800 28px 'Barlow Condensed','Arial Narrow',sans-serif}
+.days button[aria-pressed=true]{background:var(--ac);color:#fff}
+.days button:disabled{opacity:.35}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.slots button{min-height:48px;border-radius:14px;border:1.5px solid var(--ln);background:none;color:var(--ink);font:800 19px 'Barlow Condensed','Arial Narrow',sans-serif;cursor:pointer}
+.slots button[aria-pressed=true]{background:var(--ink);color:#0b0c0f;border-color:var(--ink)}
+.slots button:disabled{opacity:.3;text-decoration:line-through}
+.ticket{background:var(--ac);color:#fff;border-radius:22px;padding:18px;position:relative}
+.ticket b{font-size:34px;display:block;line-height:1}
+/* profile */
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--ln);font-size:15px}
+.li:last-child{border:0}
+.av{width:64px;height:64px;border-radius:22px;background:var(--ac);display:grid;place-items:center;font:800 30px 'Barlow Condensed','Arial Narrow',sans-serif;color:#fff}
+.sample{font-size:12px;color:var(--mu);text-align:center;margin:8px 0}
+.toast{position:absolute;left:18px;right:18px;top:calc(env(safe-area-inset-top,0px) + 14px);background:var(--ink);color:#0b0c0f;border-radius:16px;padding:14px;font-weight:600;z-index:9;transform:translateY(-150%);transition:transform .35s}
+.toast.on{transform:none}
+/* ===== v2: safety check, consent, rank, privacy, media slots ===== */
+.info{background:var(--p2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;margin-bottom:14px}
+.info b{display:block;color:var(--sp);font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+[dir=rtl] .info b{text-transform:none;letter-spacing:0}
+.grp{font:800 18px var(--d);font-style:italic;text-transform:uppercase;margin:4px 0 12px;padding-top:14px;border-top:1px solid var(--ln)}
+[dir=rtl] .grp{font-style:normal;text-transform:none}
+.rights{font-size:13px;line-height:1.55;color:var(--mu);margin:6px 0 14px}
+.hint{font-size:13px;color:var(--mu);line-height:1.45}
+.role span{display:block;margin-top:2px}
+.yn.err>span{color:#ff8a7f}
+.yn.err .opts label{box-shadow:0 0 0 1.5px var(--ac)}
+.vtag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;line-height:1.2;border-radius:999px;padding:4px 10px;border:1.5px solid var(--ok);color:var(--ok);white-space:nowrap}
+.vtag.self{border-color:#e8b04a;color:#e8b04a}
+.rank .rr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--ln)}
+.rank .rr:last-of-type{border-bottom:0}
+.rank .pv{font-size:30px;line-height:1;direction:ltr;unicode-bidi:isolate}
+.rank .pv small{font-size:15px;color:var(--mu)}
+.rank .pb{grid-column:1/-1;position:relative;height:8px;border-radius:8px;background:linear-gradient(to right,#3a3f4a 0 40%,#596070 40% 70%,#6fc8ff 70% 90%,#ff3d2e 90%)}
+[dir=rtl] .rank .pb{background:linear-gradient(to left,#3a3f4a 0 40%,#596070 40% 70%,#6fc8ff 70% 90%,#ff3d2e 90%)}
+.rank .pb i{position:absolute;top:50%;inset-inline-start:0;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--p1);transform:translate(-50%,-50%);transition:inset-inline-start 1.4s cubic-bezier(.2,.9,.1,1)}
+[dir=rtl] .rank .pb i{transform:translate(50%,-50%)}
+.rank .bn{grid-column:1/-1;font-size:13px;font-weight:700;margin-top:-2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu);margin-top:12px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.slot{position:relative;overflow:hidden;margin:0;background:#14161b}
+.slot>svg,.slot>img,.slot>video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.tmedia{aspect-ratio:16/7;border-radius:18px;margin-bottom:12px;flex:none}
+.bmedia{aspect-ratio:2/1;border-radius:20px;margin-bottom:14px}
+.sl{position:relative}
+.sl>*:not(.obm){position:relative;z-index:1}
+.obm{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.obm:empty{display:none}
+.obm .slot{position:absolute;inset:0;background:none}
+.obm .slot img,.obm .slot video{opacity:.42}
+.obm::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,12,15,.15),var(--bg) 92%)}
+#obBars .b{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(.03);transition:transform .9s cubic-bezier(.2,.9,.1,1)}
+#obBars .bt{opacity:0;transition:opacity .4s .7s}
+#obBars.on .b{transform:none}
+#obBars.on .bt{opacity:1}
+.obp{transform-origin:170px 100px;animation:obp 2.6s ease-in-out infinite alternate}
+@keyframes obp{from{transform:scale(.9)}to{transform:scale(1)}}
+.flt{animation:flt 4.5s ease-in-out infinite alternate}
+@keyframes flt{to{transform:translateY(-6px)}}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;padding:8px 0;border-bottom:1px solid var(--ln);font-size:15px;cursor:pointer}
+.tg:last-of-type{border-bottom:0}
+.f .tg{border-bottom:0;padding:0}
+.tg small{display:block;color:var(--mu);font-size:13px;line-height:1.4;margin-top:2px}
+.tg input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;min-height:0;padding:0;border:0;border-radius:30px;background:var(--ln);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.tg input:checked{background:var(--ac)}
+.tg input:checked::after{transform:translateX(20px)}
+[dir=rtl] .tg input::after{left:auto;right:3px}
+[dir=rtl] .tg input:checked::after{transform:translateX(-20px)}
+button.li,a.li{width:100%;background:none;border:0;border-bottom:1px solid var(--ln);color:inherit;font:inherit;font-size:15px;padding:0;text-align:start;text-decoration:none;cursor:pointer}
+.pbtn{display:grid;gap:10px;margin-top:4px}
+.btn.del{color:#ff8a7f}
+.btn.wa{background:#0f7d40;text-decoration:none;gap:8px;margin-top:14px}
+.prep{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:8px;font-size:15px}
+.prep li{display:flex;gap:10px;align-items:flex-start}
+.prep li::before{content:"\2713";color:var(--ac);font-weight:800;flex:none}
+body.still .rank .pb i,body.still #ringC,body.still .bar i,body.still .odo .col,body.still #obBars .b,body.still #obBars .bt{transition:none!important}
+body.still .obp,body.still .flt{animation:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* artwork motion (Pause motion and reduced-motion settings stop it) */
+.vrun{animation:vrun 3.6s cubic-bezier(.5,0,.8,.9) infinite;animation-delay:-1.6s}
+@keyframes vrun{0%{transform:translate(34px,122px);opacity:0}6%{opacity:1}84%{opacity:1}100%{transform:translate(312px,122px);opacity:0}}
+.von{opacity:0;animation:von 4.8s linear infinite}.von.on{opacity:1}
+@keyframes von{0%,9%{opacity:0}10%,19%{opacity:1}20%,100%{opacity:0}}
+.vdraw{stroke-dasharray:100;animation:vdraw 3.4s ease-out infinite}
+@keyframes vdraw{0%{stroke-dashoffset:100;opacity:1}50%{stroke-dashoffset:0;opacity:1}86%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.vbeacon{animation:vbeacon 1.1s ease-in-out infinite alternate}
+@keyframes vbeacon{from{opacity:.2}to{opacity:1}}
+body.still .vrun,body.still .von,body.still .vdraw,body.still .vbeacon{animation-play-state:paused}
+.mt{transition:box-shadow .3s}.mt.play{box-shadow:inset 0 0 0 1.5px rgba(255,61,46,.7)}
+/* numbers: true italic of the display face, like a sports-car digital display; digits keep a steady width while they tick */
+.num,.odo .col i,.pkc .pr,.tick span b{font-style:italic}
+svg text[font-family^="Barlow"]{font-style:italic;font-variant-numeric:tabular-nums}
+@supports (overflow-y:clip){.odo{overflow-x:visible;overflow-y:clip}}
+[dir=rtl] body{font-synthesis:weight}
+.ring .v b,.days button b,.slots button,.hist span,.focus i{font-style:italic}
+/* brand: Athletic 360° */
+.obwm{height:17px;width:auto;color:var(--ink);flex:none}
+.mewm{display:block;height:15px;width:auto;margin:22px auto 6px;color:var(--ink);opacity:.9}
+.ptl{display:flex;justify-content:center;align-items:stretch;gap:38px;margin:14px 0 6px}
+.ptl figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px}
+.ptl figcaption{font-size:11px;color:var(--mu)}
+.ptl .tb{height:54px;width:auto;color:#d6d8dc;direction:ltr}
+.ptl .oc{height:11px;width:auto;filter:invert(1);opacity:.7;margin-bottom:22px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="a3wm" viewBox="0 0 778.6 100"><path d="M42.43 98.43 42.14 86.0Q42.29 85.71 42.0 85.5Q41.71 85.29 41.43 85.29H26.43Q25.57 85.29 25.57 86.0L22.43 98.43Q22.0 100.0 20.43 100.0H0.71Q-1.0 100.0 -0.43 98.14L31.43 1.57Q31.86 0.0 33.43 0.0H56.0Q57.71 0.0 57.71 1.57L65.71 98.14V98.57Q65.71 100.0 64.14 100.0H44.0Q42.43 100.0 42.43 98.43ZM31.43 67.0H40.71Q41.43 67.0 41.43 66.29L40.43 33.71Q40.43 33.14 40.14 33.14Q39.86 33.14 39.57 33.71L31.0 66.29Q31.0 67.0 31.43 67.0ZM139.14 1.71 137.14 18.57Q137.0 19.29 136.5 19.79Q136.0 20.29 135.29 20.29H118.0Q117.29 20.29 117.29 21.0L107.71 98.29Q107.71 99.0 107.14 99.5Q106.57 100.0 105.86 100.0H86.29Q84.71 100.0 84.71 98.29L94.29 21.0Q94.29 20.29 93.71 20.29H77.14Q76.43 20.29 76.0 19.79Q75.57 19.29 75.71 18.57L77.71 1.71Q77.86 1.0 78.43 0.5Q79.0 0.0 79.71 0.0H137.71Q138.43 0.0 138.86 0.5Q139.29 1.0 139.14 1.71ZM186.71 0.0H206.29Q207.86 0.0 207.86 1.71L196.0 98.29Q195.86 99.0 195.29 99.5Q194.71 100.0 194.0 100.0H174.43Q173.71 100.0 173.29 99.5Q172.86 99.0 173.0 98.29L177.57 60.86Q177.57 60.14 177.0 60.14H167.0Q166.43 60.14 166.14 60.86L161.57 98.29Q161.43 99.0 160.93 99.5Q160.43 100.0 159.71 100.0H140.0Q139.29 100.0 138.86 99.5Q138.43 99.0 138.57 98.29L150.43 1.71Q150.57 1.0 151.07 0.5Q151.57 0.0 152.29 0.0H172.0Q172.71 0.0 173.14 0.5Q173.57 1.0 173.43 1.71L168.86 39.0Q168.86 39.71 169.43 39.71H179.43Q180.0 39.71 180.29 39.0L184.86 1.71Q184.86 1.0 185.43 0.5Q186.0 0.0 186.71 0.0ZM209.14 98.29 221 1.71Q221.14 1.0 221.64 0.5Q222.14 0.0 222.86 0.0H242.57Q243.29 0.0 243.71 0.5Q244.14 1.0 244 1.71L234.57 79.0Q234.29 79.71 235.14 79.71H263.43Q264.14 79.71 264.57 80.21Q265.0 80.71 264.86 81.43L262.71 98.29Q262.71 99.0 262.14 99.5Q261.57 100.0 260.86 100.0H210.57Q209.86 100.0 209.43 99.5Q209 99.0 209.14 98.29ZM334.29 20.29H306.43Q305.86 20.29 305.57 21.0L303.43 39.0Q303.43 39.71 304.0 39.71H319.29Q320.0 39.71 320.43 40.21Q320.86 40.71 320.71 41.43L318.57 58.43Q318.57 59.14 318.0 59.64Q317.43 60.14 316.71 60.14H301.57Q301.0 60.14 300.71 60.86L298.57 79.0Q298.29 79.71 299.14 79.71H327.0Q327.71 79.71 328.14 80.21Q328.57 80.71 328.43 81.43L326.43 98.29Q326.29 99.0 325.71 99.5Q325.14 100.0 324.43 100.0H274.57Q273.86 100.0 273.43 99.5Q273.0 99.0 273.14 98.29L285.0 1.71Q285.14 1.0 285.64 0.5Q286.14 0.0 286.86 0.0H336.71Q338.29 0.0 338.29 1.71L336.14 18.57Q336.0 19.29 335.5 19.79Q335.0 20.29 334.29 20.29ZM409.14 1.71 407.14 18.57Q407.0 19.29 406.5 19.79Q406.0 20.29 405.29 20.29H388.0Q387.29 20.29 387.29 21.0L377.71 98.29Q377.71 99.0 377.14 99.5Q376.57 100.0 375.86 100.0H356.29Q354.71 100.0 354.71 98.29L364.29 21.0Q364.29 20.29 363.71 20.29H347.14Q346.43 20.29 346.0 19.79Q345.57 19.29 345.71 18.57L347.71 1.71Q347.86 1.0 348.43 0.5Q349.0 0.0 349.71 0.0H407.71Q408.43 0.0 408.86 0.5Q409.29 1.0 409.14 1.71ZM408.57 98.29 420.43 1.71Q420.57 1.0 421.07 0.5Q421.57 0.0 422.29 0.0H442.0Q442.71 0.0 443.14 0.5Q443.57 1.0 443.43 1.71L431.57 98.29Q431.43 99.0 430.93 99.5Q430.43 100.0 429.71 100.0H410.0Q409.29 100.0 408.86 99.5Q408.43 99.0 408.57 98.29ZM446.57 76.57Q446.57 75.0 446.86 71.86L452.29 28.0Q453.86 14.57 462.71 6.71Q471.57 -1.14 484.71 -1.14Q496.71 -1.14 503.64 5.36Q510.57 11.86 510.57 23.14Q510.57 24.57 510.29 28.0L510.14 29.29Q510 30.0 509.5 30.5Q509 31.0 508.29 31.0L488.43 31.86Q486.86 31.86 487 30.14L487.57 26.29Q487.86 23.0 486.43 21.07Q485 19.14 482.29 19.14Q479.57 19.14 477.71 21.07Q475.86 23.0 475.43 26.29L469.57 73.86Q469.29 77.0 470.64 78.93Q472 80.86 474.71 80.86Q477.43 80.86 479.36 78.93Q481.29 77.0 481.71 73.86L482.14 69.71Q482.29 69.0 482.79 68.5Q483.29 68.0 484 68.0L503.57 68.86Q505.14 68.86 505.14 70.57L504.86 71.86Q503.29 85.14 494.36 93.14Q485.43 101.14 472.29 101.14Q460.29 101.14 453.43 94.57Q446.57 88.0 446.57 76.57Z" fill="currentColor"/><path d="M598.71 67.86 597.29 77.14Q595.43 87.86 587.21 94.5Q579.0 101.14 567.14 101.14Q555.57 101.14 548.64 95.21Q541.71 89.29 541.71 79.57Q541.71 77.71 541.86 76.71Q542.0 74.29 542.57 69.14Q542.86 67.43 544.43 67.43H564.0Q565.57 67.43 565.57 68.86Q565.57 70.43 565.36 71.93Q565.14 73.43 565.14 74.71Q565.14 77.57 566.29 79.14Q567.43 80.71 569.57 80.71Q571.86 80.71 573.5 79.07Q575.14 77.43 575.86 74.57L577.14 65.29L577.43 62.14Q577.86 58.71 577.86 55.43Q577.86 53.0 576.64 51.57Q575.43 50.14 573.43 50.14Q571.14 50.14 568.43 52.43Q567.57 53.0 567.14 53.0Q566.86 53.0 566.0 52.43L557.29 41.57Q556.86 40.86 556.86 40.43Q556.86 39.86 557.57 39.14L576.14 21.0Q576.86 20.14 576.0 20.14H552.14Q551.43 20.14 551.0 19.64Q550.57 19.14 550.71 18.43L552.71 1.71Q552.86 1.0 553.36 0.5Q553.86 0.0 554.57 0.0H605.14Q605.86 0.0 606.29 0.5Q606.71 1.0 606.57 1.71L604.57 19.0Q604.43 20.0 603.43 21.0L586.29 38.86Q585.71 39.71 586.43 39.71Q592.57 40.14 596.21 45.71Q599.86 51.29 599.29 59.14Q599.29 61.86 598.71 67.86ZM665.29 68.57 664.29 76.43Q662.57 88.14 654.21 94.64Q645.86 101.14 633.14 101.14Q621.14 101.14 614.5 95.14Q607.86 89.14 608.29 77.43Q608.29 74.29 608.71 70.71L614.14 24.71Q615.43 12.86 624.0 5.86Q632.57 -1.14 645.29 -1.14Q656.29 -1.14 663.0 4.86Q669.71 10.86 669.71 21.0Q669.71 22.14 669.43 24.71L668.71 30.0Q668.57 30.71 668.07 31.21Q667.57 31.71 666.86 31.71H647.14Q646.43 31.71 646.0 31.21Q645.57 30.71 645.71 30.0L646.14 26.29L646.29 24.86Q646.29 22.71 645.21 21.21Q644.14 19.71 642.71 19.71Q640.57 19.71 639.0 21.5Q637.43 23.29 637 26.29L635.29 40.29Q635.29 41.14 636.14 40.57Q641.57 36.43 647.29 36.43Q656.29 36.43 661.21 42.14Q666.14 47.86 666.14 57.86Q666.14 60.43 666 61.71Q665.86 63.57 665.29 68.57ZM642.14 66.86 642.86 59.29Q643 56.71 641.86 55.14Q640.71 53.57 638.86 53.57Q636.71 53.57 635.21 55.14Q633.71 56.71 633.14 59.43L632 66.86L631.14 74.86Q631 77.71 632.14 79.29Q633.29 80.86 635.43 80.86Q637.57 80.86 639.0 79.21Q640.43 77.57 641 74.71ZM673.86 76.43Q673.86 75.0 674.14 71.57L679.43 28.43Q681.14 14.86 689.93 6.57Q698.71 -1.71 711.57 -1.71Q723.14 -1.71 729.86 5.07Q736.57 11.86 736.57 23.43Q736.57 26.71 736.29 28.43L731 71.57Q729.29 85.29 720.5 93.5Q711.71 101.71 698.86 101.71Q687.29 101.71 680.57 94.86Q673.86 88.0 673.86 76.43ZM707.86 73.0 713.43 27.0Q713.57 26.29 713.57 24.86Q713.57 22.0 712.43 20.36Q711.29 18.71 709.14 18.71Q706.57 18.71 704.86 21Q703.14 23.29 702.71 27.0L697 73.0Q696.86 73.57 696.86 74.86Q696.86 77.71 698.07 79.5Q699.29 81.29 701.43 81.29Q703.86 81.29 705.57 79.0Q707.29 76.71 707.86 73.0Z" fill="#ff3d2e"/><circle cx="757.82" cy="20.75" r="15.00" fill="none" stroke="#ff3d2e" stroke-width="11.50"/></symbol><symbol id="a3mono" viewBox="0 0 113.4 100"><path d="M42.43 98.43 42.14 86.0Q42.29 85.71 42.0 85.5Q41.71 85.29 41.43 85.29H26.43Q25.57 85.29 25.57 86.0L22.43 98.43Q22.0 100.0 20.43 100.0H0.71Q-1.0 100.0 -0.43 98.14L31.43 1.57Q31.86 0.0 33.43 0.0H56.0Q57.71 0.0 57.71 1.57L65.71 98.14V98.57Q65.71 100.0 64.14 100.0H44.0Q42.43 100.0 42.43 98.43ZM31.43 67.0H40.71Q41.43 67.0 41.43 66.29L40.43 33.71Q40.43 33.14 40.14 33.14Q39.86 33.14 39.57 33.71L31.0 66.29Q31.0 67.0 31.43 67.0Z" fill="currentColor"/><circle cx="92.68" cy="20.75" r="15.00" fill="none" style="stroke:var(--ring,#ff3d2e)" stroke-width="11.50"/></symbol><symbol id="tbLogo" viewBox="17.5 17.0 204.0 123.5"><ellipse cx="48.35" cy="32.05" rx="10.15" ry="13.35" fill="currentColor"/><path d="M27.39 34.03C28.06 34.51 30.23 35.71 31.38 36.86C32.53 38.02 33.46 39.53 34.29 40.98C35.13 42.43 35.76 44.01 36.39 45.56C37.03 47.12 37.62 48.70 38.11 50.31C38.61 51.91 38.98 53.56 39.38 55.19C39.78 56.82 40.15 58.47 40.51 60.11C40.87 61.75 41.22 63.40 41.57 65.05C41.91 66.70 42.27 68.34 42.56 70.00C42.85 71.65 43.07 73.32 43.30 74.99C43.54 76.65 43.76 78.32 43.97 79.99C44.19 81.66 44.44 83.32 44.61 85.00C44.78 86.67 44.88 88.35 45.01 90.03C45.15 91.70 45.30 93.38 45.44 95.06C45.58 96.73 45.76 98.41 45.85 100.08C45.95 101.76 45.95 103.45 46.02 105.13C46.08 106.81 46.17 108.49 46.24 110.17C46.31 111.85 46.39 113.53 46.45 115.21C46.52 116.89 46.60 118.58 46.62 120.26C46.65 121.94 46.62 123.62 46.62 125.30C46.62 126.99 46.63 128.67 46.62 130.35C46.62 132.04 46.59 134.56 46.58 135.40" fill="none" stroke="currentColor" stroke-width="3.55" stroke-linecap="round" stroke-linejoin="round"/><path d="M70.81 45.09C69.94 45.06 67.30 44.81 65.56 44.91C63.82 45.01 62.03 45.20 60.37 45.68C58.70 46.16 57.16 47.05 55.58 47.79C54.01 48.53 52.35 49.18 50.91 50.14C49.46 51.09 48.16 52.30 46.91 53.52C45.66 54.74 44.55 56.12 43.41 57.45C42.26 58.78 41.14 60.13 40.05 61.51C38.96 62.88 37.86 64.26 36.87 65.70C35.87 67.14 34.94 68.62 34.08 70.15C33.23 71.67 32.49 73.27 31.73 74.85C30.98 76.44 30.23 78.02 29.58 79.65C28.93 81.28 28.40 82.96 27.84 84.62C27.28 86.28 26.73 87.94 26.20 89.62C25.67 91.29 25.12 92.96 24.68 94.65C24.23 96.35 23.88 98.07 23.53 99.79C23.19 101.51 22.88 103.24 22.60 104.97C22.32 106.70 22.07 108.44 21.86 110.18C21.64 111.92 21.38 114.54 21.29 115.41" fill="none" stroke="currentColor" stroke-width="3.55" stroke-linecap="round" stroke-linejoin="round"/><path d="M62.86 71.99V88.91H58.28V71.99H51.54V68.5H69.36V71.99ZM75.14 73.53Q76.21 73.53 77.22 73.76Q78.23 73.98 79.28 74.57Q80.33 75.16 81.11 76.07Q81.89 76.98 82.38 78.48Q82.87 79.97 82.87 81.91Q82.87 82.24 82.83 82.58H71.79Q71.82 83.45 71.96 84.08Q72.09 84.71 72.44 85.31Q72.79 85.91 73.48 86.23Q74.17 86.55 75.21 86.55Q77.65 86.55 78.47 84.65H82.68Q81.98 86.89 79.9 88.22Q77.83 89.55 75.05 89.55Q71.54 89.55 69.53 87.46Q67.51 85.38 67.51 81.74Q67.51 77.93 69.56 75.73Q71.6 73.53 75.14 73.53ZM78.41 79.97Q78.26 78.32 77.42 77.43Q76.58 76.53 75.08 76.53Q72.28 76.53 71.85 79.97ZM92.43 76.7Q88.95 76.7 88.95 81.65Q88.95 83.87 89.88 85.13Q90.81 86.39 92.43 86.39Q93.68 86.39 94.38 85.76Q95.08 85.13 95.48 83.67H99.57Q99.26 86.39 97.32 87.97Q95.39 89.55 92.39 89.55Q88.73 89.55 86.7 87.48Q84.67 85.41 84.67 81.65Q84.67 77.79 86.72 75.66Q88.76 73.53 92.46 73.53Q95.54 73.53 97.45 75.1Q99.35 76.67 99.57 79.44H95.48Q95.11 77.96 94.42 77.33Q93.74 76.7 92.43 76.7ZM101.94 73.79H106.21V75.97Q107.98 73.53 111.16 73.53Q113.78 73.53 115.23 74.91Q116.68 76.28 116.68 78.77V88.91H112.41V79.58Q112.41 76.87 109.66 76.87Q108.1 76.87 107.16 77.68Q106.21 78.49 106.21 79.83V88.91H101.94ZM126.72 73.53Q130.6 73.53 132.75 75.68Q134.9 77.82 134.9 81.65Q134.9 85.29 132.7 87.42Q130.5 89.55 126.75 89.55Q122.94 89.55 120.77 87.41Q118.6 85.27 118.6 81.54Q118.6 77.82 120.77 75.68Q122.94 73.53 126.72 73.53ZM126.75 76.7Q125.01 76.7 123.94 78.04Q122.87 79.39 122.87 81.54Q122.87 83.7 123.94 85.04Q125.01 86.39 126.75 86.39Q128.46 86.39 129.54 85.06Q130.63 83.73 130.63 81.6Q130.63 79.36 129.57 78.03Q128.52 76.7 126.75 76.7ZM155.79 83.03Q155.79 84.03 155.42 84.99Q155.06 85.94 154.25 86.86Q153.44 87.79 151.82 88.35Q150.21 88.91 147.98 88.91H137.97V68.5H147.89Q149.96 68.5 151.47 69.05Q152.98 69.61 153.73 70.5Q154.48 71.38 154.81 72.22Q155.15 73.06 155.15 73.87Q155.15 75.19 154.45 76.15Q153.75 77.12 152.1 78.07Q155.79 80.06 155.79 83.03ZM142.55 71.99V76.61H147.52Q150.76 76.61 150.76 74.32Q150.76 71.99 147.52 71.99ZM142.55 80.11V85.41H148.01Q151.4 85.41 151.4 82.77Q151.4 80.11 148.01 80.11ZM165.53 73.53Q169.41 73.53 171.56 75.68Q173.71 77.82 173.71 81.65Q173.71 85.29 171.51 87.42Q169.31 89.55 165.56 89.55Q161.75 89.55 159.58 87.41Q157.41 85.27 157.41 81.54Q157.41 77.82 159.58 75.68Q161.75 73.53 165.53 73.53ZM165.56 76.7Q163.82 76.7 162.75 78.04Q161.68 79.39 161.68 81.54Q161.68 83.7 162.75 85.04Q163.82 86.39 165.56 86.39Q167.27 86.39 168.35 85.06Q169.44 83.73 169.44 81.6Q169.44 79.36 168.38 78.03Q167.33 76.7 165.56 76.7ZM182.14 89.55Q179.09 89.55 177.15 87.25Q175.22 84.96 175.22 81.57Q175.22 78.15 177.2 75.84Q179.18 73.53 182.14 73.53Q185.13 73.53 186.69 75.75V68.5H190.96V88.91H186.69V87.37Q185.1 89.55 182.14 89.55ZM183.09 76.81Q181.5 76.81 180.49 78.14Q179.49 79.47 179.49 81.57Q179.49 83.64 180.49 84.96Q181.5 86.27 183.09 86.27Q184.68 86.27 185.68 84.99Q186.69 83.7 186.69 81.63Q186.69 79.47 185.7 78.14Q184.71 76.81 183.09 76.81ZM198.28 89.63V89.52L192.14 73.79H196.84L200.47 84.79L203.89 73.79H208.28L201.51 91.68Q201.51 91.7 201.39 92.05Q201.27 92.4 201.19 92.53Q201.11 92.66 200.95 93.01Q200.78 93.36 200.59 93.51Q200.41 93.66 200.11 93.96Q199.8 94.25 199.42 94.41Q199.04 94.56 198.55 94.73Q198.06 94.9 197.42 94.97Q196.78 95.04 196.02 95.04Q195.35 95.04 194.49 94.92V91.98Q195.16 92.15 195.62 92.15Q196.75 92.15 197.51 91.42Q198.28 90.7 198.28 89.63Z" fill="currentColor" stroke="currentColor" stroke-width="0.19" stroke-linejoin="round"/><path d="M214.28 72.22V73.76H213.43V69.82H215.55Q216.05 69.82 216.34 70.11Q216.62 70.39 216.62 70.9Q216.62 71.56 216.0 71.86Q216.16 71.93 216.23 71.99Q216.3 72.04 216.37 72.12Q216.44 72.19 216.45 72.35Q216.47 72.52 216.48 72.7Q216.5 72.88 216.51 73.27Q216.51 73.48 216.68 73.57V73.76H215.76Q215.64 73.52 215.64 73.04Q215.64 73 215.64 72.93Q215.64 72.85 215.64 72.81V72.66Q215.64 72.22 215.1 72.22ZM214.28 71.5H215.2Q215.52 71.5 215.64 71.4Q215.77 71.3 215.77 71.02Q215.77 70.75 215.64 70.64Q215.52 70.54 215.2 70.54H214.28ZM218.4 71.8Q218.4 73.22 217.4 74.21Q216.4 75.2 214.96 75.2Q213.58 75.2 212.59 74.2Q211.6 73.19 211.6 71.8Q211.6 70.39 212.6 69.4Q213.6 68.4 215 68.4Q216.41 68.4 217.4 69.4Q218.4 70.39 218.4 71.8ZM215 69.04Q213.88 69.04 213.09 69.85Q212.29 70.66 212.29 71.8Q212.29 72.92 213.08 73.74Q213.88 74.56 214.97 74.56Q216.12 74.56 216.91 73.76Q217.71 72.95 217.71 71.8Q217.71 70.66 216.91 69.85Q216.12 69.04 215 69.04Z" fill="currentColor"/></symbol></defs></svg>
+<div class="phone" id="ph">
+ <div class="toast" id="toast" role="status"></div>
+
+ <!-- ONBOARDING -->
+ <section class="scr ob on" id="s-ob"><div class="body">
+  <div class="top"><svg class="obwm" viewBox="0 0 778.6 100" role="img" aria-label="Athletic 360°"><use href="#a3wm"/></svg><button class="ib lang" type="button" style="width:auto;padding:0 14px">AR</button></div>
+  <div class="slides" id="slides">
+   <div class="sl"><div class="obm" data-m="A01"></div><svg viewBox="0 0 340 220" id="obSprint" aria-hidden="true"></svg><h1 data-ar="قِس كل خطوة">Measure every stride</h1><p class="muted" data-ar="على أجهزة ‎TecnoBody‎ الإيطالية التي اختارتها أندية الدوري الإيطالي.">On Italian TecnoBody systems, chosen by Serie A clubs.</p></div>
+   <div class="sl"><div class="obm" data-m="A02"></div><div class="big num"><span id="obNum">0</span><small>cm</small></div><svg viewBox="0 0 340 120" id="obBars" aria-hidden="true"></svg><h1 data-ar="شوف رقمك يتحرك">Watch your numbers climb</h1><p class="muted" data-ar="كل إعادة قياس تثبت التقدم بالأرقام، لا بالانطباعات.">Every retest proves progress in numbers, not impressions.</p></div>
+   <div class="sl"><div class="obm" data-m="A03"></div><svg viewBox="0 0 340 220" id="obRadar" aria-hidden="true"></svg><h1 data-ar="خطة على مقاسك">A plan that fits you</h1><p class="muted" data-ar="أولويات واضحة لك ولمدربك ولولي أمرك.">Clear priorities for you, your coach and your parents.</p></div>
+  </div>
+  <div class="dots" id="dots"><i class="on"></i><i></i><i></i></div>
+  <button class="btn" type="button" data-go="su" data-ar="إنشاء حساب">Create account</button>
+  <button class="btn gh" type="button" data-go="home" data-ar="تصفح نسخة تجريبية">Explore the demo</button>
+ </div></section>
+
+ <!-- SIGN UP -->
+ <section class="scr" id="s-su"><div class="body">
+  <div class="top"><button class="ib" type="button" id="suX" aria-label="Close">✕</button><span class="muted" id="suStep"></span><button class="ib lang" type="button" style="width:auto;padding:0 14px">AR</button></div>
+  <div class="prog" id="suProg"></div>
+  <h2 id="suTitle"></h2><p class="muted" id="suSub" style="margin:4px 0 16px"></p>
+  <form id="suForm" novalidate><div id="suBody"></div></form>
+ </div>
+ <div class="foot"><button class="btn gh" type="button" id="suBack" data-ar="رجوع">Back</button><button class="btn" type="button" id="suNext" data-ar="التالي">Next</button></div>
+ </section>
+
+ <!-- HOME -->
+ <section class="scr" id="s-home"><div class="body">
+  <div class="top"><div><div class="muted" data-ar="أهلاً،">Welcome back,</div><h2 id="hName">Youssef</h2></div><button class="ib" type="button" data-tab="me" aria-label="Profile" id="hAv">Y</button></div>
+  <div class="card hero">
+   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#2a2e37" stroke-width="10"/><circle id="ringC" cx="60" cy="60" r="52" fill="none" stroke="#ff3d2e" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.9,.1,1)"/></svg><div class="v"><div><b class="num" id="pi">0</b><span data-ar="مؤشر الأداء">perf. index</span></div></div></div>
+   <div><span class="chip up">▲ <span id="piUp">0</span> <span data-ar="منذ سبتمبر">since Sep</span></span><p class="muted" style="margin:8px 0 0" data-ar="١١ تحسّن، ٧ ثابت، ٦ تراجع في آخر جولة.">11 improved, 7 steady, 6 dropped in your last round.</p><span class="vtag" style="margin-top:10px" data-ar="✓ موثّق في المعمل">✓ Lab-verified</span></div>
+  </div>
+  <div class="hs" id="mts"></div>
+  <div class="card rank" id="rankCard"></div>
+  <div class="card next"><div style="flex:1"><div class="muted" data-ar="القياس القادم">Next retest</div><b style="font-size:17px" id="nextTxt"></b></div><div class="cd" id="cd"></div></div>
+  <div class="card focus"><h2 style="font-size:20px;margin-bottom:4px" data-ar="تركيز هذه الدورة">Focus this cycle</h2><div id="focus"></div></div>
+  <p class="sample" data-ar="بيانات تجريبية لرياضي افتراضي. أرقامك الحقيقية تظهر هنا بعد أول قياس في المعمل.">Demo data for a fictional athlete. Your own numbers appear here after your first lab test.</p>
+ </div></section>
+
+ <!-- PASSPORT -->
+ <section class="scr" id="s-pass"><div class="body">
+  <div class="top"><h2 data-ar="جواز الأداء">Passport</h2><span class="muted num" style="font-size:18px">SQ-00125</span></div>
+  <div class="seg" id="seg"></div>
+  <div class="card"><svg id="radar" viewBox="0 0 340 300"></svg></div>
+  <div class="card" id="rows"></div>
+  <p class="sample" data-ar="بيانات تجريبية مأخوذة من نموذج تقرير.">Demo numbers from a sample report.</p>
+ </div></section>
+
+ <!-- TEST -->
+ <section class="scr" id="s-test"><div class="body" style="display:flex;flex-direction:column">
+  <div class="top"><h2 data-ar="جرّب بنفسك">Try a test</h2><span class="vtag self" data-ar="للتمرين، غير موثّق">Practice, not verified</span></div>
+  <div class="tsel" id="tsel"><button type="button" aria-pressed="true" data-t="react" data-ar="الاستجابة">Reaction</button><button type="button" aria-pressed="false" data-t="jump" data-ar="القفز">Jump</button></div>
+  <div id="t-react" style="display:flex;flex-direction:column;flex:1">
+   <div id="reactMedia"></div>
+   <div class="pad" id="pad" role="button" tabindex="0"><div><b class="num" id="padV">TAP</b><span id="padT" data-ar="اضغط للبدء. لما الشاشة تحمر، اضغط بأسرع ما يمكن.">Tap to start. When it turns red, tap as fast as you can.</span></div></div>
+   <div class="hist" id="hist"></div>
+   <p class="muted" style="margin-top:8px" id="best"></p>
+   <p class="sample" data-ar="شاشة الموبايل واللمس بيضيفوا تأخير، علشان كده أزمنة التمرين هنا للتسلية بس. نتائج المعمل بس هي اللي بتدخل جوازك.">Phone screens and touch add delay, so practice times here are just for fun. Only lab results go in your passport.</p>
+  </div>
+  <div id="t-jump" style="display:none">
+   <div id="jumpMedia"></div>
+   <div class="card"><div class="muted" data-ar="منحنى القوة على منصة القفز">Force on the plate</div><svg id="jumpSvg" viewBox="0 0 340 180"></svg><div style="display:flex;justify-content:space-between;align-items:end"><div><div class="muted" data-ar="ارتفاع القفز">Jump height</div><b class="num" style="font-size:56px;line-height:1" id="jh">0.0</b><span class="muted"> cm</span></div><div style="text-align:end"><div class="muted" data-ar="القدرة القصوى">Peak power</div><b class="num" style="font-size:32px" id="jp">0</b><span class="muted"> W</span></div></div></div>
+   <button class="btn" type="button" id="jumpBtn" data-ar="شغّل قفزة تجريبية">Run a demo jump</button>
+   <p class="sample" data-ar="محاكاة لما تراه على منصة القوة يوم القياس.">A simulation of what you see on the force plate on test day.</p>
+  </div>
+ </div></section>
+
+ <!-- BOOK -->
+ <section class="scr" id="s-book"><div class="body">
+  <div class="top"><h2 data-ar="احجز قياس">Book a test</h2></div>
+  <div id="bookMedia"></div>
+  <div class="f"><label for="bBranch" data-ar="المكان">Where</label><select id="bBranch"></select></div>
+  <div class="f"><label for="bType" data-ar="نوع القياس">Session</label><select id="bType"></select></div>
+  <div class="days" id="days"></div>
+  <div class="slots" id="slots"></div>
+  <button class="btn" type="button" id="bookBtn" data-ar="تأكيد الحجز">Confirm booking</button>
+  <div id="ticket" style="margin-top:14px"></div>
+ </div></section>
+
+ <!-- PROFILE -->
+ <section class="scr" id="s-me"><div class="body">
+  <div class="top"><h2 data-ar="حسابي">Profile</h2><button class="ib lang" type="button" style="width:auto;padding:0 14px">AR</button></div>
+  <div class="card" style="display:flex;gap:14px;align-items:center"><div class="av" id="meAv">Y</div><div><b style="font-size:19px" id="meName">Youssef</b><div class="muted" id="meSub">U16 · Squash · SQ-00125</div></div></div>
+  <div class="card" id="meList"></div>
+  <div class="card" id="mePriv"></div>
+  <div class="card" id="meSet"></div>
+  <button class="btn gh" type="button" data-go="ob" data-ar="تسجيل الخروج">Sign out</button>
+  <svg class="mewm" viewBox="0 0 778.6 100" role="img" aria-label="Athletic 360°"><use href="#a3wm"/></svg><div class="ptl"><figure><figcaption data-ar="الشريك التكنولوجي">Technology partner</figcaption><svg class="tb" viewBox="0 0 204.0 123.5" role="img" aria-label="TecnoBody"><use href="#tbLogo"/></svg></figure><figure><figcaption data-ar="شريك البيانات">Data partner</figcaption><img class="oc" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAVcAAAAwCAQAAAAPvvHFAAAJoklEQVR42u1d3XWjOhD+4pMGdEsgJeDnPOEScAlQAi4BSjAlmBJMCaaEpYSrFu6DHAcFzUhCAjt7rs7ZF7IYaeabH82MRm+fsI4EKVKkEEgACAASgMSIAQMGjPhdQ9zXk0BAQEz+UqKd/e8cl4BvSQAjxjutfhulXm68ffJAzZEh1Vg6Z8iIHh0G67dS5FbmtpAOs66MM5JorEDNkCNFQn5/b4DUGUUUWksM6NA7gTZDanzeO9BZ0TozPh/QW75gW8N4/8dRudgerhkKK7x0QjYPUpiHi55qUTp8618Crv+wRKyQk0D9Zufe8ObN+p4Pwzu0VtBdCNo3ODl9pUJtoW+IECoV1RP8TnFbC647QqtecPUCK5DhiusiiZ0ONxExy/bIsu8PKgfQpQY2SxyjuiIFrqhZiwVSe0lnQNmey6A1pKhwxc0IebkWWCF3RsjcPKH6DdkbKu+3Bm2BZwsjOSKClPba+VcrgxkdHHWa+0wr3Ahz/ZtGivO269jNCHkJAAwA1Lh4vt9pPqfAOeoKc2+db5q/zdHxHwmuC0T7FSG74Tp2M7DmUQDiA1iBRvPl8oiueuEtPIoK81GuYOTqyKL5rFFvBdjdD72SRZM4P5DoYKgjbW2KhXDIDOQfnTaBW83w9QCbbw3XS0QvJPWIVqYz7zCOQ5AF/EplcCA6Q1Q2BmCrvwKw54jREwe4VpHlIyNCKZQua9FZ9JuvbxgS3he4GshfOkY9fTVT9hfAVWwhdu8P5trBNWK4B4gFEibY/i0AnSN7a/QYUGq/WTuHxClpt7kjEgNGJvxlev/oKNTi7tyIez7QNtf9iuGfrUaOBiMQtFG3UPX9QTB+tOhme+MUBXJ2cmdD0J1jWInrordNpOM11oAW3QKIjNbMmQm6GQp2PgmqyKGy5WMgYiDirqS4deZonGi0OGf3fn+dI2aPk/FnBpRoWCc7Ra6ZeM5/rXFCj2ZiUtSzpQaW06qnVbxQ+nsdOmSsd1egfZGKgo4FW4qCidtkaO70tSmnlPh26+K7cl5HgwOD+RFHdnLu/owKz+uCUS3MknHJ1hH7TcH6LfR7Jna7Yp7d2xbwurdkcnzpio7AA64Jo1tdctQNE+JJPbYRyts8aib6sogABQPWw9O0mMSBAWy+Nqs30L9i7ejADmCMee9ojFtGX7nHG9R2b9S+mTjHF6bv0CJyfLLJpb+fBNdbbDca0usXz4Or9AiMn0g2+ARpVIGLHtIqvMM8nK0Ynsxozq/Lfw1cJcnt1eGakArcx/mna039tIZyCErty741DJn3HLc1pQPpOP2e8TS40u5x68kGuZAN/eRNlc/S9XrimZ1KyfW8RmyzIeed4P9hhSu1B/Tz8iS5jUisQG80k1hAFXtPn/l4wAn5ndCR4YwbrsRpBvcYgVxIqdcZ9HmM1Z0Biqj+bFjGhJ8VWarARQ9puWekBWm+QjdZBa4okCJD7V3Co7N0+OVwpSMA49pwFaR29R0hTChnDgE0h8C96IUmZJjkp9oM0qAinOE5nl+0QVkX+Ty4ygVaI4SBJ83oVlAh6emzwlHy15H7YraPX64L5a+Ga04mf4b1nQEREXwhk9XDVzVSw7MQYxlKyCSi6X5luEqrjbl4u4PRxvsLSa1ekaUKXEpkDyYKXAKKXkR0Nv6dXQNoq2ErcZERNrNWuMaUdBEIiGlFlipwkTjOnomnwLX7EZ0IaXIR06LFHuni+G+3vgDvIgZVwoMbevhKFbjMn8mnGNpO0x0y6ChM8sJwXa5sNiiB3JESkS6Qy3Am6OErVeDyM6TFA49eTyhgj/dcuUTPVqmtSSnXNWzvBR+3ELaYcM2i7Mmny/4qcCm1edUsYaiAlYiQ5DzhAx/YB4I1CYhavipcy/W3WQquQyQfJmHyYz5Dr8hSBS56SKuwOPwjuYmIYfLC0w0ZGbUcork0YmOwblRBvGNiZX5HxYpoCQc9fKWMf+shvYP3nnfbUTnYhaX1FzEdM1dqH7Yrd98xKcHcQ78mZBB/yQ661ByCs6dv1JMap3oJsLqkvaW3I+Fm6eLv3dtt3IAvuHKlH+61/PQGaMli9CZqqsDFfS9Ol5AUT68pTRmR6Zxg5ZLby703oiHit6Hj8X5nryCk9OzUfe/MlEQvCx3rhwzPGDCiQ+vELImeZNgZ4xNLtBNGAQzavAaSJwVTy2+zIi45/QE9OcfCuKYNT/G+AxgZ9ua4WsywwJk9PrMUHKfJ8V6BMw5QeS8XB6UlZyRwRbl+9oXQrBfGlLczYKUkvY8LLZ1LTp87CSuMdN3wFK86Cduw+1iufWZm6QMbUr9vKnBxcwh69szpxaN9ZqwhUBn7wnwb6c7ZicoZHc035eudZurLTbF1B8KB3dsluOCG4gexExTWBsRdkBuuh69UgYtrp9WTxd/6g3r9Y8YTf9XWYXZu4DvWN70ZIjHC2pk31KpQOCm2Orjz/mAvf3BY1XeOk6ZD9h1qeFquRfYg/1eBS2Np4vFN2MKi7arHesKG6Vjl1/kHN0r1BhgM6Jl1JjijRv+IAidIyHju91fCTXZD4KTGYUu4SpQOLdASr8jlKQJ5phVZX11dStwc9OLJwc9NokRiE0Od2OBxIJKKeTQWsRSecY4YBytHtEbTnyHzsKRigSOiwVW52DF9kDZK8FgXI9UkbiR3zfqbRydYxzD28+ZIIw7OF0pQvQd6Vr/6ji5SfLQhEkK1R3EnFWoc3OEKnCK2vumiNe/Vw1cXfHhoguPCLjC+ozJs7gacnFp6cNn2MprAxWumLNEY15WicFZQixXZ+2wvXkSBWMy7Uqbhq8SrzVu/GWAv+JhpDBcvm8+2j1q1b8iIWS/Vzrbd37bP7SuBHQin5BsXtPn5yabYYeNyYlgrrxNBPQ5kv7u4gaqLYbPBa0eJo9VAK4EL1YfHqKkRicZ4sNI9YUBlF0+2ee4MYAspj7N1JFwaQJn+pl9b8a1KMHzvM+A7Ek4tVVgTupFtJLdUvw4EDBNHwPs9Z+CqCHladBK2wX6ljNH0oiBBFuDR27XDBqnX2vk+gxFHDxD2AS0+W+xXWfmJsDErJwx2JDw+vAJRI5qFIHetzbR7X8LC8uPqtUPmC46GH9q+9BZqeX9Her3TYr/K9UpfUQuzfs0COG5FwtunzcTl97upaaCq20HtZKHK2lxLDG09pKQDHFNk1kuZY28y1bVN7lc9cxRUs08sqmNAb00KUDFn1/LzkPcp+lvffft0m5p+obqEvF8QPz69BeUytqurQJQYxoOuhDBuazKIiNfDi8ns1fzlnSfj5LqTv3L8B+FvBvVvBN52AAAAAElFTkSuQmCC" alt="OnCourt" width="343" height="48"></figure></div>
+  <p class="sample" id="aiNote" hidden data-ar="بعض الصور والفيديوهات والرسوم في هذا التطبيق مولّدة بالذكاء الاصطناعي، ولا تُظهر رياضيينا أو فروعنا.">Some photos, videos and artwork in this app are AI-generated illustrations. They do not show our athletes or our branches.</p>
+ </div></section>
+
+ <nav class="tabs hide" id="tabs">
+  <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-ar="الرئيسية">Home</span></button>
+  <button type="button" data-tab="pass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 5v8l-8 5-8-5V8z"/><path d="M12 8l4 2.5v3L12 16l-4-2.5v-3z"/></svg><span data-ar="الجواز">Passport</span></button>
+  <button type="button" data-tab="test" class="mid" aria-label="Test"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M9 2h6"/></svg></span></button>
+  <button type="button" data-tab="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span data-ar="احجز">Book</span></button>
+  <button type="button" data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span data-ar="حسابي">Profile</span></button>
+ </nav>
+</div>
+
+<script>
+{
+/* ===== EDIT NAMES HERE ===== */
+const CONFIG={company:{en:'Athletic 360°',ar:'\u2066Athletic 360°\u2069'},partner:{en:'TecnoBody',ar:'\u2066TecnoBody\u2069'},
+ branches:[{v:'b1',en:'Branch 1 · New Cairo',ar:'فرع ١ · القاهرة الجديدة'},{v:'b2',en:'Branch 2 · Sheikh Zayed',ar:'فرع ٢ · الشيخ زايد'},{v:'mobile',en:'Mobile lab at my club',ar:'المعمل المتنقل في ناديّ'}],
+ whatsapp:'+20 100 000 0000',
+ privacyEmail:'privacy@company.example',
+ pdpcLicence:{en:'Personal Data Protection Center licence no. 0000',ar:'ترخيص مركز حماية البيانات الشخصية رقم ٠٠٠٠'},
+ retentionYears:5,
+ /* ===== MEDIA SLOTS (for Higgsfield) =====
+    A slots are photos and videos, G slots are artwork (3D renders and illustrations, no people).
+    Each spot shows its A photo or video if that is on, else its G artwork if that is on, else the drawn art
+    (the onboarding slides keep their own animation on top). To swap a generated file in: 1) upload it to this
+    artifact at the path in "file" (and "poster" for a video), 2) set on:true. A06 to A08 and G16 to G18 reuse
+    the website's pictures: upload the same files here too.
+    Prompts, sizes and lengths for each slot id are in the "Higgsfield asset plan" doc. */
+ media:{
+  A01:{on:false,file:'media/A01-onboarding-sprint.mp4',poster:'media/A01-onboarding-sprint.jpg',use:'Onboarding slide 1 background, 9:16'},
+  A02:{on:false,file:'media/A02-onboarding-jump.mp4',poster:'media/A02-onboarding-jump.jpg',use:'Onboarding slide 2 background, 9:16'},
+  A03:{on:false,file:'media/A03-onboarding-coach.mp4',poster:'media/A03-onboarding-coach.jpg',use:'Onboarding slide 3 background, 9:16'},
+  A04:{on:false,file:'media/A04-howto-jump.mp4',poster:'media/A04-howto-jump.jpg',alt:{en:'Athlete doing a countermovement jump on a force plate',ar:'رياضي يؤدي قفزة عمودية على منصة قوة'}},
+  A05:{on:false,file:'media/A05-howto-reaction.mp4',poster:'media/A05-howto-reaction.jpg',alt:{en:'Athlete tapping reaction lights as they switch on',ar:'رياضي يلمس أضواء الاستجابة لحظة إضاءتها'}},
+  A06:{on:false,file:'media/W16-branch-1.jpg',alt:{en:'Testing lab with timing gates and force plates',ar:'معمل قياس ببوابات توقيت ومنصات قوة'}},
+  A07:{on:false,file:'media/W17-branch-2.jpg',alt:{en:'Testing lab with a jump area and reaction lights',ar:'معمل قياس بمنطقة قفز وأضواء استجابة'}},
+  A08:{on:false,file:'media/W18-mobile-lab.jpg',alt:{en:'Mobile lab van with timing gates set up at an academy pitch',ar:'سيارة المعمل المتنقل وبوابات التوقيت في ملعب أكاديمية'}}
+,
+  G16:{on:false,file:'media/G16-branch-1-art.jpg',use:'Booking: branch 1 artwork (same file as the website)'},
+  G17:{on:false,file:'media/G17-branch-2-art.jpg',use:'Booking: branch 2 artwork (same file as the website)'},
+  G18:{on:false,file:'media/G18-mobile-lab-art.jpg',use:'Booking: mobile lab artwork (same file as the website)'},
+  G21:{on:false,file:'media/G21-howto-jump-art.jpg',use:'Jump test panel artwork'},
+  G22:{on:false,file:'media/G22-howto-reaction-art.jpg',use:'Reaction test panel artwork'},
+  G23:{on:false,file:'media/G23-onboarding-1-art.jpg',use:'Onboarding slide 1 background artwork'},
+  G24:{on:false,file:'media/G24-onboarding-2-art.jpg',use:'Onboarding slide 2 background artwork'},
+  G25:{on:false,file:'media/G25-onboarding-3-art.jpg',use:'Onboarding slide 3 background artwork'}
+ }};
+let lang='en';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const L=o=>o==null?'':typeof o==='string'?o:(o[lang]??o.en);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,ease=t=>1-Math.pow(1-t,3);
+let still=RM;try{const x=localStorage.getItem('lab-still');if(x!=null)still=x==='1'}catch(e){}
+const PQ='\u2066PAR-Q+\u2069',fv=x=>typeof x==='function'?x():x;
+const o=(v,en,ar)=>({v,en,ar});
+function countTo(el,to,{dec=0,dur=1200,from=0}={}){if(RM||still){el.textContent=(+to).toFixed(dec);return}const t0=performance.now();const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/dur));el.textContent=(from+(to-from)*ease(k)).toFixed(dec);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function odo(el,str){str=String(str);if(el.dataset.len!=str.length){el.innerHTML='<span class="odo">'+[...str].map(c=>/\d/.test(c)?'<span><span class="col">'+'0123456789'.split('').map(d=>'<i>'+d+'</i>').join('')+'</span></span>':'<span>'+esc(c)+'</span>').join('')+'</span>';el.dataset.len=str.length}const cols=el.querySelectorAll('.col');let i=0;const run=()=>[...str].forEach(c=>{if(/\d/.test(c))cols[i++].style.transform='translateY(-'+c+'em)'});if(RM||still)run();else requestAnimationFrame(run)}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+const MD=CONFIG.media||{};
+const isVid=f=>/\.(mp4|webm|mov)$/i.test(f||'');
+function slot(id,cls,art){const m=MD[id],g=MD[gOf(id)];let inner=art||'';
+ if(!(m&&m.on)&&g&&g.on)inner='<img class="gart" src="'+g.file+'" alt="" loading="lazy" decoding="async">';
+ if(m&&m.on){const alt=esc(L(m.alt||''));inner=isVid(m.file)?'<video muted playsinline loop'+(RM||still?'':' autoplay')+' preload="metadata"'+(m.poster?' poster="'+m.poster+'"':'')+(alt?' aria-label="'+alt+'"':' aria-hidden="true"')+'><source src="'+m.file+'" type="video/mp4"></video>':'<img src="'+m.file+'" alt="'+alt+'" loading="lazy" decoding="async">'}
+ return '<figure class="slot'+(cls?' '+cls:'')+'" data-slot="'+id+'">'+inner+'</figure>'}
+/* ===== drawn artwork: device renders, light trails and live data panels (no people).
+   Each spot shows, in order: its Higgsfield photo or video (W/A slot) if switched on, else its Higgsfield
+   artwork (G slot) if switched on, else this code-drawn art. ===== */
+const gOf=id=>({A01:'G23',A02:'G24',A03:'G25',A04:'G21',A05:'G22',A06:'G16',A07:'G17',A08:'G18'}[id]||(/^W\d\d$/.test(id||'')?'G'+id.slice(1):''));
+let artN=0;
+const SR=(k,s)=>{const x=Math.sin(k*127.1+s*311.7+.5)*43758.5453;return x-Math.floor(x)};
+const f1=v=>(+v).toFixed(1);
+const AR=s=>/[\u0600-\u06FF]/.test(s);
+/* text that also reads right in Arabic: Arabic runs get direction rtl with the anchor mirrored, so they sit where English would */
+function tx(x,y,s,a){a=a||'';if(AR(s)){const an=(a.match(/text-anchor="(\w+)"/)||[0,'start'])[1];a=a.replace(/\s*text-anchor="\w+"/,'')+' text-anchor="'+({start:'end',end:'start'}[an]||'middle')+'" direction="rtl"'}return '<text x="'+x+'" y="'+y+'" '+a+'>'+s+'</text>'}
+const FF=()=>lang==='ar'?'Cairo,sans-serif':'Inter,sans-serif';
+const stp=a=>a.map(s=>'<stop offset="'+s[0]+'" stop-color="'+s[1]+'" stop-opacity="'+s[2]+'"/>').join('');
+const lgr=(id,x2,y2,a)=>'<linearGradient id="'+id+'" x1="0" y1="0" x2="'+x2+'" y2="'+y2+'">'+stp(a)+'</linearGradient>';
+const rgr=(id,a,c)=>'<radialGradient id="'+id+'"'+(c?' cx="'+c[0]+'" cy="'+c[1]+'" r="'+c[2]+'"':'')+'>'+stp(a)+'</radialGradient>';
+const R0='#ff3d2e',B0='#6fc8ff';
+function artSvg(w,h,body,o){o=o||{};const u='r'+(++artN);
+ const d=rgr('g'+u,[[0,'#3a1410',1],[.5,'#181a20',1],[1,'#0e0f13',1]],[o.fx==null?.8:o.fx,o.fy==null?.12:o.fy,.95])
+  +lgr('k'+u,1,0,[[0,R0,0],[1,R0,.8]])+rgr('o'+u,[[0,R0,.55],[1,R0,0]])+rgr('c'+u,[[0,B0,.5],[1,B0,0]])+rgr('w'+u,[[0,'#fff',.95],[1,'#fff',0]])
+  +lgr('t'+u,1,0,[[0,R0,0],[.72,R0,.75],[1,'#fff',1]])+lgr('a'+u,0,1,[[0,R0,.4],[1,R0,0]])+lgr('b'+u,0,1,[[0,B0,.32],[1,B0,0]])
+  +lgr('s'+u,0,1,[[0,'#1f222a',1],[1,'#0c0d11',1]])+lgr('v'+u,0,1,[[0,R0,.3],[1,R0,.02]])+lgr('f'+u,0,1,[[0,'#121318',1],[1,'#23262e',1]])
+  +lgr('n'+u,0,1,[[0,'#0f2a1b',1],[1,'#081209',1]])+lgr('q'+u,0,1,[[0,'#26405a',1],[1,'#0e1620',1]])
+  +'<pattern id="p'+u+'" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#fff" stroke-opacity=".045"/></pattern>';
+ return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="'+(o.par||'xMidYMid slice')+'" aria-hidden="true"'+(o.live?' data-live="'+o.live+'"':'')+'><defs>'+d+'</defs>'
+  +(o.bg===false?'':'<rect width="'+w+'" height="'+h+'" fill="url(#g'+u+')"/><rect width="'+w+'" height="'+h+'" fill="url(#p'+u+')"/>')
+  +body.replace(/url\(#([A-Z])\)/g,(_,c)=>'url(#'+c.toLowerCase()+u+')')+'</svg>'}
+/* corner brackets of an instrument display */
+const hud=(w,h,m,l)=>{m=m||10;l=l||14;return '<path d="M'+m+' '+(m+l)+'V'+m+'H'+(m+l)+'M'+(w-m-l)+' '+m+'H'+(w-m)+'V'+(m+l)+'M'+(w-m)+' '+(h-m-l)+'V'+(h-m)+'H'+(w-m-l)+'M'+(m+l)+' '+(h-m)+'H'+m+'V'+(h-m-l)+'" fill="none" stroke="#f3f3f0" stroke-opacity=".3" stroke-width="1.5"/>'};
+const chip=(x,y,t,c)=>'<g><rect x="'+x+'" y="'+y+'" width="'+f1(t.length*7.4+26)+'" height="28" rx="14" fill="#0b0c0f" fill-opacity=".88" stroke="'+(c||R0)+'" stroke-width="1.5"/>'+tx(x+13,y+19,t,'fill="#f3f3f0" font-size="14" font-weight="700" font-family="Barlow Condensed,Cairo,sans-serif"')+'</g>';
+/* timing gate on a tripod: legs, mast, sensor head and lens glow (y is the floor) */
+function tripod(x,y,h,s,gl){s=s||1;gl=gl||'url(#O)';const top=y-h,hip=y-h*.32,hy=top+3*s;
+ return '<g><path d="M'+x+' '+f1(hip)+'L'+f1(x-10*s)+' '+y+'M'+x+' '+f1(hip)+'L'+f1(x+10*s)+' '+y+'M'+x+' '+f1(hip)+'L'+f1(x+2.5*s)+' '+f1(y+3.5*s)+'" stroke="#5d626d" stroke-width="'+f1(1.4*s)+'" stroke-linecap="round" fill="none"/>'
+  +'<path d="M'+x+' '+f1(hip)+'V'+f1(top+8*s)+'" stroke="#c9ccd2" stroke-width="'+f1(2.2*s)+'" stroke-linecap="round"/>'
+  +'<rect x="'+f1(x-5.5*s)+'" y="'+f1(top-4*s)+'" width="'+f1(11*s)+'" height="'+f1(14*s)+'" rx="'+f1(2.2*s)+'" fill="#0d0e12" stroke="#e3e5e9" stroke-width="'+f1(1.1*s)+'"/>'
+  +'<circle cx="'+x+'" cy="'+f1(hy)+'" r="'+f1(9*s)+'" fill="'+gl+'"/><circle class="lens" cx="'+x+'" cy="'+f1(hy)+'" r="'+f1(2.3*s)+'" fill="'+R0+'"/></g>'}
+/* force plate in isometric view with its red status strip */
+function plate(cx,cy,w,d,hh,glow){const a=w/2,b=d/2,P=(x,y)=>f1(x)+' '+f1(y);
+ return (glow?'<ellipse class="pglow" cx="'+cx+'" cy="'+f1(cy+hh)+'" rx="'+f1(a*1.25)+'" ry="'+f1(b*1.6)+'" fill="url(#O)"/>':'')
+  +'<path d="M'+P(cx-a,cy)+'L'+P(cx,cy+b)+'L'+P(cx,cy+b+hh)+'L'+P(cx-a,cy+hh)+'Z" fill="#1b1d23"/>'
+  +'<path d="M'+P(cx,cy+b)+'L'+P(cx+a,cy)+'L'+P(cx+a,cy+hh)+'L'+P(cx,cy+b+hh)+'Z" fill="#111216"/>'
+  +'<path d="M'+P(cx-a,cy+hh*.55)+'L'+P(cx,cy+b+hh*.55)+'L'+P(cx+a,cy+hh*.55)+'" fill="none" stroke="'+R0+'" stroke-width="1.3"/>'
+  +'<path d="M'+P(cx-a,cy)+'L'+P(cx,cy-b)+'L'+P(cx+a,cy)+'L'+P(cx,cy+b)+'Z" fill="#2b2f38" stroke="#5a606b"/>'
+  +'<path d="M'+P(cx-a*.8,cy)+'L'+P(cx,cy-b*.8)+'L'+P(cx+a*.8,cy)+'L'+P(cx,cy+b*.8)+'Z" fill="#23262e" stroke="#3a3f4a"/>'
+  +[[-.55,0],[.55,0],[0,-.55],[0,.55]].map(p=>'<circle cx="'+f1(cx+p[0]*a)+'" cy="'+f1(cy+p[1]*b)+'" r="1.6" fill="#5a606b"/>').join('')}
+const hexP=(x,y,r)=>[0,1,2,3,4,5].map(i=>{const a=Math.PI/6+i*Math.PI/3;return f1(x+r*Math.cos(a))+','+f1(y+r*Math.sin(a))}).join(' ');
+/* reaction light pod: hexagon housing, LED and bloom */
+const pod=(x,y,r,on)=>'<g class="pod"><circle class="pg" cx="'+x+'" cy="'+y+'" r="'+f1(r*1.9)+'" fill="url(#O)" opacity="'+(on?1:0)+'"/><polygon points="'+hexP(x,y,r)+'" fill="#14161b" stroke="#3a3f4a" stroke-width="1.5"/><circle class="pl" cx="'+x+'" cy="'+y+'" r="'+f1(r*.55)+'" fill="'+(on?R0:'#262a33')+'"/></g>';
+const cone=(x,y,s,c)=>{s=s||1;c=c||'#ff7a1a';return '<path d="M'+f1(x-8*s)+' '+y+'L'+f1(x-2*s)+' '+f1(y-16*s)+'H'+f1(x+2*s)+'L'+f1(x+8*s)+' '+y+'Z" fill="'+c+'"/><path d="M'+f1(x-5*s)+' '+f1(y-7*s)+'H'+f1(x+5*s)+'" stroke="#fff" stroke-opacity=".75" stroke-width="'+f1(1.6*s)+'"/><rect x="'+f1(x-10*s)+'" y="'+f1(y-s)+'" width="'+f1(20*s)+'" height="'+f1(2.5*s)+'" rx="1" fill="'+c+'" opacity=".8"/>'};
+/* tracked light trail: the athlete's position as the timing system sees it */
+const comet=(s,L,gl,tr)=>{s=s||1;L=L||60;gl=gl||'url(#O)';tr=tr||'url(#T)';return '<ellipse cx="0" cy="'+f1(6*s)+'" rx="'+f1(30*s)+'" ry="'+f1(6*s)+'" fill="'+gl+'" opacity=".8"/><polygon class="ct" points="0,'+f1(-4.5*s)+' '+f1(-L)+',-1 '+f1(-L)+',1 0,'+f1(4.5*s)+'" fill="'+tr+'"/><circle r="'+f1(20*s)+'" fill="'+gl+'"/><circle r="'+f1(8.5*s)+'" fill="none" stroke="'+R0+'" stroke-width="'+f1(1.8*s)+'"/><circle r="'+f1(4.6*s)+'" fill="#fff"/>'};
+
+const clamp01=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp01(x);return x*x*(3-2*x)};
+/* point at fraction f of a path, cached length */
+const ptAt=(p,f)=>{const L=p._L||(p._L=p.getTotalLength());return p.getPointAtLength(L*clamp01(f))};
+function fracAtX(p,x,from){const L=p._L||(p._L=p.getTotalLength());for(let i=Math.round((from||0)*400);i<=400;i++){if(p.getPointAtLength(L*i/400).x>=x)return i/400}return 1}
+/* ---- 20 m sprint model: speed rises as v = vmax(1 - e^(-t/tau)); 20 m in about 3.27 s ---- */
+const SPR={vm:8.2,tau:.85};
+const sprD=(t,r)=>r.vm*(t-r.tau*(1-Math.exp(-t/r.tau))),sprV=(t,r)=>r.vm*(1-Math.exp(-t/r.tau));
+function sprRun(k){const r={k,vm:SPR.vm*(k==null?1:1+(SR(k,1)-.5)*.03),tau:SPR.tau*(k==null?1:1+(SR(k,2)-.5)*.06)};
+ r.g=[0,5,10,20].map(m=>{if(!m)return 0;let t=1;for(let i=0;i<14;i++)t-=(sprD(t,r)-m)/Math.max(.4,sprV(t,r));return t});return r}
+/* distance and speed at time t, including the slow-down after the 20 m line */
+function sprAt(t,r){t=Math.max(0,t);const T=r.g[3];if(t<=T)return[sprD(t,r),sprV(t,r)];const v0=sprV(T,r),e=Math.exp(-(t-T)/.55);return[20+v0*.55*(1-e),v0*e]}
+const SPR0=sprRun(null);
+
+/* ---- venue artwork (website testing days and app booking), animated with CSS ---- */
+function venueArt(k){let b='';
+ if(k==='b2'){
+  b+='<rect width="320" height="90" fill="#111217"/><rect y="88" width="320" height="2" fill="#2a2e37"/>';
+  b+='<rect x="14" y="12" width="138" height="70" rx="10" fill="#0c0d11" stroke="#2a2e37"/>';
+  for(let i=0;i<6;i++){const x=38+(i%3)*45,y=32+Math.floor(i/3)*31;b+=pod(x,y,10.5,0)+'<g class="von'+(i===4?' on':'')+'" style="animation-delay:-'+f1(SR(i,9)*4.8)+'s"><circle cx="'+x+'" cy="'+y+'" r="20" fill="url(#O)"/><circle cx="'+x+'" cy="'+y+'" r="5.8" fill="'+R0+'"/></g>'}
+  b+='<rect x="166" y="12" width="140" height="70" rx="10" fill="url(#S)" stroke="#3a3f4a"/>'+[0,1,2,3].map(i=>'<line x1="176" y1="'+(28+i*14)+'" x2="296" y2="'+(28+i*14)+'" stroke="#fff" stroke-opacity=".05"/>').join('');
+  b+='<path class="vdraw" pathLength="100" d="M176 62H198Q204 62 208 70Q212 76 217 52Q222 22 229 38Q233 48 236 74H252Q256 74 259 30Q262 60 268 62H296" fill="none" stroke="'+B0+'" stroke-width="2" stroke-linejoin="round"/>';
+  b+='<text x="296" y="30" '+(lang==='ar'?'direction="rtl" text-anchor="start"':'text-anchor="end"')+' fill="#f3f3f0" font-size="17" font-weight="800" font-family="Barlow Condensed,Inter,sans-serif">30.8<tspan fill="#a3a6ae" font-size="11" font-family="'+FF()+'"> '+(lang==='ar'?'سم':'cm')+'</tspan></text>';
+  b+='<polygon points="0,90 320,90 320,160 0,160" fill="url(#F)"/>'+plate(108,122,104,34,8,1)+plate(214,122,104,34,8,1);
+ }else if(k==='mobile'){
+  /* mobile lab at an academy pitch, dusk: graphite van with its side door open and the lab lit inside, a goal and a floodlight behind, two timing gates on the turf */
+  b+='<rect width="320" height="98" fill="#0b0d12"/><ellipse cx="290" cy="6" rx="120" ry="44" fill="url(#W)" opacity=".13"/><ellipse cx="40" cy="4" rx="70" ry="22" fill="url(#W)" opacity=".05"/>';
+  b+='<path d="M306 98V18" stroke="#23262e" stroke-width="3"/><rect x="292" y="10" width="28" height="9" rx="2" fill="#e9e9e4" opacity=".9"/>';
+  b+='<path d="M0 86.5H320" stroke="#1d2027"/><path d="M0 91H320" stroke="#262a33"/>';
+  b+='<path d="M232 98V77H288V98" fill="none" stroke="#e9e9e4" stroke-opacity=".5" stroke-width="1.6"/><path d="M237 79L242 97M247 79V97M257 79V97M267 79V97M277 79V97M284 79L281 97M233 86H287" stroke="#e9e9e4" stroke-opacity=".1"/>';
+  b+='<polygon points="0,98 320,98 320,160 0,160" fill="url(#N)"/><path d="M0 105H320M206 105Q256 124 320 128" stroke="#e9e9e4" stroke-opacity=".2" fill="none"/>';
+  b+='<polygon points="96,134 140,134 178,160 58,160" fill="url(#W)" opacity=".13"/><ellipse cx="103" cy="140" rx="98" ry="8" fill="#000" opacity=".6"/>';
+  b+='<path d="M22 134V80Q22 64 38 64H138Q150 64 158 72L178 96Q184 102 184 110V134Z" fill="#2b2f38"/><path d="M22 117H184V134H22Z" fill="#1a1d23"/>';
+  b+='<path d="M24 79Q24 66 38 66H138Q148.5 66 156 73.5" fill="none" stroke="#9aa0aa" stroke-opacity=".5" stroke-width="1.2"/><rect x="22" y="114.4" width="162" height="1.6" fill="'+R0+'"/>';
+  b+='<path d="M142 72H147Q151 72 154 76L170 96H142Z" fill="url(#Q)"/><path d="M140 72V132" stroke="#1a1d23" stroke-width="1.2"/>';
+  b+='<rect x="100" y="70" width="38" height="62" fill="#a9a59d"/><ellipse cx="119" cy="89" rx="18.5" ry="17" fill="url(#W)" opacity=".55"/><rect x="100" y="70" width="38" height="2.2" fill="#fff" opacity=".9"/><rect x="100" y="126" width="38" height="6" fill="#3a3f4a"/>';
+  b+='<rect x="104" y="77" width="23" height="15" rx="1.5" fill="#0b0c0f"/><path class="vdraw" pathLength="100" d="M106.5 88.5L110 86.5L113 87.5L116 82L119.5 84.5L122.5 80.5L125 82.5" fill="none" stroke="'+B0+'" stroke-width="1.3" stroke-linejoin="round"/>';
+  b+='<path d="M100 99H138M100 111.5H138" stroke="#b9bdc5" stroke-width="1"/><rect x="104" y="113.5" width="15" height="11" rx="1.2" fill="#2b2f38"/><rect x="122" y="103" width="12" height="8" rx="1" fill="#2b2f38"/><rect x="129" y="80" width="5" height="18" rx="1" fill="#3a3f4a"/>';
+  b+='<rect x="95" y="70" width="5" height="62" fill="#1f2229"/><path d="M95 70V132" stroke="#9aa0aa" stroke-opacity=".35"/>';
+  b+='<use href="#a3wm" x="30" y="100" width="58" height="7.45" style="color:#f3f3f0" opacity=".95"/>';
+  b+='<rect x="178" y="100" width="6" height="7" rx="2" fill="#fff"/><polygon points="184,103 320,92 320,126" fill="url(#W)" opacity=".09"/><rect x="22" y="95" width="3" height="10" rx="1" fill="'+R0+'"/>';
+  b+=[58,156].map(x=>'<circle cx="'+x+'" cy="134" r="13" fill="#0b0c0f" stroke="#2a2e37" stroke-width="3"/><circle cx="'+x+'" cy="134" r="5.5" fill="#8d929c"/>').join('');
+  b+='<path d="M196 151H320M206 114H320" stroke="#e9e9e4" stroke-opacity=".14"/>';
+  [214,272].forEach(x=>{const fx=x+12;
+   b+='<line class="vbeacon" x1="'+x+'" y1="134" x2="'+fx+'" y2="103" stroke="'+R0+'" stroke-width="1.3"/>'
+    +'<path d="M'+fx+' 116V94" stroke="#9aa0aa" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="'+fx+'" cy="116" rx="3" ry=".9" fill="#5d626d"/><rect x="'+(fx-1.6)+'" y="101" width="3.2" height="4.6" rx=".8" fill="#0d0e12" stroke="#c9ccd2" stroke-width=".6"/>'
+    +'<path d="M'+x+' 152V122" stroke="#c9ccd2" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="'+x+'" cy="152" rx="4.4" ry="1.3" fill="#5d626d"/><rect x="'+(x-2.4)+'" y="131" width="4.8" height="7" rx="1.2" fill="#0d0e12" stroke="#e3e5e9" stroke-width=".8"/><circle cx="'+x+'" cy="134.5" r="1.3" fill="'+R0+'"/>'});
+ }else{
+  b+='<rect width="320" height="86" fill="#111217"/><rect y="20" width="320" height="2" fill="'+R0+'" opacity=".6"/><rect y="16" width="320" height="10" fill="url(#K)" opacity=".25"/><use href="#a3wm" x="205" y="36" width="93.4" height="12" style="color:#f3f3f0" opacity=".88"/>';
+  b+=[40,120,200,280].map(x=>'<rect x="'+(x-22)+'" y="5" width="44" height="3" rx="1.5" fill="#f3f3f0" opacity=".55"/><ellipse cx="'+x+'" cy="9" rx="44" ry="10" fill="url(#W)" opacity=".1"/>').join('');
+  b+='<polygon points="0,86 320,86 320,160 0,160" fill="url(#F)"/><polygon points="6,152 316,152 290,92 34,92" fill="#1c1f26"/>';
+  b+=[0,1/3,2/3,1].map((f,i)=>{const y=92+60*f;return '<line x1="'+f1(34-28*f)+'" y1="'+f1(y)+'" x2="'+f1(290+26*f)+'" y2="'+f1(y)+'" stroke="'+(i%3?'#2c3038':'#4a4f5a')+'"/>'}).join('');
+  const XF=m=>48+m*11.6,XN=m=>20+m*14.2;
+  b+='<line x1="'+XF(20)+'" y1="92" x2="'+XN(20)+'" y2="152" stroke="#f3f3f0" stroke-width="2" opacity=".7"/>';
+  [0,5,10,20].forEach(m=>{b+='<polygon points="'+XF(m)+',92 '+XF(m)+',64 '+XN(m)+',120 '+XN(m)+',152" fill="url(#V)"/><line x1="'+XF(m)+'" y1="66" x2="'+XN(m)+'" y2="121" stroke="'+R0+'" stroke-width="1" opacity=".8"/>'+tripod(XF(m),92,30,.62)});
+  b+='<g class="vrun" transform="translate(150,122)">'+comet(.62,48)+'</g>';
+  [0,5,10,20].forEach(m=>{b+='<rect x="'+f1(XN(m)-1.6)+'" y="120" width="3.2" height="32" rx="1" fill="#2a2e37" stroke="#6b707a" stroke-width=".8"/><circle cx="'+XN(m)+'" cy="122" r="1.8" fill="'+R0+'"/>'});
+ }
+ return artSvg(320,160,b,{fx:.75,fy:.05})}
+
+/* ---- live engine: animates on-screen graphics every frame; Pause motion shows a finished frame ---- */
+const LV={},LIVE={els:[],io:null};
+const setTx=(e,s)=>{if(e&&e.textContent!==s)e.textContent=s};
+const setA=(e,k,v)=>{if(e&&e.getAttribute(k)!==v)e.setAttribute(k,v)};
+const qs=(el,s)=>el.querySelector(s),qa=(el,s)=>[...el.querySelectorAll(s)];
+function liveOne(el,t,rest){const f=LV[el.dataset.live];if(!f)return;try{f(el,t,rest)}catch(e){if(!el._err){el._err=1;(window.__errs||[]).push('live '+el.dataset.live+': '+e.message)}}}
+function liveScan(){if(LIVE.io)LIVE.io.disconnect();LIVE.els=$$('[data-live]');
+ LIVE.io=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>{e.target._vis=e.isIntersecting}),{rootMargin:'80px'}):null;
+ LIVE.els.forEach(el=>{el._vis=!LIVE.io;if(LIVE.io)LIVE.io.observe(el);liveOne(el,0,1)})}
+function liveTick(now){const t=now/1000;for(const el of LIVE.els)if(el._vis)liveOne(el,t,0)}
+function liveRest(){LIVE.els.forEach(el=>liveOne(el,0,1))}
+/* cycle helper: phase in seconds inside a repeating cycle; mk(S) starts a new cycle and returns its length */
+function cyv(S,t,mk){if(S.cs==null||t<S.cs||t-S.cs>30){S.cs=t-(S.off||0);S.D=mk(S)}while(t-S.cs>=S.D){S.cs+=S.D;S.D=mk(S)}return t-S.cs}
+const ART={
+ venue:venueArt,
+ /* test how-to panels: reaction light wall and force plate, both live */
+ howto:k=>{const ar=lang==='ar';let b='';
+  if(k==='react'){
+   b+='<rect x="14" y="12" width="186" height="116" rx="14" fill="#0e0f13" stroke="#2a2e37"/>';
+   for(let i=0;i<6;i++)b+=pod(50+(i%3)*57,44+Math.floor(i/3)*52,17,i===4);
+   b+='<text x="304" y="66" text-anchor="end" fill="#f3f3f0" font-size="48" font-weight="800" font-style="italic" font-family="Barlow Condensed,Inter,sans-serif" style="font-variant-numeric:tabular-nums"><tspan class="hn">305</tspan></text>'+tx(304,88,ar?'م.ث':'ms','text-anchor="end" fill="#a3a6ae" font-size="14" font-family="Barlow Condensed,'+FF()+'"');
+   b+=tx(304,114,ar?'استجابة بصرية':'Visual reaction','fill="#a3a6ae" font-size="12" text-anchor="end" font-family="'+FF()+'"');
+   return artSvg(320,140,b,{fx:.2,fy:.15,live:'howR'})}
+  let rt='';for(let c=0;c<=40;c+=5)rt+='M150 '+(104-c*2)+'H'+(c%10?155:158);
+  b+=plate(92,110,124,40,9,1)+'<path d="M150 104V22'+rt+'" stroke="#4a4f5a" stroke-width="1.2" fill="none"/>'+[10,20,30,40].map(c=>'<text x="162" y="'+(108-c*2)+'" fill="#5d626d" font-size="10" font-family="Barlow Condensed,Inter,sans-serif">'+c+'</text>').join('');
+  b+='<g class="hjm"><line x1="40" y1="42.4" x2="150" y2="42.4" stroke="#ff3d2e" stroke-width="1.5" stroke-dasharray="4 3"/><ellipse cx="92" cy="42.4" rx="20" ry="5" fill="url(#O)"/><circle cx="150" cy="42.4" r="12" fill="url(#O)"/><circle cx="150" cy="42.4" r="4.5" fill="#fff"/></g>';
+  b+='<rect x="184" y="12" width="126" height="116" rx="10" fill="url(#S)" stroke="#2a2e37"/><line x1="192" y1="86" x2="302" y2="86" stroke="#3a3f4a" stroke-dasharray="3 3"/><rect x="242" y="20" width="16" height="100" fill="#6fc8ff" opacity=".08"/>';
+  b+='<path class="hjc" pathLength="100" stroke-dasharray="100" d="M192 86H208Q213 86 216 98Q219 106 224 70Q228 26 236 46Q240 58 242 112H258Q262 112 264 30Q267 96 272 86H302" fill="none" stroke="#6fc8ff" stroke-width="2.2" stroke-linejoin="round"/><circle class="hjd" r="4" fill="#fff" cx="302" cy="86"/>';
+  b+='<text x="22" y="36" '+(ar?'direction="rtl" text-anchor="end" ':'')+'fill="#f3f3f0" font-size="32" font-weight="800" font-style="italic" font-family="Barlow Condensed,Inter,sans-serif" style="font-variant-numeric:tabular-nums"><tspan class="hjn">30.8</tspan><tspan font-size="14" fill="#a3a6ae" font-style="normal" font-family="'+FF()+'"> '+(ar?'سم':'cm')+'</tspan></text>';
+  return artSvg(320,140,b,{fx:.25,fy:.9,live:'howJ'})}};
+/* reaction wall: a random light comes on, the timer runs until the tap */
+LV.howR=(el,t,rest)=>{const S=el._s||(el._s={k:0,off:Math.random(),P:{n:qs(el,'.hn'),g:qa(el,'.pg'),l:qa(el,'.pl')}}),P=S.P;
+ let ph=0;if(!rest)ph=cyv(S,t,s=>{s.k++;s.i=Math.floor(SR(s.k,14)*6);s.pR=s.R||305;s.R=Math.round(270+SR(s.k,15)*60);return .3+s.R/1000+.6});
+ const R=rest?305:S.R,on=rest?4:S.i,a=ph-.3;let st,v;if(rest){st='hit';v=R}else if(a<0){st='off';v=S.pR}else if(a<R/1000){st='lit';v=a*1000}else{st=a<R/1000+.3?'hit':'off';v=R}
+ P.l.forEach((l,i)=>{const me=i===on;setA(l,'fill',me&&st==='lit'?R0:me&&st==='hit'?'#3ddc84':'#262a33');setA(P.g[i],'opacity',me&&st==='lit'?'1':'0')});setTx(P.n,String(Math.round(v)))};
+/* force plate: force curve, flight and the height marker */
+LV.howJ=(el,t,rest)=>{const S=el._s||(el._s={k:0,off:Math.random(),P:{c:qs(el,'.hjc'),d:qs(el,'.hjd'),m:qs(el,'.hjm'),n:qs(el,'.hjn'),g:qs(el,'.pglow')}}),P=S.P;
+ if(S.fa==null){S.fa=fracAtX(P.c,242);S.fb=fracAtX(P.c,258,S.fa)}
+ let ph=99;if(!rest)ph=cyv(S,t,s=>{s.k++;s.H=30.8*(1+(SR(s.k,16)-.5)*.06);return 3});
+ const H=rest?30.8:S.H,f=clamp01(ph/1.6),u=clamp01((f-S.fa)/(S.fb-S.fa)),fl=f>S.fa&&f<S.fb,h=rest?H:(fl?H*4*u*(1-u):0),shown=rest||u>=.5?H:H*4*u*(1-u);
+ const q=ptAt(P.c,f);setA(P.c,'stroke-dashoffset',f1(100-100*f));setA(P.d,'cx',f1(q.x));setA(P.d,'cy',f1(q.y));
+ setA(P.m,'transform','translate(0,'+f1(rest?0:(30.8-h)*2)+')');setA(P.m,'opacity',rest||fl?'1':'.35');setTx(P.n,(u>0||rest?shown:0).toFixed(1));
+ if(P.g)setA(P.g,'opacity',f1(rest?1:.45+.55*(Math.exp(-(((f-S.fa)/.04)**2))+Math.exp(-(((f-S.fb)/.04)**2)))))};
+
+const waLink=t=>'https://wa.me/'+String(CONFIG.whatsapp||'').replace(/\D/g,'')+(t?'?text='+encodeURIComponent(t):'');
+const rk=()=>{const a=new Uint8Array(10);try{crypto.getRandomValues(a)}catch(e){a.forEach((_,i)=>{a[i]=Math.floor(Math.random()*256)})}return [...a].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};
+let DL=null;try{Promise.resolve(window.claude?.use?.('downloads')).then(d=>{DL=d||null},()=>{})}catch(e){}
+/* each person writes only their own registrations; only the owner and editors can read them all */
+const tmo=(p,ms)=>Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(()=>r(null),ms||4000))]);
+async function regDoc(key){try{const db=await tmo(window.claude?.use?.('db')),u=await tmo(window.claude?.use?.('user')),id=u&&await tmo(u.id());return db&&id?db.doc('registrations/'+id+'/items/'+key):null}catch(e){return null}}
+const WAI='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.5-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" stroke-width="2.6" stroke-linecap="round"/></svg>';
+function rightsText(){const ar=lang==='ar';return (ar?'من حقك أن تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها أو تقييد استخدامها، أو أن تسحب موافقتك في أي وقت، بمراسلة ':'You can ask to see, correct or delete your data, limit how we use it, or withdraw consent at any time by emailing ')+'<bdi>'+esc(CONFIG.privacyEmail)+'</bdi>'+(ar?'. نحتفظ بسجلات القياس '+CONFIG.retentionYears+' سنوات بعد آخر قياس ثم نحذفها. ':'. We keep test records for '+CONFIG.retentionYears+' years after the last test, then delete them. ')+'<span class="nm">'+esc(L(CONFIG.pdpcLicence))+'</span>'}
+function renderMedia(){
+ $$('.obm').forEach(e=>{const id=e.dataset.m,m=MD[id],g=MD[gOf(id)];e.innerHTML=(m&&m.on)||(g&&g.on)?slot(id,'',''):''});
+ $('#reactMedia').innerHTML=slot('A05','tmedia',ART.howto('react'));
+ $('#jumpMedia').innerHTML=slot('A04','tmedia',ART.howto('jump'));
+ renderBookMedia();
+ $('#aiNote').hidden=!Object.values(MD).some(m=>m&&m.on)}
+function renderBookMedia(){const k=$('#bBranch').value||'b1';$('#bookMedia').innerHTML=slot({b1:'A06',b2:'A07',mobile:'A08'}[k]||'A06','bmedia',ART.venue(k))}
+
+
+/* state */
+const ST={scr:'ob',v:{},su:0,name:'Youssef',view:'cur',booking:null,day:null,slot:null,hist:[],consent:{share:true,media:false,research:true,news:false},who:null,rec:null};
+function save(){try{localStorage.setItem('lab-app',JSON.stringify(ST))}catch(e){}}
+try{Object.assign(ST,JSON.parse(localStorage.getItem('lab-app')||'{}'));lang=localStorage.getItem('lab-lang')||'en'}catch(e){}
+window.claude?.hot?.snapshot?.(()=>ST);
+
+/* navigation */
+function go(s){ST.scr=s;$$('.scr').forEach(e=>e.classList.toggle('on',e.id==='s-'+s));$('#tabs').classList.toggle('hide',s==='ob'||s==='su');$$('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===s?'page':'false'));if(s==='home')enterHome();if(s==='pass')updPass();if(s==='su')renderSU();save()}
+document.addEventListener('click',e=>{const sc=e.target.closest('[data-scroll]');if(sc){const t=document.getElementById(sc.dataset.scroll);if(t)t.scrollIntoView({behavior:RM||still?'auto':'smooth',block:'start'})}const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);const t=e.target.closest('[data-tab]');if(t)go(t.dataset.tab);if(e.target.closest('.lang')){lang=lang==='en'?'ar':'en';try{localStorage.setItem('lab-lang',lang)}catch(_){}applyLang()}});
+
+/* i18n */
+function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ $$('[data-ar]').forEach(e=>{if(!('en' in e.dataset))e.dataset.en=e.innerHTML;e.innerHTML=lang==='ar'?e.dataset.ar:e.dataset.en});
+ $$('[data-k]').forEach(e=>e.textContent=L(CONFIG[e.dataset.k]));$$('.lang').forEach(b=>b.textContent=lang==='ar'?'EN':'ع');
+ renderAll()}
+
+/* onboarding visuals */
+function obSprint(){const F=m=>44+m*13.2,N=m=>22+m*15.2;
+ let s='<defs>'+rgr('obGl',[[0,R0,.85],[1,R0,0]])+lgr('obTrl',1,0,[[0,R0,0],[.7,R0,.7],[1,'#fff',1]])+lgr('obCur',0,1,[[0,R0,.3],[1,R0,.03]])+lgr('obCurG',0,1,[[0,'#3ddc84',.24],[1,'#3ddc84',.02]])+lgr('obLn',0,1,[[0,'#15171c',1],[1,'#262930',1]])+'</defs>';
+ s+='<polygon points="8,196 334,196 312,124 30,124" fill="url(#obLn)"/>'+[0,1/3,2/3,1].map((f,i)=>'<line x1="'+f1(30-22*f)+'" y1="'+f1(124+72*f)+'" x2="'+f1(312+22*f)+'" y2="'+f1(124+72*f)+'" stroke="'+(i%3?'#2c3038':'#4a4f5a')+'"/>').join('');
+ s+='<line x1="'+F(20)+'" y1="124" x2="'+N(20)+'" y2="196" stroke="#f3f3f0" stroke-opacity=".85" stroke-width="2"/>';
+ [0,5,10,20].forEach(m=>{s+='<g class="og"><polygon class="ogc" points="'+F(m)+',124 '+F(m)+',87 '+N(m)+',150 '+N(m)+',196" fill="url(#obCur)"/><line class="ogb" x1="'+F(m)+'" y1="87" x2="'+N(m)+'" y2="150" stroke="'+R0+'" stroke-width="1.2"/>'+tripod(F(m),124,40,.8,'url(#obGl)')+'</g>'});
+ s+='<g id="obFig" transform="translate(33,160)">'+comet(.9,50,'url(#obGl)','url(#obTrl)')+'<g><rect x="-28" y="-42" width="56" height="20" rx="10" fill="#0b0c0f" fill-opacity=".9" stroke="'+R0+'"/><text id="obV" y="-27.5" text-anchor="middle" fill="#f3f3f0" font-size="13" font-weight="800" font-family="Barlow Condensed,Inter,sans-serif">0.0 m/s</text></g></g>';
+ [0,5,10,20].forEach(m=>{s+='<rect x="'+f1(N(m)-2)+'" y="150" width="4" height="46" rx="1.5" fill="#2a2e37" stroke="#6b707a" stroke-width=".8"/><text x="'+N(m)+'" y="214" fill="#a3a6ae" font-size="13" text-anchor="middle" font-family="Barlow Condensed,Inter,sans-serif">'+m+' m</text>'});
+ s+='<text id="obT" x="320" y="40" fill="#f3f3f0" font-size="44" font-weight="800" text-anchor="end" font-family="Barlow Condensed,Inter,sans-serif" style="font-variant-numeric:tabular-nums">0.00 s</text>';
+ $('#obSprint').innerHTML=s}
+let obT0=performance.now(),obK=0,obR=SPR0;
+function obFrame(n,force){if(ST.scr!=='ob'&&!force)return;const g=$('#obFig');if(!g)return;
+ let r=force?SPR0:obR,t=force?r.g[3]:(n-obT0)/1000;if(!force&&t>r.g[3]+1.4){obT0=n;obK++;obR=r=sprRun(obK+20);t=0}
+ const T20=r.g[3],mv=sprAt(t,r),v=mv[1];setA(g,'transform','translate('+f1(33+mv[0]*14.2)+',160)');setA(g,'opacity',f1(t<=T20?1:Math.max(0,1-(t-T20)/.6)));
+ const L=f1(-Math.max(8,v*12));setA(qs(g,'.ct'),'points','0,-4 '+L+',-1 '+L+',1 0,4');setTx($('#obV'),(t<=T20?v:sprV(T20,r)).toFixed(1)+' m/s');
+ setTx($('#obT'),Math.min(t,T20).toFixed(2)+' s');
+ $$('.og').forEach((e,i)=>{const on=t>=r.g[i];setA(qs(e,'.ogc'),'fill',on?'url(#obCurG)':'url(#obCur)');setA(qs(e,'.ogb'),'stroke',on?'#3ddc84':R0);setA(qs(e,'.lens'),'fill',on?'#3ddc84':R0)})}
+let obI=0;const slides=$('#slides');slides.addEventListener('scroll',()=>{const i=Math.round(Math.abs(slides.scrollLeft)/slides.clientWidth);if(i===obI)return;obI=i;$$('#dots i').forEach((d,k)=>d.classList.toggle('on',k===i));if(i===1){countTo($('#obNum'),30.8,{dec:1,from:25});$('#obBars').classList.add('on')}},{passive:true});
+function obBars(){const v=[25,28.4,30.8],lab=lang==='ar'?['قياس ١','قياس ٢','قياس ٣']:['Test 1','Test 2','Test 3'];let s='<line x1="10" y1="96" x2="330" y2="96" stroke="#2a2e37" stroke-width="2"/>';
+ v.forEach((x,i)=>{const h=(x-18)/14*80,cx=70+i*100;s+='<rect class="b" x="'+(cx-28)+'" y="'+(96-h).toFixed(1)+'" width="56" height="'+h.toFixed(1)+'" rx="8" fill="'+(i===2?'#ff3d2e':'#3a3f4a')+'" style="transition-delay:'+(i*.15)+'s"/><text class="bt" x="'+cx+'" y="'+(88-h).toFixed(1)+'" fill="'+(i===2?'#fff':'#a3a6ae')+'" font-size="17" font-weight="800" text-anchor="middle" font-family="Barlow Condensed,sans-serif">'+x.toFixed(1)+'</text><text x="'+cx+'" y="114" fill="#a3a6ae" font-size="12" text-anchor="middle">'+lab[i]+'</text>'});
+ const e=$('#obBars');e.innerHTML=s;e.classList.toggle('on',still||obI===1)}
+function obRadar(){const C=[170,100],r=68,pt=(v,i)=>{const a=-Math.PI/2+i*Math.PI/3;return (C[0]+Math.cos(a)*r*v/100).toFixed(1)+','+(C[1]+Math.sin(a)*r*v/100).toFixed(1)};let s='';
+ [50,100].forEach(p=>s+='<polygon points="'+[0,1,2,3,4,5].map(i=>pt(p,i)).join(' ')+'" fill="none" stroke="#2a2e37"/>');
+ s+='<polygon points="'+IDX.base.map((v,i)=>pt(v,i)).join(' ')+'" fill="none" stroke="#6fc8ff" stroke-width="2" stroke-dasharray="5 5"/><polygon class="obp" points="'+IDX.cur.map((v,i)=>pt(v,i)).join(' ')+'" fill="rgba(255,61,46,.28)" stroke="#ff3d2e" stroke-width="2.5"/>';
+ AX.forEach((a,i)=>{const q=pt(128,i).split(',');s+='<text x="'+q[0]+'" y="'+(+q[1]+4).toFixed(1)+'" fill="#a3a6ae" font-size="12" text-anchor="middle">'+esc(L(a))+'</text>'});
+ s+='<g font-size="12" fill="#a3a6ae"><line x1="18" y1="208" x2="34" y2="208" stroke="#6fc8ff" stroke-width="2" stroke-dasharray="4 3"/><text x="40" y="212">'+(lang==='ar'?'الأول':'First test')+'</text><rect x="118" y="202" width="16" height="12" rx="3" fill="rgba(255,61,46,.28)" stroke="#ff3d2e"/><text x="140" y="212">'+(lang==='ar'?'الحالي':'Now')+'</text></g>';
+ $('#obRadar').innerHTML=s}
+
+/* ===== sign up (compact version of the website form) ===== */
+const SPORTS=[['football','Football','كرة القدم'],['squash','Squash','الاسكواش'],['tennis','Tennis','التنس'],['padel','Padel','البادل'],['basketball','Basketball','كرة السلة'],['handball','Handball','كرة اليد'],['volleyball','Volleyball','الكرة الطائرة'],['swimming','Swimming','السباحة'],['athletics','Athletics','ألعاب القوى'],['combat','Martial arts','الفنون القتالية'],['other','Other','أخرى']].map(s=>o(...s));
+const SAFE=[{en:'Has a doctor ever said you have a heart problem, a heart murmur or high blood pressure?',ar:'هل قال لك طبيب من قبل إن عندك مشكلة في القلب أو لغطاً في القلب أو ضغطاً مرتفعاً؟'},{en:'During or after exercise, have you ever had chest pain, fainted, or felt your heart racing or skipping beats?',ar:'أثناء التمرين أو بعده، هل شعرت من قبل بألم في الصدر أو أُغمي عليك أو شعرت بتسارع أو عدم انتظام في ضربات القلب؟'},{en:'Has a close relative died suddenly before age 50, or been told they have an inherited heart condition?',ar:'هل توفي أحد أقاربك المقربين فجأة قبل سن ٥٠، أو تم تشخيصه بمرض قلب وراثي؟'},{en:'Do you have asthma, diabetes, epilepsy or another long-term condition?',ar:'هل عندك ربو أو سكري أو صرع أو أي مرض مزمن آخر؟'},{en:'Has a doctor told you to limit or avoid exercise, or to exercise only under supervision?',ar:'هل قال لك طبيب أن تقلل التمرين أو تتجنبه، أو تتمرن تحت إشراف فقط؟'},{en:'Have you had a concussion or a blow to the head in the last 12 months?',ar:'هل تعرضت لارتجاج أو ضربة في الرأس خلال آخر ١٢ شهراً؟'}];
+const INFO={adult:{en:'Health and body measurements are sensitive personal data under Egypt\'s Personal Data Protection Law (No. 151 of 2020). We only use them with your explicit written consent, given below.',ar:'القياسات الصحية والجسمية بيانات شخصية حساسة وفق قانون حماية البيانات الشخصية المصري رقم ١٥١ لسنة ٢٠٢٠، ولا نستخدمها إلا بموافقتك الكتابية الصريحة بالأسفل.'},
+ minor:{en:'Children\'s data, and all health and body measurements, are sensitive personal data under Egypt\'s Personal Data Protection Law (No. 151 of 2020). A parent or guardian gives explicit written consent below.',ar:'بيانات الأطفال وكل القياسات الصحية والجسمية بيانات شخصية حساسة وفق قانون حماية البيانات الشخصية المصري رقم ١٥١ لسنة ٢٠٢٠، ويعطي ولي الأمر موافقته الكتابية الصريحة بالأسفل.'},
+ coach:{en:'You can register a player, but you cannot consent for them. We send the safety check and consent form to the player, or to the parent or guardian for under-18s, on WhatsApp. No test happens until they sign.',ar:'تقدر تسجّل لاعباً، لكن لا تقدر توافق نيابةً عنه. سنرسل فحص الأمان ونموذج الموافقة للاعب، أو لولي أمره لمن هم أقل من ١٨، على واتساب، ولا يتم أي اختبار قبل توقيعهم.'}};
+const PREP=[{en:'No big meal in the 3 hours before your test',ar:'لا وجبة كبيرة قبل القياس بـ٣ ساعات'},{en:'No hard training in the 24 hours before',ar:'لا تمرين شاق قبله بـ٢٤ ساعة'},{en:'Training clothes, running shoes and a water bottle',ar:'ملابس تدريب وحذاء جري وزجاجة مياه'},{en:'Under-18s come with a parent or guardian, who signs the PAR-Q+ form',ar:'من هم أقل من ١٨ يحضرون مع ولي الأمر ليوقّع نموذج '+PQ},{en:'Tell us if anything about your health changes before the day',ar:'أخبرنا لو تغيّر أي شيء في صحتك قبل الموعد'}];
+const CONTACT=[o('wa','WhatsApp','واتساب'),o('call','Phone call','مكالمة'),o('email','Email','إيميل')];
+const YN=[o('no','No','لا'),o('yes','Yes','نعم')];
+const age=()=>{const d=ST.v.dob;if(!d)return null;const[y,m,dd]=d.split('-').map(Number),n=new Date();let a=n.getFullYear()-y;if(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<dd))a--;return a};
+const minor=()=>ST.v.role==='parent'||(age()!=null&&age()<18);
+const isCoach=()=>ST.v.role==='coach',isParent=()=>ST.v.role==='parent',selfOrParent=()=>!isCoach(),adultSelf=()=>selfOrParent()&&!minor(),minorParent=()=>selfOrParent()&&minor(),a15=()=>{const a=age();return a!=null&&a>=15&&a<18};
+const SU=[
+ {t:{en:'Who are you?',ar:'إنت مين؟'},s:{en:'We tailor the sign-up to you.',ar:'هنظبط التسجيل على حسبك.'},f:[{id:'role',t:'role',req:1,opts:[{v:'athlete',en:'Athlete, 18+',ar:'رياضي ١٨+',sub:{en:'18 or older, registering myself',ar:'عندي ١٨ سنة أو أكثر وبسجّل لنفسي'}},{v:'parent',en:'Parent or guardian',ar:'ولي أمر',sub:{en:'Registering my child, under 18',ar:'بسجّل ابني أو بنتي، أقل من ١٨ سنة'}},{v:'coach',en:'Coach',ar:'مدرب',sub:{en:'Registering a player I coach',ar:'بسجّل لاعب بدرّبه'}}]}]},
+ {t:()=>isCoach()?{en:'You and the player',ar:'إنت واللاعب'}:isParent()?{en:'Your child',ar:'ابنك أو بنتك'}:{en:'About you',ar:'بياناتك'},
+  s:()=>isCoach()?{en:'Your details first, then the player\'s.',ar:'بياناتك الأول، وبعدين بيانات اللاعب.'}:isParent()?{en:'As on their birth certificate or ID.',ar:'كما في شهادة الميلاد أو البطاقة.'}:{en:'As on your ID.',ar:'كما في بطاقتك.'},
+  f:[{id:'coachName',t:'text',l:{en:'Your full name',ar:'اسمك بالكامل'},req:1,when:isCoach},
+  {id:'coachPhone',t:'tel',l:{en:'Your mobile (WhatsApp)',ar:'موبايلك (واتساب)'},req:1,when:isCoach},
+  {id:'gPl',t:'grp',l:{en:'The player',ar:'اللاعب'},when:isCoach},
+  {id:'first',t:'text',l:{en:'First name',ar:'الاسم الأول'},req:1},
+  {id:'last',t:'text',l:{en:'Family name',ar:'اسم العائلة'},req:1},
+  {id:'dob',t:'date',l:{en:'Date of birth',ar:'تاريخ الميلاد'},req:1,hint:()=>isParent()?{en:'For athletes under 18. Athletes 18 or over register themselves.',ar:'للرياضيين أقل من ١٨ سنة. من عمره ١٨ أو أكثر يسجّل لنفسه.'}:ST.v.role==='athlete'?{en:'You need to be 18 or over to register yourself.',ar:'لازم يكون عمرك ١٨ سنة أو أكثر علشان تسجّل لنفسك.'}:null},
+  {id:'sex',t:'chips1',l:{en:'Sex',ar:'النوع'},req:1,opts:[o('m','Male','ذكر'),o('f','Female','أنثى')]},
+  {id:'gYou',t:'grp',l:{en:'How we reach you',ar:'إزاي نوصلك'},when:isParent},
+  {id:'phone',t:'tel',l:()=>isParent()?{en:'Your mobile (WhatsApp)',ar:'موبايلك (واتساب)'}:isCoach()?{en:'Player or parent mobile (WhatsApp)',ar:'موبايل اللاعب أو ولي الأمر (واتساب)'}:{en:'Mobile (WhatsApp)',ar:'موبايل (واتساب)'},req:1},
+  {id:'email',t:'email',l:()=>isParent()?{en:'Your email',ar:'بريدك الإلكتروني'}:isCoach()?{en:'Player or parent email',ar:'بريد اللاعب أو ولي الأمر'}:{en:'Email',ar:'البريد الإلكتروني'},req:()=>!isCoach()},
+  {id:'contactBy',t:'chips1',l:()=>isCoach()?{en:'Best way to reach them',ar:'أفضل طريقة للتواصل معاهم'}:{en:'Best way to reach you',ar:'أفضل طريقة للتواصل معاك'},opts:CONTACT}]},
+ {t:{en:'Sport',ar:'الرياضة'},s:{en:'So we pick the right tests.',ar:'علشان نختار الاختبارات المناسبة.'},f:[{id:'sport',t:'select',l:{en:'Main sport',ar:'الرياضة الأساسية'},req:1,opts:SPORTS},{id:'level',t:'select',l:{en:'Level',ar:'المستوى'},req:1,opts:[o('rec','Recreational','هاوٍ'),o('academy','Academy','أكاديمية'),o('comp','Competitive','تنافسي'),o('ranked','Nationally ranked','مصنف محلياً'),o('national','National team','منتخب'),o('pro','Professional','محترف')]},{id:'club',t:'text',l:{en:'Club or academy',ar:'النادي أو الأكاديمية'}},{id:'sessions',t:'chips1',l:{en:'Sessions per week',ar:'تمرينات في الأسبوع'},opts:['1-2','3-4','5-6','7+'].map(x=>o(x,x,x))},{id:'side',t:'chips1',l:{en:'Dominant side',ar:'الجانب المسيطر'},opts:[o('R','Right','يمين'),o('L','Left','شمال'),o('B','Both','الاثنين')]}]},
+ {t:{en:'Safety check',ar:'فحص الأمان'},s:{en:'Six quick questions. On test day you also fill in the official '+PQ+' form on paper.',ar:'ست أسئلة سريعة. يوم القياس تملأ كمان نموذج '+PQ+' الرسمي على الورق.'},when:selfOrParent,f:[
+  {id:'inj',t:'chips1',l:{en:'Injury or pain right now?',ar:'إصابة أو ألم حالياً؟'},req:1,opts:YN},
+  {id:'injWhere',t:'text',l:{en:'Where does it hurt, and since when?',ar:'فين الألم، ومن إمتى؟'},req:1,when:()=>ST.v.inj==='yes'},
+  {id:'safe',t:'safe'}]},
+ {t:{en:'Consent',ar:'الموافقة'},s:{en:'Required before any testing.',ar:'مطلوبة قبل أي قياس.'},f:[
+  {id:'cInfo',t:'info'},
+  {id:'gName',t:'text',l:{en:'Your full name (parent or guardian)',ar:'اسمك بالكامل (ولي الأمر)'},req:1,when:minorParent},
+  {id:'gRel',t:'chips1',l:{en:'Relationship to the athlete',ar:'صلة القرابة بالرياضي'},req:1,when:minorParent,opts:[o('mother','Mother','الأم'),o('father','Father','الأب'),o('guardian','Legal guardian','وصي قانوني')]},
+  {id:'eName',t:'text',l:{en:'Emergency contact name',ar:'اسم شخص للطوارئ'},req:1,when:selfOrParent},
+  {id:'ePhone',t:'tel',l:{en:'Emergency contact mobile',ar:'موبايل الطوارئ'},req:1,when:selfOrParent},
+  {id:'gReq',t:'grp',l:{en:'Required consent',ar:'موافقات مطلوبة'}},
+  {id:'cTest',t:'check',req:1,when:adultSelf,l:{en:'I agree to take part in the physical tests, including sprints and jumps, and confirm my safety answers are true.',ar:'أوافق على المشاركة في الاختبارات البدنية بما فيها العدو والقفز، وأؤكد صحة إجاباتي في فحص الأمان.'}},
+  {id:'cSens',t:'check',req:1,when:adultSelf,l:{en:'I give my explicit consent for my health, body and performance data to be collected and used to run my tests and write my report.',ar:'أعطي موافقتي الصريحة على جمع واستخدام بياناتي الصحية والجسمية وبيانات أدائي لإجراء الاختبارات وإعداد تقريري.'}},
+  {id:'cTestG',t:'check',req:1,when:minorParent,l:{en:'As the parent or guardian, I agree to my child taking part in the physical tests, including sprints and jumps, and confirm the safety answers are true.',ar:'بصفتي ولي الأمر، أوافق على مشاركة ابني أو ابنتي في الاختبارات البدنية بما فيها العدو والقفز، وأؤكد صحة إجابات فحص الأمان.'}},
+  {id:'cSensG',t:'check',req:1,when:minorParent,l:{en:'As the parent or guardian, I give my explicit written consent for my child\'s health, body and performance data to be collected and used to run the tests and write the report.',ar:'بصفتي ولي الأمر، أعطي موافقتي الكتابية الصريحة على جمع واستخدام البيانات الصحية والجسمية وبيانات أداء ابني أو ابنتي لإجراء الاختبارات وإعداد التقرير.'}},
+  {id:'cAssent',t:'check',req:1,when:()=>minorParent()&&a15(),l:{en:'The athlete has seen this form and agrees to take part.',ar:'الرياضي اطّلع على هذا النموذج ويوافق على المشاركة.'}},
+  {id:'cCoach',t:'check',req:1,when:isCoach,l:{en:'I confirm the player, or their parent or guardian for under-18s, knows about this registration. I understand you will get their own written consent before any test.',ar:'أؤكد أن اللاعب، أو ولي أمره لمن هم أقل من ١٨، على علم بهذا التسجيل، وأفهم أنكم ستحصلون على موافقته الكتابية بنفسه قبل أي اختبار.'}},
+  {id:'cData',t:'check',req:1,l:{en:'I agree that you can use the contact details in this form to arrange testing and send results.',ar:'أوافق على استخدام بيانات التواصل في هذا النموذج لترتيب القياس وإرسال النتائج.'}}]},
+ {t:()=>isCoach()?{en:'Sign',ar:'التوقيع'}:{en:'Your choices',ar:'اختياراتك'},s:()=>isCoach()?{en:'Your typed name confirms this registration.',ar:'اسمك المكتوب يؤكد هذا التسجيل.'}:{en:'All optional. Change them any time in your profile.',ar:'كلها اختيارية، وتقدر تغيّرها في أي وقت من حسابك.'},f:[
+  {id:'cShare',t:'switch',when:selfOrParent,l:{en:'Share the reports with the athlete\'s coach or academy.',ar:'شارك التقارير مع مدرب الرياضي أو أكاديميته.'}},
+  {id:'shareWith',t:'text',when:()=>selfOrParent()&&ST.v.cShare===true,l:{en:'Coach or academy name',ar:'اسم المدرب أو الأكاديمية'}},
+  {id:'cMedia',t:'switch',when:selfOrParent,l:{en:'You may use photos and video of the athlete from test day on your social media.',ar:'يمكنكم استخدام صور وفيديو الرياضي من يوم القياس على حساباتكم في السوشيال ميديا.'}},
+  {id:'cResearch',t:'switch',when:selfOrParent,l:{en:'You may use the results, with names and contact details removed, to build Egyptian age-group benchmarks.',ar:'يمكنكم استخدام النتائج بعد حذف الأسماء وبيانات التواصل لبناء معايير مقارنة مصرية حسب الفئة العمرية.'}},
+  {id:'cNews',t:'switch',when:()=>!isCoach(),l:{en:'Send me offers and news on WhatsApp or email. I can stop them at any time.',ar:'ابعتولي العروض والأخبار على واتساب أو الإيميل، وأقدر أوقفها في أي وقت.'}},
+  {id:'rights',t:'rights'},
+  {id:'sign',t:'text',l:{en:'Type your full name to sign',ar:'اكتب اسمك بالكامل للتوقيع'},req:1,hint:{en:'Your typed name is your electronic signature. For under-18s, the parent or guardian signs.',ar:'اسمك المكتوب هو توقيعك الإلكتروني. لمن هم أقل من ١٨، يوقّع ولي الأمر.'}}]}];
+const vis=st=>st.f.filter(f=>!f.when||f.when()),actSU=()=>SU.filter(s=>!s.when||s.when());
+function opts(f,multi){return '<div class="opts">'+f.opts.map(p=>'<label><input type="'+(multi?'checkbox':'radio')+'" name="'+f.id+'" value="'+p.v+'"'+(ST.v[f.id]===p.v?' checked':'')+'><span>'+esc(L(p))+'</span></label>').join('')+'</div>'}
+function fh(f){const lb=fv(f.l),rq=fv(f.req),hn=fv(f.hint),lab=lb?esc(L(lb))+(rq?' *':''):'',v=ST.v[f.id]??'',hint=hn?'<span class="hint">'+esc(L(hn))+'</span>':'';
+ switch(f.t){case'role':return '<div class="f" data-f="role"><div class="role">'+f.opts.map(p=>'<label><input type="radio" name="role" value="'+p.v+'"'+(ST.v.role===p.v?' checked':'')+'><b>'+esc(L(p))+'</b>'+(p.sub?'<span>'+esc(L(p.sub))+'</span>':'')+'</label>').join('')+'</div></div>';
+ case'select':return '<div class="f" data-f="'+f.id+'"><label for="su-'+f.id+'">'+lab+'</label><select id="su-'+f.id+'" name="'+f.id+'"><option value="">'+(lang==='ar'?'اختر':'Choose')+'</option>'+f.opts.map(p=>'<option value="'+p.v+'"'+(v===p.v?' selected':'')+'>'+esc(L(p))+'</option>').join('')+'</select>'+hint+'</div>';
+ case'chips1':return '<div class="f" data-f="'+f.id+'"><span class="lb">'+lab+'</span>'+opts(f)+hint+'</div>';
+ case'check':return '<div class="f" data-f="'+f.id+'"><label class="chk"><input type="checkbox" id="su-'+f.id+'" name="'+f.id+'"'+(ST.v[f.id]?' checked':'')+'><span>'+esc(L(lb))+(rq?' *':'')+'</span></label></div>';
+ case'switch':return '<div class="f" data-f="'+f.id+'"><label class="tg"><span>'+esc(L(lb))+(hn?'<small>'+esc(L(hn))+'</small>':'')+'</span><input type="checkbox" role="switch" id="su-'+f.id+'" name="'+f.id+'"'+(ST.v[f.id]?' checked':'')+'></label></div>';
+ case'safe':{const ar=lang==='ar',any=SAFE.some((q,i)=>ST.v['sq'+i]==='yes');return '<div class="f"><span class="lb">'+(ar?'فحص الأمان *':'Safety check *')+'</span>'+(isParent()?'<span class="hint">'+(ar?'جاوب عن ابنك أو بنتك.':'Answer for your child.')+'</span>':'')+SAFE.map((q,i)=>'<div class="yn" data-f="sq'+i+'"><span>'+esc(L(q))+'</span>'+opts({id:'sq'+i,opts:YN})+'</div>').join('')+(any?'<div class="alert">'+(ar?'شكراً لإخبارنا. هنكلمك قبل تأكيد الموعد، وممكن نطلب تقرير من الطبيب قبل الاختبارات بأقصى مجهود. تقدر تكمل التسجيل عادي.':'Thanks for telling us. We\'ll call you before confirming your slot, and may ask for a doctor\'s note before maximal tests. You can still finish signing up.')+'</div>':'')+'</div>'}
+ case'info':return '<div class="info"><b>'+(lang==='ar'?'لماذا نسأل':'Why we ask')+'</b>'+esc(L(INFO[isCoach()?'coach':minor()?'minor':'adult']))+'</div>';
+ case'grp':return '<div class="grp">'+esc(L(lb))+'</div>';
+ case'rights':return '<p class="rights">'+rightsText()+'</p>';
+ default:return '<div class="f" data-f="'+f.id+'"><label for="su-'+f.id+'">'+lab+'</label><input id="su-'+f.id+'" name="'+f.id+'" type="'+f.t+'" value="'+esc(v)+'"'+(f.t==='tel'?' inputmode="tel" placeholder="01X XXXX XXXX"':'')+'>'+hint+'</div>'}}
+function renderSU(){const A=actSU();if(ST.su>=A.length)ST.su=A.length-1;const st=A[ST.su];$('#suProg').innerHTML=A.map((x,i)=>'<i class="'+(i<=ST.su?'on':'')+'"></i>').join('');$('#suStep').textContent=(ST.su+1)+' / '+A.length;$('#suTitle').textContent=L(fv(st.t));$('#suSub').textContent=L(fv(st.s));$('#suBody').innerHTML=vis(st).map(fh).join('');$('#suBack').style.visibility=ST.su?'visible':'hidden';$('#suNext').textContent=ST.su===A.length-1?(lang==='ar'?'إنشاء الحساب':'Create account'):(lang==='ar'?'التالي':'Next')}
+$('#suForm').addEventListener('input',e=>{const t=e.target;ST.v[t.name]=t.type==='checkbox'?t.checked:t.value;save()});
+$('#suForm').addEventListener('change',e=>{const t=e.target;if(t.type==='radio'&&t.checked)ST.v[t.name]=t.value;if(/^(sq\d|dob|role|inj|cShare)$/.test(t.name))renderSU();save()});
+const PH=/^(\+?20|0)?1[0125]\d{8}$/,EM=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function valSU(){let ok=true;$$('#suBody .err').forEach(e=>e.classList.remove('err'));const bad=id=>{ok=false;const w=document.querySelector('#suBody [data-f="'+id+'"]');if(w)w.classList.add('err')};
+ vis(actSU()[ST.su]).forEach(f=>{const v=ST.v[f.id];if(f.t==='safe'){SAFE.forEach((q,i)=>{if(!ST.v['sq'+i])bad('sq'+i)});return}if(fv(f.req)&&(v==null||v===''||v===false))return bad(f.id);if(!v)return;if(f.t==='tel'&&!PH.test(String(v).replace(/[\s-]/g,'')))bad(f.id);if(f.t==='email'&&!EM.test(v))bad(f.id);if(f.id==='dob'){const a=age();if(a==null||a<5||a>80||(ST.v.role==='athlete'&&a<18)||(isParent()&&a>=18))bad('dob')}});
+ if(!ok){toast(lang==='ar'?'راجع الحقول المعلّمة':'Check the highlighted fields');const e=$('#suBody .err');e&&e.scrollIntoView({block:'center'})}return ok}
+$('#suNext').addEventListener('click',async()=>{if(!valSU())return;const A=actSU();if(ST.su<A.length-1){ST.su++;renderSU();$('#s-su .body').scrollTop=0;save();return}
+ const now=new Date(),rid='ATH-'+Date.now().toString(36).toUpperCase().slice(-5),rec={id:rid,doc:rid+'-'+rk(),created:now.toString(),signedAt:now.toISOString(),consentText:'2026-12',source:'app',lang,minor:minor(),age:age(),...ST.v};
+ try{const d=await regDoc(rec.doc);if(d)await d.set(rec)}catch(e){}
+ ST.rec=rec;ST.who=ST.v.role;ST.consent={share:!!ST.v.cShare,media:!!ST.v.cMedia,research:!!ST.v.cResearch,news:!!ST.v.cNews};ST.name=(isCoach()?String(ST.v.coachName||'').trim().split(/\s+/)[0]:ST.v.first)||ST.name;ST.id=rec.id;ST.su=0;ST.v={};save();renderMe();go('book');toast((lang==='ar'?'تم إنشاء الحساب · ':'Account created · ')+rec.id+(lang==='ar'?' · احجز أول قياس':' · now book your first test'))});
+$('#suBack').addEventListener('click',()=>{if(ST.su>0){ST.su--;renderSU()}});
+$('#suX').addEventListener('click',()=>go('ob'));
+
+/* ===== home ===== */
+const MT=[{n:{en:'20 m sprint',ar:'سباق ٢٠ م'},v:3.27,u:'s',dec:2,tr:[3.20,3.18,3.27],good:0},{n:{en:'Jump height',ar:'القفز العمودي'},v:30.8,u:'cm',dec:1,tr:[25,28.4,30.8],good:1},{n:{en:'Reaction',ar:'الاستجابة'},v:305,u:'ms',dec:0,tr:[340,322,305],good:0},{n:{en:'Throw power',ar:'قدرة الرمي'},v:428,u:'W',dec:0,tr:[398,412,428],good:1},{n:{en:'Hip rotation',ar:'دوران الحوض'},v:51,u:'°',dec:0,tr:[38,41,51],good:1}];
+const FOC=[[{en:'Balance',ar:'التوازن'},{en:'Dynamic control',ar:'التحكم الديناميكي'},69],[{en:'Power',ar:'القدرة'},{en:'Explosive strength',ar:'القوة الانفجارية'},73],[{en:'Endurance',ar:'التحمل'},{en:'Repeated efforts',ar:'الجهد المتكرر'},74]];
+function spark(a,good){const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1,pts=a.map((v,i)=>[10+i*(130/(a.length-1)),34-((v-mn)/r)*26]);const better=good?a.at(-1)>=a[0]:a.at(-1)<=a[0];return '<svg viewBox="0 0 150 40"><polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+(better?'#3ddc84':'#ff3d2e')+'" stroke-width="2.5" stroke-linejoin="round"/>'+pts.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===pts.length-1?4:2.5)+'" fill="'+(i===pts.length-1?'#fff':'#a3a6ae')+'"/>').join('')+'</svg>'}
+function renderHome(){$('#hName').textContent=ST.name;$('#hAv').textContent=ST.name[0];
+ $('#mts').innerHTML=MT.map((m,i)=>{const better=m.good?m.v>=m.tr[0]:m.v<=m.tr[0];return '<div class="mt"><span class="muted">'+esc(L(m.n))+'</span><div class="v num"><span class="mv" data-i="'+i+'">0</span><small>'+m.u+'</small></div>'+spark(m.tr,m.good)+'<span class="chip '+(better?'up':'dn')+'">'+(better?'▲ ':'▼ ')+Math.abs((m.v-m.tr[0])/m.tr[0]*100).toFixed(1)+'%</span></div>'}).join('');
+ $('#focus').innerHTML=FOC.map((f,i)=>'<div><i>'+(i+1)+'</i><span><b>'+esc(L(f[0]))+'</b><br><span class="muted">'+esc(L(f[1]))+'</span></span><b class="num" style="font-size:26px">'+f[2]+'</b></div>').join('')}
+function enterHome(){$('#hName').textContent=ST.name;$('#hAv').textContent=ST.name[0];const c=$('#ringC');c.style.transition='none';c.style.strokeDashoffset=100;c.getBoundingClientRect();c.style.transition='';if(RM||still)c.style.strokeDashoffset=23;else requestAnimationFrame(()=>c.style.strokeDashoffset=23);countTo($('#pi'),77,{dur:1600});countTo($('#piUp'),8,{dur:1600});$$('.mv').forEach(e=>{const m=MT[+e.dataset.i];countTo(e,m.v,{dec:m.dec,dur:1400})});animRank()}
+let nextAt=new Date();nextAt.setDate(nextAt.getDate()+12);nextAt.setHours(17,0,0,0);
+function tickCD(){const b=ST.booking?new Date(ST.booking.at):nextAt,ms=Math.max(0,b-new Date()),d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
+ $('#nextTxt').textContent=b.toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+b.toLocaleTimeString(lang==='ar'?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'});
+ const u=lang==='ar'?['يوم','ساعة','دقيقة','ثانية']:['days','hrs','min','sec'];$('#cd').innerHTML=[d,h,m,s].map((x,i)=>i<3||true?'<div><b class="num">'+String(x).padStart(2,'0')+'</b><span>'+u[i]+'</span></div>':'').slice(0,3).join('')}
+/* ===== where you rank (illustrative norms, same bands as the website) ===== */
+const RKA=[{n:{en:'20 m sprint',ar:'عدو ٢٠ م'},v:3.27,u:'s',dec:2,mu:3.42,sd:.18,lo:1},{n:{en:'Vertical jump',ar:'القفز العمودي'},v:30.8,u:'cm',dec:1,mu:33,sd:5.5,lo:0},{n:{en:'Reaction time',ar:'زمن الاستجابة'},v:305,u:'ms',dec:0,mu:325,sd:35,lo:1}];
+const BANDS=[[0,{en:'Developing',ar:'قيد التطوير'},'#a3a6ae','#3a3f4a'],[40,{en:'Competitive',ar:'تنافسي'},'#d6d8dd','#596070'],[70,{en:'Advanced',ar:'متقدم'},'#6fc8ff','#6fc8ff'],[90,{en:'Elite',ar:'نخبة'},'#ff3d2e','#ff3d2e']];
+const erf=x=>{const sg=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);return sg*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+const pctOf=r=>Math.max(1,Math.min(99,Math.round(100*Phi((r.lo?r.mu-r.v:r.v-r.mu)/r.sd))));
+const bandOf=p=>BANDS.filter(b=>p>=b[0]).pop();
+function renderRank(){const ar=lang==='ar';
+ $('#rankCard').innerHTML='<div class="top" style="margin-bottom:4px"><h2 style="font-size:20px">'+(ar?'ترتيبك في فئتك':'Where you rank')+'</h2><span class="vtag">✓ '+(ar?'موثّق في المعمل':'Lab-verified')+'</span></div><p class="muted" style="margin:0 0 2px">'+(ar?'نسبة الأولاد تحت ١٦ سنة اللي سبقتهم في كل اختبار.':'Share of U16 boys you beat, test by test.')+'</p>'
+ +RKA.map((r,i)=>{const p=pctOf(r),b=bandOf(p);return '<div class="rr" data-i="'+i+'"><span><b>'+esc(L(r.n))+'</b> <bdi dir="ltr" class="muted num" style="font-size:17px">'+r.v.toFixed(r.dec)+' '+r.u+'</bdi></span><span class="pv num"><span class="rp">'+(RM||still?p:0)+'</span><small>%</small></span><div class="pb"><i></i></div><span class="bn" style="color:'+b[2]+'">'+esc(L(b[1]))+'</span></div>'}).join('')
+ +'<div class="leg">'+BANDS.map((b,i)=>'<span><i style="background:'+b[3]+'"></i>'+esc(L(b[1]))+' <bdi dir="ltr">'+b[0]+'–'+(BANDS[i+1]?BANDS[i+1][0]:100)+'%</bdi></span>').join('')+'</div>'
+ +'<p class="sample" style="text-align:start;margin:10px 0 0">'+(ar?'نطاقات توضيحية لهذا العرض. النسب الحقيقية تُحسب من فئتك العمرية ورياضتك بعد أول قياس.':'Illustrative bands for this demo. Real percentiles come from your age group and sport after your first test.')+'</p>'}
+function animRank(){$$('#rankCard .rr').forEach(row=>{const p=pctOf(RKA[+row.dataset.i]),m=row.querySelector('.pb i');m.style.transition='none';m.style.insetInlineStart='0%';m.getBoundingClientRect();m.style.transition='';if(RM||still)m.style.insetInlineStart=p+'%';else requestAnimationFrame(()=>{m.style.insetInlineStart=p+'%'});countTo(row.querySelector('.rp'),p,{dur:1400})})}
+/* home tiles replay the climb from the first test to the verified result, one tile at a time; the resting number is always the real one */
+let hpI=0;function homePlay(){if(ST.scr!=='home'||still)return;const els=$$('#mts .mv');if(!els.length)return;const e=els[hpI++%els.length],m=MT[+e.dataset.i],tile=e.closest('.mt');$$('#mts .mt').forEach(x=>x.classList.toggle('play',x===tile));countTo(e,m.v,{dec:m.dec,dur:1100,from:m.tr[0]})}
+
+/* ===== passport ===== */
+const AX=[{en:'Speed',ar:'السرعة'},{en:'Agility',ar:'الرشاقة'},{en:'Power',ar:'القدرة'},{en:'Endurance',ar:'التحمل'},{en:'Balance',ar:'التوازن'},{en:'Mobility',ar:'المرونة'}];
+const IDX={base:[71,68,62,66,63,77],cur:[82,78,73,74,69,85],tgt:[88,85,81,80,78,88]};
+const MET=[{n:{en:'Countermovement jump',ar:'القفز العمودي'},u:'cm',b:25,c:30,t:33,hi:1,max:40},{n:{en:'Broad jump',ar:'الوثب الطويل'},u:'cm',b:158,c:174,t:185,hi:1,max:220},{n:{en:'5 m sprint',ar:'سباق ٥ م'},u:'s',b:1.28,c:1.20,t:1.15,hi:0,max:1.6,dec:2},{n:{en:'10 m sprint',ar:'سباق ١٠ م'},u:'s',b:2.17,c:2.05,t:1.98,hi:0,max:2.6,dec:2},{n:{en:'505 agility',ar:'رشاقة ٥٠٥'},u:'s',b:2.62,c:2.48,t:2.40,hi:0,max:3.2,dec:2},{n:{en:'Reaction time',ar:'زمن الاستجابة'},u:'ms',b:340,c:305,t:280,hi:0,max:450},{n:{en:'Grip, right',ar:'قبضة اليد، يمين'},u:'kg',b:26,c:29,t:31,hi:1,max:40},{n:{en:'Y-balance, right',ar:'اتزان Y، يمين'},u:'%',b:85,c:90,t:92,hi:1,max:110}];
+const VW=[['base',{en:'Baseline',ar:'الأول'}],['cur',{en:'Current',ar:'الحالي'}],['tgt',{en:'Target',ar:'الهدف'}]];
+const R={cx:170,cy:150,r:100};let rc=IDX.base.slice();
+const rp=v=>v.map((x,i)=>{const a=-Math.PI/2+i*Math.PI/3;return[R.cx+Math.cos(a)*R.r*x/100,R.cy+Math.sin(a)*R.r*x/100]});
+function drawR(v){let s='';[25,50,75,100].forEach(p=>s+='<polygon points="'+rp(Array(6).fill(p)).join(' ')+'" fill="none" stroke="#2a2e37"/>');rp(Array(6).fill(122)).forEach((q,i)=>s+='<text x="'+q[0]+'" y="'+(q[1]+5)+'" fill="#a3a6ae" font-size="13" text-anchor="middle">'+esc(L(AX[i]))+'</text>');s+='<polygon points="'+rp(IDX.base).join(' ')+'" fill="none" stroke="#6fc8ff" stroke-dasharray="5 5"/><polygon points="'+rp(v).join(' ')+'" fill="rgba(255,61,46,.25)" stroke="#ff3d2e" stroke-width="2.5"/>';rp(v).forEach((q,i)=>s+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4" fill="#ff3d2e"/><text x="'+q[0]+'" y="'+(q[1]-8)+'" fill="#fff" font-size="15" font-weight="800" text-anchor="middle" font-family="Barlow Condensed,Inter,sans-serif" stroke="#14161b" stroke-width="4" stroke-linejoin="round" paint-order="stroke">'+Math.round(v[i])+'</text>');$('#radar').innerHTML=s}
+function renderPass(){$('#seg').innerHTML=VW.map(v=>'<button type="button" data-v="'+v[0]+'" aria-pressed="'+(v[0]===ST.view)+'">'+esc(L(v[1]))+'</button>').join('');$('#rows').innerHTML=MET.map((m,i)=>'<div class="row" data-i="'+i+'"><span>'+esc(L(m.n))+'</span><span class="val num"><span class="rv"></span> <small>'+m.u+'</small></span><span class="chip"></span><div class="bar"><i style="width:0"></i></div></div>').join('');drawR(rc)}
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ST.view=b.dataset.v;$$('#seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));updPass();save()});
+function updPass(){const to=IDX[ST.view],fr=rc.slice(),t0=performance.now();const f=n=>{const k=RM||still?1:Math.max(0,Math.min(1,(n-t0)/900));rc=fr.map((v,i)=>v+(to[i]-v)*ease(k));drawR(rc);if(k<1)requestAnimationFrame(f)};if(RM||still)f(0);else requestAnimationFrame(f);
+ $$('#rows .row').forEach(r=>{const m=MET[+r.dataset.i],v=ST.view==='base'?m.b:ST.view==='cur'?m.c:m.t;odo(r.querySelector('.rv'),v.toFixed(m.dec||0));const pct=m.hi?v/m.max*100:(1-(v-m.max*.5)/(m.max*.5))*100;r.querySelector('.bar i').style.width=Math.max(6,Math.min(100,pct))+'%';const ch=r.querySelector('.chip');if(ST.view==='base'){ch.className='chip';ch.textContent=''}else{const better=m.hi?v>m.b:v<m.b;ch.className='chip '+(better?'up':'dn');ch.textContent=(better?'▲ ':'▼ ')+Math.abs((v-m.b)/m.b*100).toFixed(0)+'%'}})}
+
+/* ===== reaction test (real) ===== */
+let rs={st:'idle',t:0,tm:null};const pad=$('#pad');
+function padSet(cls,v,t){pad.className='pad '+cls;$('#padV').textContent=v;$('#padT').textContent=t}
+function padTap(){
+ if(rs.st==='idle'||rs.st==='done'){rs.st='wait';padSet('wait','…',lang==='ar'?'استنى اللون الأحمر':'Wait for red');rs.tm=setTimeout(()=>{rs.st='go';rs.t=performance.now();padSet('go','!',lang==='ar'?'اضغط!':'TAP!')},1200+Math.random()*2300)}
+ else if(rs.st==='wait'){clearTimeout(rs.tm);rs.st='done';padSet('early',lang==='ar'?'بدري':'Early',lang==='ar'?'ضغطت بدري. اضغط للمحاولة.':'Too soon. Tap to try again.')}
+ else if(rs.st==='go'){const ms=Math.round(performance.now()-rs.t);rs.st='done';ST.hist=[ms,...(ST.hist||[])].slice(0,8);save();padSet('', '',lang==='ar'?'اضغط للمحاولة مرة أخرى':'Tap to go again');countTo($('#padV'),ms,{dur:500});renderHist()}}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();padTap()});pad.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();padTap()}});
+function renderHist(){const h=ST.hist||[];$('#hist').innerHTML=h.map(x=>'<span>'+x+' ms</span>').join('');$('#best').textContent=h.length?(lang==='ar'?'أفضل زمن: ':'Best: ')+Math.min(...h)+' ms · '+(lang==='ar'?'اللاعبون المدربون غالباً بين ٢٠٠ و٣٠٠ مللي ثانية على الشاشة.':'Trained players often land around 200 to 300 ms on a screen.'):''}
+$('#tsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#tsel button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#t-react').style.display=b.dataset.t==='react'?'flex':'none';$('#t-jump').style.display=b.dataset.t==='jump'?'block':'none';if(b.dataset.t==='jump')runJump()});
+/* jump sim */
+function runJump(){const W=340,H=180,base=120;const fc=t=>{if(t<.25)return 1;if(t<.4)return 1-.6*Math.sin((t-.25)/.15*Math.PI/2);if(t<.62)return .4+2.2*Math.sin((t-.4)/.22*Math.PI);if(t<.82)return 0;if(t<.88)return 3.4*Math.sin((t-.82)/.06*Math.PI);return 1+(.2*Math.sin((t-.88)*60))*Math.exp(-(t-.88)*20)};
+ const target=28+Math.random()*5;const t0=performance.now(),dur=RM||still?1:2600;
+ const f=n=>{const k=Math.max(0,Math.min(1,(n-t0)/dur));let d='';for(let x=0;x<=k*W;x+=2){const y=base-fc(x/W)*40;d+=(d?'L':'M')+x+','+Math.max(4,Math.min(H-4,y)).toFixed(1)}
+  $('#jumpSvg').innerHTML='<line x1="0" y1="'+(base-40)+'" x2="'+W+'" y2="'+(base-40)+'" stroke="#2a2e37" stroke-dasharray="4 4"/><text x="4" y="'+(base-46)+'" fill="#a3a6ae" font-size="11">body weight</text><path d="'+d+'" fill="none" stroke="#ff3d2e" stroke-width="3"/>'+(k>.62&&k<.82?'<text x="'+(.72*W)+'" y="40" fill="#6fc8ff" font-size="13" text-anchor="middle">flight</text>':'');
+  $('#jh').textContent=(k>.82?target:k>.62?target*(k-.62)/.2:0).toFixed(1);$('#jp').textContent=Math.round(k>.62?2950+target*20:k*2000);if(k<1)requestAnimationFrame(f)};if(RM||still)f(t0+dur);else requestAnimationFrame(f)}
+$('#jumpBtn').addEventListener('click',runJump);
+
+/* ===== booking ===== */
+const TYPES=[o('retest','4-week retest · 30 min','إعادة قياس ٤ أسابيع · ٣٠ دقيقة'),o('full','Full assessment · 90 min','تقييم كامل · ٩٠ دقيقة'),o('base','First assessment · 90 min','التقييم الأول · ٩٠ دقيقة')];
+const SL=['09:00','10:30','12:00','15:00','16:30','18:00','19:30','21:00','22:30'];
+function renderBook(){const sel=(id,arr)=>{const e=$(id),cur=e.value;e.innerHTML=arr.map(p=>'<option value="'+p.v+'">'+esc(L(p))+'</option>').join('');if(cur)e.value=cur};sel('#bBranch',CONFIG.branches);sel('#bType',TYPES);
+ const today=new Date();today.setHours(0,0,0,0);const days=[];for(let i=1;i<=14;i++){const d=new Date(today);d.setDate(d.getDate()+i);days.push(d)}
+ if(ST.day==null)ST.day=0;
+ $('#days').innerHTML=days.map((d,i)=>'<button type="button" data-d="'+i+'" aria-pressed="'+(ST.day===i)+'"'+'>'+esc(d.toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{weekday:'short'}))+'<b>'+d.getDate()+'</b></button>').join('');
+ const seed=ST.day*7;$('#slots').innerHTML=SL.map((s,i)=>'<button type="button" data-s="'+s+'" aria-pressed="'+(ST.slot===s)+'"'+(((i*5+seed)%7)<2?' disabled':'')+'>'+s+'</button>').join('');
+ $('#days').dataset.days=JSON.stringify(days.map(d=>d.getTime()));renderTicket()}
+$('#days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ST.day=+b.dataset.d;ST.slot=null;renderBook()});
+$('#bBranch').addEventListener('change',renderBookMedia);
+$('#slots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;ST.slot=b.dataset.s;$$('#slots button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#bookBtn').addEventListener('click',()=>{if(!ST.slot){toast(lang==='ar'?'اختر ميعاد':'Pick a time');return}const ds=JSON.parse($('#days').dataset.days),d=new Date(ds[ST.day]),[h,m]=ST.slot.split(':');d.setHours(+h,+m);ST.booking={at:d.getTime(),branch:$('#bBranch').value,type:$('#bType').value};save();renderTicket();$('#ticket').scrollIntoView({behavior:RM||still?'auto':'smooth',block:'start'});toast(lang==='ar'?'تم الحجز. هنأكد على واتساب.':'Booked. We\'ll confirm on WhatsApp.')});
+function renderTicket(){const b=ST.booking;if(!b){$('#ticket').innerHTML='';return}const ar=lang==='ar',d=new Date(b.at),br=CONFIG.branches.find(x=>x.v===b.branch),ty=TYPES.find(x=>x.v===b.type),ds=d.toLocaleDateString(ar?'ar-EG':'en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+d.toLocaleTimeString(ar?'ar-EG':'en-GB',{hour:'2-digit',minute:'2-digit'});
+ $('#ticket').innerHTML='<div class="ticket"><span>'+(ar?'حجزك':'Your booking')+'</span><b class="num">'+esc(ds)+'</b><div>'+esc(L(ty))+'</div><div>'+esc(L(br))+'</div></div>'
+ +'<div class="card" style="margin-top:12px"><h2 style="font-size:20px">'+(ar?'قبل يوم القياس':'Before test day')+'</h2><ul class="prep">'+PREP.map(p=>'<li>'+esc(L(p))+'</li>').join('')+'</ul><p class="muted" style="margin:0">'+(ar?'لا تدفع شيئاً الآن. الدفع في المعمل يوم القياس.':'Nothing to pay now. You pay at the lab on test day.')+'</p><a class="btn wa" href="'+esc(waLink((ar?'مرحباً، حجزت ':'Hi, I booked ')+L(ty)+' · '+ds+' · '+L(br)+(ST.id?' · '+ST.id:'')))+'" target="_blank" rel="noopener">'+WAI+'<span>'+(ar?'أكّد على واتساب':'Confirm on WhatsApp')+'</span></a></div>'}
+
+/* ===== profile ===== */
+function renderMe(){$('#meName').textContent=ST.name;$('#meAv').textContent=ST.name[0];$('#meSub').textContent='U16 · '+(lang==='ar'?'اسكواش':'Squash')+' · '+(ST.id||'SQ-00125');renderMeList();renderPriv();renderSet()}
+function renderMeList(){const ar=lang==='ar',c=ST.consent||{},ch=ar?'‹':'›',row=(k,v)=>'<div class="li"><span>'+esc(L(k))+'</span><span class="muted">'+esc(v)+'</span></div>';
+ let h=row({en:'Language',ar:'اللغة'},ar?'العربية':'English');
+ if(ST.who!=='athlete'&&ST.who!=='coach')h+=row({en:'Linked parent',ar:'ولي الأمر المرتبط'},ar?'مُفعّل':'Connected');
+ h+=row({en:'Coach access',ar:'وصول المدرب'},c.share?(ar?'مسموح':'Allowed'):(ar?'متوقف':'Off'))+row({en:'Reports',ar:'التقارير'},'3');
+ h+='<button type="button" class="li" data-scroll="mePriv"><span>'+(ar?'البيانات والخصوصية':'Data and privacy')+'</span><span class="muted">'+ch+'</span></button>';
+ h+='<a class="li" href="'+esc(waLink(ar?'مرحباً، محتاج مساعدة في التطبيق.':'Hi, I need help with the app.'))+'" target="_blank" rel="noopener"><span>'+(ar?'المساعدة على واتساب':'Help on WhatsApp')+'</span><span class="muted">'+ch+'</span></a>';
+ $('#meList').innerHTML=h}
+const CONS=[['share','cShare',{en:'Share reports with my coach',ar:'شارك التقارير مع مدربي'},{en:'Your coach or academy sees your passport.',ar:'مدربك أو أكاديميتك يشوفوا جواز الأداء.'}],['media','cMedia',{en:'Photos and video on social media',ar:'الصور والفيديو على السوشيال ميديا'},{en:'From test day, on our accounts.',ar:'من يوم القياس، على حساباتنا.'}],['research','cResearch',{en:'Anonymous benchmarks',ar:'معايير بدون أسماء'},{en:'Results without names help build Egyptian age-group norms.',ar:'النتائج بدون أسماء بتساعد في بناء معايير مصرية حسب السن.'}],['news','cNews',{en:'Offers and news',ar:'العروض والأخبار'},{en:'On WhatsApp or email.',ar:'على واتساب أو الإيميل.'}]];
+function renderPriv(){const ar=lang==='ar',c=ST.consent||{};
+ $('#mePriv').innerHTML='<h2 style="font-size:20px;margin-bottom:2px">'+(ar?'بياناتك واختياراتك':'Your data and choices')+'</h2><p class="muted" style="margin:0 0 4px">'+(ar?'غيّر أي اختيار في أي وقت.':'Change any choice at any time.')+'</p>'+CONS.map(k=>'<label class="tg"><span>'+esc(L(k[2]))+'<small>'+esc(L(k[3]))+'</small></span><input type="checkbox" role="switch" data-c="'+k[0]+'"'+(c[k[0]]?' checked':'')+'></label>').join('')+'<p class="rights">'+rightsText()+'</p><div class="pbtn"><button class="btn gh" type="button" id="dlBtn">'+(ar?'تنزيل بياناتي':'Download my data')+'</button><button class="btn gh del" type="button" id="delBtn">'+(ar?'حذف حسابي':'Delete my account')+'</button></div>'}
+function renderSet(){const ar=lang==='ar';$('#meSet').innerHTML='<label class="tg"><span>'+(ar?'إيقاف الحركة':'Pause motion')+'<small>'+(ar?'يوقف الأرقام المتحركة والرسوم والفيديو.':'Stops moving numbers, charts and videos.')+'</small></span><input type="checkbox" role="switch" id="stillT"'+(still?' checked':'')+'></label>'}
+async function syncRec(rec){try{const d=rec&&await regDoc(rec.doc||rec.id);if(d)await d.set(rec)}catch(e){}}
+$('#mePriv').addEventListener('change',e=>{const k=e.target.dataset.c;if(!k)return;const m=CONS.find(x=>x[0]===k);ST.consent=Object.assign({},ST.consent,{[k]:e.target.checked});if(ST.rec){ST.rec[m[1]]=e.target.checked;ST.rec.choicesUpdated=new Date().toISOString();syncRec(ST.rec)}save();renderMeList();toast(lang==='ar'?'تم حفظ اختيارك':'Choice saved')});
+let delArm=0;
+$('#mePriv').addEventListener('click',e=>{if(e.target.closest('#dlBtn'))dlData();const d=e.target.closest('#delBtn');if(!d)return;
+ if(!delArm){delArm=setTimeout(()=>{delArm=0;renderPriv()},5000);d.textContent=lang==='ar'?'اضغط تاني للتأكيد':'Tap again to confirm';return}
+ clearTimeout(delArm);delArm=0;const rec=ST.rec;if(rec){rec.deleteRequested=new Date().toISOString();syncRec(rec)}
+ Object.assign(ST,{v:{},su:0,name:'Youssef',booking:null,day:null,slot:null,hist:[],rec:null,id:null,who:null,consent:{share:true,media:false,research:true,news:false}});try{localStorage.removeItem('lab-app')}catch(_){}
+ renderAll();go('ob');toast(rec?(lang==='ar'?'اتمسح حسابك من الموبايل ده، وبعتنا طلب حذف سجلاتك.':'Account removed from this phone, and your request to delete your lab records was sent.'):(lang==='ar'?'اتمسحت بيانات العرض من الموبايل ده.':'Demo data cleared from this phone.'))});
+$('#meSet').addEventListener('change',e=>{if(e.target.id!=='stillT')return;still=e.target.checked;try{localStorage.setItem('lab-still',still?'1':'0')}catch(_){}applyStill()});
+function applyStill(){document.body.classList.toggle('still',still);$$('video').forEach(v=>{if(still)v.pause();else{const p=v.play();if(p&&p.catch)p.catch(()=>{})}});if(still){obFrame(obT0+3400,1);liveRest();$$('#mts .mt').forEach(x=>x.classList.remove('play'));const b=$('#obBars');if(b)b.classList.add('on')}}
+function dlData(){const ar=lang==='ar',data={exported:new Date().toISOString(),account:ST.rec||null,choices:ST.consent||null,booking:ST.booking||null,practiceTests:ST.hist||[]},ask=()=>toast((ar?'اطلب نسخة من بياناتك على ':'Ask for a copy of your data at ')+CONFIG.privacyEmail);if(!ST.rec)data.note='Demo account: no personal data stored.';
+ if(!DL){ask();return}
+ DL.save({filename:'my-data.json',data:JSON.stringify(data,null,2)}).then(()=>toast(ar?'تم حفظ ملف بياناتك':'Your data file is saved'),e=>{const c=e&&e.code;if(c==='declined')return;if(c==='rate_limited')toast(ar?'استنى لحظة وجرّب تاني.':'Wait a moment, then try again.');else if(c==='host_unavailable')toast(ar?'افتح الصفحة في المتصفح أو على الكمبيوتر لحفظ الملف.':'Open this page in a browser or on a computer to save the file.');else ask()})}
+
+function renderAll(){document.body.classList.toggle('still',still);obSprint();obBars();obRadar();renderHome();renderRank();renderPass();updPass();renderHist();renderBook();renderMe();renderMedia();if(ST.scr==='su')renderSU();if(ST.scr==='home')enterHome();tickCD();if(still)obFrame(obT0+3400,1);liveScan()}
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>{if(d&&d.scr){Object.assign(ST,d);applyLang();go(ST.scr)}});
+applyLang();go(ST.scr||'ob');
+setInterval(tickCD,1000);setInterval(homePlay,1600);
+const loop=n=>{if(!still){obFrame(n);liveTick(n)}requestAnimationFrame(loop)};requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
