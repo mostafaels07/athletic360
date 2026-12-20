@@ -106,9 +106,19 @@ def nav(c):
             ' <a class="lang" id="langBtn" href="%s" hreflang="%s" lang="%s">%s</a>\n'
             ' <a class="btn gh nsign" href="%s" data-ar="دخول">Sign in</a>\n'
             ' <a class="btn nbook" href="%s" data-ar="احجز قياسك">Book a test</a>\n'
-            '</div></nav>\n') % (
+            ' <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-ar="القائمة">Menu</span></button>\n'
+            '</div></nav>\n' + menu(c)) % (
         c.u(''), ''.join('<a href="%s"%s data-ar="%s">%s</a>' % (c.u(k), ' aria-current="page"' if k == c.key else '', ar, en) for k, en, ar in links),
         c.u(c.key, other), other, other, 'English' if c.lang == 'ar' else 'العربية', c.platform, c.u('book'))
+
+MENU = [('', 'Home', 'الرئيسية'), ('athletes', 'Athletes', 'الرياضيون'), ('parents', 'Parents', 'أولياء الأمور'), ('professionals', 'Coaches and physios', 'المدربون وأخصائيو العلاج'),
+        ('organisations', 'Clubs, academies and schools', 'الأندية والأكاديميات والمدارس'), ('tests', 'Tests', 'الاختبارات'), ('sample-report', 'Sample report', 'نموذج التقرير'),
+        ('prices', 'Prices', 'الأسعار'), ('locations', 'Testing days and branches', 'أيام القياس والفروع'), ('faq', 'FAQ', 'أسئلة شائعة'), ('about', 'About', 'من نحن')]
+
+def menu(c):
+    items = ''.join('<a href="%s"%s data-ar="%s">%s</a>' % (c.u(k), ' aria-current="page"' if k == c.key else '', ar, en) for k, en, ar in MENU)
+    return ('<div class="menu" id="menu" hidden><div class="in"><div class="mlinks">%s</div>'
+            '<div class="cta"><a class="btn" href="%s" data-ar="احجز قياسك">Book a test</a><a class="btn gh" href="%s" data-ar="دخول">Sign in</a></div></div></div>\n') % (items, c.u('book'), c.platform)
 
 def footer(c):
     col1 = [('athletes', 'Athletes', 'الرياضيون'), ('parents', 'Parents', 'أولياء الأمور'), ('professionals', 'Coaches and physios', 'المدربون وأخصائيو العلاج'),
@@ -187,13 +197,18 @@ def home(c):
         ('professionals', "I'm a coach or physio", 'أنا مدرب أو أخصائي علاج'), ('organisations', 'Club, academy or school', 'نادٍ أو أكاديمية أو مدرسة')])
     hero = hero.replace('<!--CHIPS-->', chips)
     hero = sub1(hero, 'data-ar="احجز تقييمك الأول">Book your first assessment', 'data-ar="احجز قياسك">Book a test')
-    passport = sub1(SEC['passport'], 'watch the numbers move.</p>',
-                    'watch the numbers move.</p>\n <p class="own" data-ar="الجواز ملكك. أنت تختار من يراه، وتقدر تسحب الصلاحية في أي وقت.">You own your passport. You choose who sees it, and you can take access back at any time.</p>\n <p><a class="btn gh" href="%s" data-ar="افتح النموذج الكامل">Open the full sample</a></p>' % c.u('sample-report'))
-    packages = sub1(SEC['packages'], '<div class="pk" id="pk"></div>',
-                    '<div class="pk" id="pk"></div>\n <p class="sample"><a href="%s" data-ar="كل التفاصيل والأسعار">All details and prices</a></p>' % c.u('prices'))
+    explore = band(h2('Explore', 'اكتشف') + lead('Each part of the service has its own page.', 'لكل جزء من الخدمة صفحة خاصة.') + '<div class="xgrid">' + ''.join(
+        '<a class="xcard" href="%s"><span class="xk" data-ar="%s">%s</span><b data-ar="%s">%s</b><span class="xd" data-ar="%s">%s</span><span class="xa" aria-hidden="true">&rarr;</span></a>' % (c.u(k), ka, ke, ta, te, da, de)
+        for k, ke, ka, te, ta, de, da in [
+            ('tests', 'Tests', 'الاختبارات', 'What we measure', 'ماذا نقيس', '30+ tests in one 60 to 90 minute session, each on a calibrated device.', 'أكثر من ٣٠ اختباراً في جلسة واحدة من ٦٠ إلى ٩٠ دقيقة، كل اختبار على جهاز معايَر.'),
+            ('sample-report', 'Sample report', 'نموذج التقرير', 'Your performance passport', 'جواز الأداء', 'See the report every athlete receives, with rank for age and growth.', 'شاهد التقرير الذي يستلمه كل رياضي، مع الترتيب حسب العمر والنمو.'),
+            ('prices', 'Prices', 'الأسعار', 'Packages', 'الباقات', 'Baseline, 12-week tracking, elite, and squad testing for teams.', 'تقييم أساسي، ومتابعة ١٢ أسبوعاً، والنخبة، وقياس الفرق.'),
+            ('locations', 'Where', 'أين', 'Testing days and branches', 'أيام القياس والفروع', 'Branches, open testing days and the mobile lab.', 'الفروع وأيام القياس المفتوحة والمعمل المتنقل.'),
+            ('parents', 'Parents', 'أولياء الأمور', 'Growth, not just birthday', 'النمو لا تاريخ الميلاد فقط', 'Safe, age-appropriate testing, and you control who sees results.', 'قياسات آمنة ومناسبة للعمر، وأنت تتحكم في من يرى النتائج.'),
+            ('professionals', 'Coaches and physios', 'المدربون والأخصائيون', 'Your athletes\' data', 'بيانات لاعبيك', 'See shared results, set goals and add notes. Free account.', 'شاهد النتائج المشاركة وحدد الأهداف وأضف الملاحظات. حساب مجاني.'),
+        ]) + '</div>')
     faq = sub1(SEC['faq'], '<div id="faqs"></div>', '<div id="faqs"></div>\n <p style="margin-top:18px"><a class="btn gh" href="%s" data-ar="كل الأسئلة">All questions</a></p>' % c.u('faq'))
-    return (hero + SEC['partner'] + SEC['method'] + SEC['measure'] + passport + SEC['rank'] + SEC['growth'] + aud_section(c)
-            + SEC['days'] + packages + faq
+    return (hero + SEC['partner'] + SEC['method'] + explore + aud_section(c) + SEC['days'] + faq
             + cta_band(c, 'Ready for your first number?', 'جاهز لأول رقم؟', 'Book a test in a few minutes and pay at the lab. Questions first? Ask us on WhatsApp.', 'احجز قياسك في دقائق والدفع في المعمل. عندك سؤال؟ كلمنا على واتساب.'))
 
 def athletes(c):
@@ -408,6 +423,26 @@ nav .nsign{background:transparent}
 #req .fbox,#req{align-self:start}
 #orgDone h3{color:var(--ac)}
 .booktop{height:0}
+.menu-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ln);background:none;color:var(--ink);font:600 15px var(--b);cursor:pointer}
+@media(max-width:480px){.menu-btn span{display:none}.menu-btn{padding:0 10px}}
+.menu{position:fixed;inset:64px 0 0;z-index:40;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 120px;border-top:1px solid var(--ln)}
+.mlinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px}
+@media(max-width:700px){.mlinks{grid-template-columns:minmax(0,1fr)}}
+.mlinks a{font:italic 800 clamp(28px,4vw,44px)/1.15 'Barlow Condensed','Cairo',sans-serif;text-transform:uppercase;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--ln)}
+[dir=rtl] .mlinks a{font-style:normal;font-family:'Cairo',sans-serif;font-size:clamp(24px,3.4vw,36px)}
+.mlinks a:hover,.mlinks a[aria-current]{color:var(--ac)}
+body.mopen{overflow:hidden}
+.xgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+@media(max-width:900px){.xgrid{grid-template-columns:minmax(0,1fr)}}
+.xcard{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--p1);border:1px solid var(--ln);border-radius:20px;padding:24px 24px 56px;text-decoration:none;transition:border-color .15s,transform .15s}
+.xcard:hover{border-color:var(--ac);transform:translateY(-2px)}
+.xk{font-size:13px;color:var(--ac);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+[dir=rtl] .xk{letter-spacing:0}
+.xcard b{font:italic 800 30px/1.05 'Barlow Condensed','Cairo',sans-serif;text-transform:uppercase}
+[dir=rtl] .xcard b{font-style:normal;font-family:'Cairo',sans-serif;font-size:24px}
+.xd{color:var(--mu)}
+.xa{position:absolute;inset-block-end:18px;inset-inline-end:22px;font-size:24px;color:var(--ac)}
+[dir=rtl] .xa{transform:scaleX(-1)}
 .reg .own{color:#0b0c0f}.reg .own a{color:#c4261a;font-weight:600}
 .phero{position:relative;overflow:hidden}.phero .in{position:relative}
 .pmark{position:absolute;right:5vw;top:50%;transform:translateY(-50%);width:min(30vw,400px);height:auto;color:#fff;opacity:.08}
@@ -444,6 +479,10 @@ ORG_JS = r'''
    d.hidden=false;f.hidden=true;f.reset();d.scrollIntoView({block:'center'});
   });
  }
+ const mb=document.getElementById('menuBtn'),mn=document.getElementById('menu');
+ if(mb&&mn){const set=o=>{mn.hidden=!o;mb.setAttribute('aria-expanded',String(o));document.body.classList.toggle('mopen',o)};
+  mb.addEventListener('click',()=>set(mn.hidden));addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){set(false);mb.focus()}});
+  mn.addEventListener('click',e=>{if(e.target.closest('a'))set(false)})}
  const b=document.getElementById('branches');
  if(b&&window.SITE){const ar=document.documentElement.lang==='ar';b.innerHTML=SITE.branches.map(x=>'<div class="tile"><h3>'+(ar?x.ar:x.en)+'</h3><p>'+(x.v==='mobile'?(ar?'نأتي إليكم بكل المحطات.':'We bring every station to you.'):(ar?'العنوان والمواعيد والخريطة قريباً.':'Address, hours and map coming soon.'))+'</p></div>').join('')}
  document.querySelectorAll('.wa-link').forEach(a=>{const n=String((window.SITE&&SITE.wa)||'').replace(/\D/g,'');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(document.documentElement.lang==='ar'?'مرحباً، عندي سؤال عن قياس الأداء':'Hi, I have a question about performance testing')});

@@ -422,6 +422,26 @@ nav .nsign{background:transparent}
 #req .fbox,#req{align-self:start}
 #orgDone h3{color:var(--ac)}
 .booktop{height:0}
+.menu-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ln);background:none;color:var(--ink);font:600 15px var(--b);cursor:pointer}
+@media(max-width:480px){.menu-btn span{display:none}.menu-btn{padding:0 10px}}
+.menu{position:fixed;inset:64px 0 0;z-index:40;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 120px;border-top:1px solid var(--ln)}
+.mlinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px}
+@media(max-width:700px){.mlinks{grid-template-columns:minmax(0,1fr)}}
+.mlinks a{font:italic 800 clamp(28px,4vw,44px)/1.15 'Barlow Condensed','Cairo',sans-serif;text-transform:uppercase;text-decoration:none;padding:10px 0;border-bottom:1px solid var(--ln)}
+[dir=rtl] .mlinks a{font-style:normal;font-family:'Cairo',sans-serif;font-size:clamp(24px,3.4vw,36px)}
+.mlinks a:hover,.mlinks a[aria-current]{color:var(--ac)}
+body.mopen{overflow:hidden}
+.xgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+@media(max-width:900px){.xgrid{grid-template-columns:minmax(0,1fr)}}
+.xcard{position:relative;display:flex;flex-direction:column;gap:6px;background:var(--p1);border:1px solid var(--ln);border-radius:20px;padding:24px 24px 56px;text-decoration:none;transition:border-color .15s,transform .15s}
+.xcard:hover{border-color:var(--ac);transform:translateY(-2px)}
+.xk{font-size:13px;color:var(--ac);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+[dir=rtl] .xk{letter-spacing:0}
+.xcard b{font:italic 800 30px/1.05 'Barlow Condensed','Cairo',sans-serif;text-transform:uppercase}
+[dir=rtl] .xcard b{font-style:normal;font-family:'Cairo',sans-serif;font-size:24px}
+.xd{color:var(--mu)}
+.xa{position:absolute;inset-block-end:18px;inset-inline-end:22px;font-size:24px;color:var(--ac)}
+[dir=rtl] .xa{transform:scaleX(-1)}
 .reg .own{color:#0b0c0f}.reg .own a{color:#c4261a;font-weight:600}
 .phero{position:relative;overflow:hidden}.phero .in{position:relative}
 .pmark{position:absolute;right:5vw;top:50%;transform:translateY(-50%);width:min(30vw,400px);height:auto;color:#fff;opacity:.08}
@@ -438,7 +458,9 @@ nav .nsign{background:transparent}
  <a class="lang" id="langBtn" href="../ar/professionals/" hreflang="ar" lang="ar">العربية</a>
  <a class="btn gh nsign" href="../platform/" data-ar="دخول">Sign in</a>
  <a class="btn nbook" href="../book/" data-ar="احجز قياسك">Book a test</a>
+ <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-ar="القائمة">Menu</span></button>
 </div></nav>
+<div class="menu" id="menu" hidden><div class="in"><div class="mlinks"><a href="../" data-ar="الرئيسية">Home</a><a href="../athletes/" data-ar="الرياضيون">Athletes</a><a href="../parents/" data-ar="أولياء الأمور">Parents</a><a href="../professionals/" aria-current="page" data-ar="المدربون وأخصائيو العلاج">Coaches and physios</a><a href="../organisations/" data-ar="الأندية والأكاديميات والمدارس">Clubs, academies and schools</a><a href="../tests/" data-ar="الاختبارات">Tests</a><a href="../sample-report/" data-ar="نموذج التقرير">Sample report</a><a href="../prices/" data-ar="الأسعار">Prices</a><a href="../locations/" data-ar="أيام القياس والفروع">Testing days and branches</a><a href="../faq/" data-ar="أسئلة شائعة">FAQ</a><a href="../about/" data-ar="من نحن">About</a></div><div class="cta"><a class="btn" href="../book/" data-ar="احجز قياسك">Book a test</a><a class="btn gh" href="../platform/" data-ar="دخول">Sign in</a></div></div></div>
 
 <main>
 <header class="band phero" id="top"><svg class="pmark" viewBox="0 0 113.4 100" aria-hidden="true"><use href="#a3mono"/></svg><div class="in">
@@ -1425,6 +1447,10 @@ const io2=new IntersectionObserver(es=>es.forEach(en=>$('#waBtn').classList.togg
    d.hidden=false;f.hidden=true;f.reset();d.scrollIntoView({block:'center'});
   });
  }
+ const mb=document.getElementById('menuBtn'),mn=document.getElementById('menu');
+ if(mb&&mn){const set=o=>{mn.hidden=!o;mb.setAttribute('aria-expanded',String(o));document.body.classList.toggle('mopen',o)};
+  mb.addEventListener('click',()=>set(mn.hidden));addEventListener('keydown',e=>{if(e.key==='Escape'&&!mn.hidden){set(false);mb.focus()}});
+  mn.addEventListener('click',e=>{if(e.target.closest('a'))set(false)})}
  const b=document.getElementById('branches');
  if(b&&window.SITE){const ar=document.documentElement.lang==='ar';b.innerHTML=SITE.branches.map(x=>'<div class="tile"><h3>'+(ar?x.ar:x.en)+'</h3><p>'+(x.v==='mobile'?(ar?'نأتي إليكم بكل المحطات.':'We bring every station to you.'):(ar?'العنوان والمواعيد والخريطة قريباً.':'Address, hours and map coming soon.'))+'</p></div>').join('')}
  document.querySelectorAll('.wa-link').forEach(a=>{const n=String((window.SITE&&SITE.wa)||'').replace(/\D/g,'');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(document.documentElement.lang==='ar'?'مرحباً، عندي سؤال عن قياس الأداء':'Hi, I have a question about performance testing')});
