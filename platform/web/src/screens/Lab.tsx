@@ -1,0 +1,170 @@
+import { useMemo, useState } from 'react';
+import { useStore, type ImportRow } from '../data/store';
+import { METRICS, metric } from '../data/metrics';
+import { Av, Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtDay, fmtTime, fmtVal, mLabel } from '../ui/ui';
+
+/* ---------------- Check-in ---------------- */
+export function CheckIn() {
+  const s = useStore();
+  const upcoming = s.db.bookings
+    .filter((b) => b.status === 'confirmed' || b.status === 'checked_in')
+    .map((b) => ({ b, sl: s.db.slots.find((x) => x.id === b.slotId)!, a: s.db.athletes.find((x) => x.id === b.athleteId)! }))
+    .filter((x) => x.sl && x.a)
+    .sort((x, y) => (x.sl.start < y.sl.start ? -1 : 1));
+  const drafts = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'private').length;
+  return (
+    <div className="col">
+      <h1>{s.tr('Lab check-in', 'تسجيل الحضور في المعمل')}</h1>
+      <div className="grid g3">
+        <Stat v={upcoming.length} l={s.tr('Upcoming sessions', 'جلسات جاية')} />
+        <Stat v={upcoming.filter((x) => !x.b.safetyCheckDone).length} l={s.tr('Safety check missing', 'فحص الأمان ناقص')} />
+        <Stat v={drafts} l={s.tr('Results waiting to publish', 'نتايج مستنية النشر')} sub={<a href="#/results">{s.tr('Review', 'راجع')}</a>} />
+      </div>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        {upcoming.map(({ b, sl, a }) => (
+          <div key={b.id} className="li wrap">
+            <div style={{ width: 92 }}><div className="num" style={{ fontSize: 20 }}>{fmtTime(sl.start, s.lang)}</div><div className="xs mu">{fmtDay(sl.start, s.lang)}</div></div>
+            <Av name={`${a.firstName} ${a.lastName}`} />
+            <div className="grow" style={{ minWidth: 160 }}><div>{aName(a, s.lang)} <span className="xs mu">{a.code}</span></div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((p) => p.id === b.packageId)?.nameAr : s.db.packages.find((p) => p.id === b.packageId)?.name} · {s.tr('pay at the lab', 'الدفع في المعمل')}</div></div>
+            {!b.safetyCheckDone && <Pill k="warn">{s.tr('safety check at desk', 'فحص الأمان عند المكتب')}</Pill>}
+            {b.status === 'checked_in' ? <Pill k="ok">✓ {s.tr('checked in', 'حضر')}</Pill> : <button className="btn sm pri" onClick={() => { s.checkIn(b.id); s.say(s.tr('Checked in. Paper health questionnaire at the desk.', 'حضر. استبيان الصحة الورقي عند المكتب.')); }}>{s.tr('Check in', 'تسجيل حضور')}</button>}
+          </div>
+        ))}
+        {!upcoming.length && <Empty>{s.tr('No sessions booked.', 'مفيش جلسات محجوزة.')}</Empty>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- TecnoBody import ---------------- */
+const SAMPLE_DAY = new Date().toISOString().slice(0, 10);
+const SAMPLE = `athlete_id,test_date,device,CMJ_height_cm,SJ_height_cm,Sway_area_mm2,Knee_ext_L_Nkg,Knee_ext_R_Nkg,Reaction_ms
+A360-0125,${SAMPLE_DAY},TecnoBody,33.0,30.6,268,2.46,2.58,389
+A360-0140,${SAMPLE_DAY},TecnoBody,46.4,42.0,,3.30,3.41,340
+A360-0999,${SAMPLE_DAY},TecnoBody,29.1,27.0,300,2.10,2.20,410`;
+
+type ColMap = { kind: 'ignore' | 'code' | 'date' | 'device' | 'metric'; metric?: string; side?: 'L' | 'R' };
+
+function guess(h: string): ColMap {
+  const x = h.toLowerCase();
+  if (/athlete|code|^id$/.test(x)) return { kind: 'code' };
+  if (/date/.test(x)) return { kind: 'date' };
+  if (/device|system/.test(x)) return { kind: 'device' };
+  const side = /(_l_|_l$|left)/.test(x) ? 'L' : /(_r_|_r$|right)/.test(x) ? 'R' : undefined;
+  const map: [RegExp, string][] = [[/cmj|counter/, 'cmj'], [/^sj|squat/, 'sj'], [/sway|balance/, 'sway'], [/knee|ext/, 'kneeExt'], [/reac/, 'reaction'], [/10\s*m|sprint_?10/, 'sprint10'], [/20\s*m|sprint_?20/, 'sprint20'], [/505|cod/, 'cod505'], [/power/, 'peakPower'], [/throw|ball/, 'mbThrow'], [/hip/, 'hipRom'], [/ankle/, 'ankleRom'], [/height/, 'height']];
+  const m = map.find(([r]) => r.test(x));
+  return m ? { kind: 'metric', metric: m[1], side } : { kind: 'ignore' };
+}
+
+function parseCsv(t: string): string[][] {
+  return t.trim().split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((c) => c.trim()));
+}
+
+export function Import() {
+  const s = useStore();
+  const [text, setText] = useState('');
+  const [file, setFile] = useState('');
+  const [maps, setMaps] = useState<ColMap[]>([]);
+  const [done, setDone] = useState<{ created: number; unmatched: string[] } | null>(null);
+  const table = useMemo(() => (text ? parseCsv(text) : []), [text]);
+  const head = table[0] ?? [];
+  const body = table.slice(1);
+  const load = (t: string, name: string) => { setText(t); setFile(name); setDone(null); setMaps(parseCsv(t)[0]?.map(guess) ?? []); };
+  const rows: ImportRow[] = useMemo(() => {
+    const ci = maps.findIndex((m) => m.kind === 'code'), di = maps.findIndex((m) => m.kind === 'date'), vi = maps.findIndex((m) => m.kind === 'device');
+    if (ci < 0 || di < 0) return [];
+    return body.flatMap((r) => maps.map((m, i) => (m.kind === 'metric' && r[i] !== '' && !isNaN(+r[i]) ? { code: r[ci], date: r[di], metric: m.metric!, value: +r[i], side: m.side, device: vi >= 0 ? r[vi] : undefined } : null)).filter(Boolean) as ImportRow[]);
+  }, [maps, body]);
+  const codes = [...new Set(body.map((r) => r[maps.findIndex((m) => m.kind === 'code')]))];
+  const unknown = codes.filter((c) => c && !s.db.athletes.some((a) => a.code === c));
+  const ok = maps.some((m) => m.kind === 'code') && maps.some((m) => m.kind === 'date') && maps.some((m) => m.kind === 'metric');
+
+  return (
+    <div className="col">
+      <h1>{s.tr('Import TecnoBody results', 'استيراد نتايج TecnoBody')}</h1>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('Upload the export file from the TecnoBody software (CSV). Match each column once; the mapping will be fixed to the real file format when we receive the sample.', 'ارفع ملف التصدير من برنامج TecnoBody (CSV). طابق كل عمود مرة واحدة؛ التطابق هيتثبت على شكل الملف الحقيقي لما يوصلنا النموذج.')}</p>
+      <div className="row wrap">
+        <label className="btn pri"><Icon n="upload" s={16} />{s.tr('Choose file', 'اختار ملف')}<input type="file" accept=".csv,.txt,.tsv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) load(await f.text(), f.name); }} /></label>
+        <button className="btn" onClick={() => load(SAMPLE, 'sample-export.csv')}>{s.tr('Use a sample file', 'استخدم ملف تجريبي')}</button>
+      </div>
+      {head.length > 0 && (
+        <>
+          <div className="card scroll" style={{ padding: 6 }}>
+            <div className="xs mu" style={{ padding: 6 }}>{file} · {body.length} {s.tr('rows', 'صف')}</div>
+            <table className="tbl">
+              <thead><tr>{head.map((h, i) => (
+                <th key={i} style={{ minWidth: 150 }}>
+                  <div style={{ marginBottom: 6 }}>{h}</div>
+                  <select className="in" style={{ minHeight: 34, padding: '4px 8px', fontSize: 12 }} value={maps[i]?.kind === 'metric' ? `m:${maps[i].metric}:${maps[i].side ?? ''}` : maps[i]?.kind ?? 'ignore'} onChange={(e) => {
+                    const v = e.target.value; const n = [...maps];
+                    if (v.startsWith('m:')) { const [, mk, sd] = v.split(':'); n[i] = { kind: 'metric', metric: mk, side: (sd || undefined) as 'L' | 'R' | undefined }; } else n[i] = { kind: v as ColMap['kind'] };
+                    setMaps(n);
+                  }}>
+                    <option value="ignore">{s.tr('Ignore', 'تجاهل')}</option>
+                    <option value="code">{s.tr('Athlete ID', 'رقم الرياضي')}</option>
+                    <option value="date">{s.tr('Test date', 'تاريخ الاختبار')}</option>
+                    <option value="device">{s.tr('Device', 'الجهاز')}</option>
+                    {METRICS.flatMap((m) => [<option key={m.key} value={`m:${m.key}:`}>{s.lang === 'ar' ? m.ar : m.en} ({m.unit})</option>, ...(m.group === 'strength' ? ['L', 'R'].map((sd) => <option key={m.key + sd} value={`m:${m.key}:${sd}`}>{s.lang === 'ar' ? m.ar : m.en} {sd}</option>) : [])])}
+                  </select>
+                </th>
+              ))}</tr></thead>
+              <tbody>{body.slice(0, 8).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="sm" style={{ color: maps[j]?.kind === 'code' && unknown.includes(c) ? 'var(--ac2)' : undefined }}>{c || <span className="mu2">—</span>}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+          {unknown.length > 0 && <div className="banner ac"><Icon n="lock" s={16} />{s.tr('Unknown Athlete IDs will be skipped, never guessed:', 'أرقام الرياضيين غير المعروفة هتتساب، عمرنا ما بنخمن:')} <b dir="ltr">{unknown.join(', ')}</b></div>}
+          <button className="btn pri" disabled={!ok || !rows.length} onClick={() => { setDone(s.importResults(rows, file)); }}>{s.tr('Import', 'استيراد')} {rows.length} {s.tr('values as drafts', 'قيمة كمسودات')}</button>
+          {done && <div className="banner sp">{done.created} {s.tr('test sessions created as private drafts.', 'جلسة اختبار اتعملت كمسودات خاصة.')} {done.unmatched.length > 0 && `${done.unmatched.length} ${s.tr('skipped.', 'اتسابت.')}`} <a href="#/results">{s.tr('Review and publish', 'راجع وانشر')}</a></div>}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Review and publish ---------------- */
+export function Results() {
+  const s = useStore();
+  const drafts = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'private');
+  const published = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'published').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
+  const [open, setOpen] = useState<string | null>(null);
+  const r = drafts.find((x) => x.id === open);
+  return (
+    <div className="col">
+      <h1>{s.tr('Review and publish', 'مراجعة ونشر')}</h1>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('Imported results stay private until a tester checks them. Publishing puts them on the athlete’s passport and notifies them.', 'النتايج المستوردة بتفضل خاصة لحد ما الأخصائي يراجعها. النشر بيحطها في جواز الرياضي ويبعتله إشعار.')}</p>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <h3 style={{ marginTop: 10 }}>{s.tr('Drafts', 'مسودات')} <span className="num mu">{drafts.length}</span></h3>
+        {drafts.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return (
+          <div key={d.id} className="li"><Av name={`${a.firstName} ${a.lastName}`} /><div className="grow"><div>{aName(a, s.lang)} · {d.label}</div><div className="xs mu">{fmtDate(d.date, s.lang)} · {d.values?.length} {s.tr('values', 'قيم')} · {d.device}</div></div><button className="btn sm" onClick={() => setOpen(d.id)}>{s.tr('Review', 'راجع')}</button></div>
+        ); })}
+        {!drafts.length && <Empty>{s.tr('Nothing waiting. Import a file to add results.', 'مفيش حاجة مستنية. استورد ملف علشان تضيف نتايج.')}</Empty>}
+      </div>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <h3 style={{ marginTop: 10 }}>{s.tr('Recently published', 'اتنشر مؤخراً')}</h3>
+        {published.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return <a key={d.id} className="li click" href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div><Pill k="ok">✓</Pill></a>; })}
+      </div>
+      <Modal open={!!r} onClose={() => setOpen(null)} title={r ? `${aName(s.db.athletes.find((x) => x.id === r.athleteId), s.lang)} · ${r.label}` : ''}>
+        {r && <>
+          <table className="tbl"><tbody>{r.values!.map((v, i) => <tr key={i}><td>{mLabel(v.metric, s.lang)}{v.side ? ` (${v.side})` : ''}</td><td className="num" style={{ fontSize: 18 }}>{fmtVal(v.metric, v.value)} <span className="xs mu">{metric(v.metric).unit}</span></td></tr>)}</tbody></table>
+          <p className="xs mu">{s.tr('Check values against the device screen before publishing. A correction after publishing creates a new version.', 'راجع القيم مع شاشة الجهاز قبل النشر. أي تصحيح بعد النشر بيعمل نسخة جديدة.')}</p>
+          <button className="btn pri block" onClick={() => { s.publishRecord(r.id); setOpen(null); s.say(s.tr('Published to the passport.', 'اتنشر في الجواز.')); }}>{s.tr('Publish to passport', 'انشر في الجواز')}</button>
+        </>}
+      </Modal>
+    </div>
+  );
+}
+
+/* ---------------- Testing days (all organisations) ---------------- */
+export function Days() {
+  const s = useStore();
+  return (
+    <div className="col">
+      <h1>{s.tr('Testing days', 'أيام القياس')}</h1>
+      {s.db.testingDays.map((d) => { const ws = s.db.workspaces.find((w) => w.id === d.workspaceId)!; return (
+        <div key={d.id} className="card">
+          <div className="row sb wrap"><div><h3 style={{ margin: 0 }}>{d.title}</h3><div className="xs mu">{ws.name} · {fmtDate(d.date, s.lang)} · {s.lang === 'ar' ? s.db.locations.find((l) => l.id === d.locationId)?.nameAr : s.db.locations.find((l) => l.id === d.locationId)?.name}</div></div><Pill k="sp">{d.participants.length} {s.tr('approved', 'موافق عليهم')}</Pill></div>
+          {d.participants.map((id) => { const a = s.db.athletes.find((x) => x.id === id); return a ? <div key={id} className="li"><Av name={`${a.firstName} ${a.lastName}`} /><div className="grow">{aName(a, s.lang)}<div className="xs mu">{a.code}</div></div></div> : null; })}
+        </div>
+      ); })}
+    </div>
+  );
+}

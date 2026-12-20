@@ -1,0 +1,118 @@
+import type { AccessGrant, Athlete, DB, Membership, PassportRecord, Role, GrantAction } from './types';
+
+// Access rules from "Athlete360 User Journeys". In the preview they run in the browser;
+// in go 2 the same rules move to the database (row-level security), where they are enforced.
+// A role sets a limit. A grant decides actual access.
+
+export interface Session {
+  accountId: string;
+  membershipId: string;      // one role and workspace at a time
+  activeAthleteId?: string;  // guardians act for one child at a time
+}
+
+export const today = () => new Date().toISOString();
+
+export function activeMembership(db: DB, s: Session | null): Membership | undefined {
+  if (!s) return undefined;
+  const m = db.memberships.find((x) => x.id === s.membershipId);
+  return m && m.status === 'active' && m.accountId === s.accountId ? m : undefined;
+}
+
+/** Athletes this account controls (self or verified guardian, not revoked, still valid). */
+export function controlledAthletes(db: DB, accountId: string): Athlete[] {
+  const now = today();
+  const ids = db.authorities
+    .filter((a) => a.controllerAccountId === accountId && a.verifiedAt && !a.revokedAt && (!a.validUntil || a.validUntil >= now.slice(0, 10)))
+    .map((a) => a.athleteId);
+  return db.athletes.filter((a) => ids.includes(a.id));
+}
+
+export function controls(db: DB, accountId: string, athleteId: string): boolean {
+  return controlledAthletes(db, accountId).some((a) => a.id === athleteId);
+}
+
+export function grantIsLive(g: AccessGrant, at = today()): boolean {
+  const d = at.slice(0, 10);
+  return g.status === 'active' && !g.revokedAt && g.start <= d && g.expiry >= d;
+}
+
+/** Live grants usable in the current session: right person AND right workspace. */
+export function liveGrantsFor(db: DB, s: Session | null, athleteId?: string): AccessGrant[] {
+  const m = activeMembership(db, s);
+  if (!m) return [];
+  return db.grants.filter(
+    (g) => grantIsLive(g) && g.recipientAccountId === m.accountId && g.recipientWorkspaceId === m.workspaceId && (!athleteId || g.athleteId === athleteId),
+  );
+}
+
+function grantCovers(g: AccessGrant, r: PassportRecord): boolean {
+  if (g.itemIds.includes(r.id)) return true;
+  if (g.actions.includes('read_new_tests') && (r.type === 'test_result' || r.type === 'report') && r.visibility === 'published' && (r.publishedAt ?? r.date) >= g.start) return true;
+  // Clinicians see what their own workspace writes inside the episode the grant names.
+  if (g.episodeId && r.episodeId === g.episodeId && r.workspaceId === g.recipientWorkspaceId) return true;
+  return false;
+}
+
+export type Decision = { ok: true; via: string } | { ok: false; reason: string };
+
+export function canRead(db: DB, s: Session | null, r: PassportRecord): Decision {
+  const m = activeMembership(db, s);
+  if (!s || !m) return { ok: false, reason: 'Not signed in' };
+  if (m.role === 'reception') return { ok: false, reason: 'Reception sees logistics only' };
+  if (m.role === 'researcher' || m.role === 'coordinator') return { ok: false, reason: 'Research roles cannot look up live passports' };
+  // The person (or guardian) sees what is published, plus anything they wrote themselves.
+  if ((m.role === 'athlete' || m.role === 'guardian') && controls(db, s.accountId, r.athleteId)) {
+    if (r.visibility === 'published' || r.authorAccountId === s.accountId) return { ok: true, via: 'owner' };
+    return { ok: false, reason: 'Private working note of the professional who wrote it' };
+  }
+  if (r.authorAccountId === s.accountId && r.workspaceId === m.workspaceId) return { ok: true, via: 'author' };
+  // Lab staff see lab measurements they produce.
+  if ((m.role === 'tester' || m.role === 'lab_admin') && r.workspaceId === m.workspaceId) return { ok: true, via: 'lab' };
+  const g = liveGrantsFor(db, s, r.athleteId).find((x) => x.actions.includes('read') && grantCovers(x, r));
+  if (g) return { ok: true, via: g.id };
+  return { ok: false, reason: 'No active grant covers this item' };
+}
+
+export function canDo(db: DB, s: Session | null, athleteId: string, action: GrantAction): AccessGrant | undefined {
+  return liveGrantsFor(db, s, athleteId).find((g) => g.actions.includes(action));
+}
+
+export function visibleRecords(db: DB, s: Session | null, athleteId: string): PassportRecord[] {
+  return db.records
+    .filter((r) => r.athleteId === athleteId && canRead(db, s, r).ok)
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+/** Athletes a professional workspace can see by name: live grants or accepted affiliations. Results still need a grant. */
+export function rosterFor(db: DB, s: Session | null): { athlete: Athlete; grants: AccessGrant[]; teamIds: string[] }[] {
+  const m = activeMembership(db, s);
+  if (!m) return [];
+  const map = new Map<string, { athlete: Athlete; grants: AccessGrant[]; teamIds: string[] }>();
+  const add = (id: string) => {
+    const a = db.athletes.find((x) => x.id === id);
+    if (!a) return undefined;
+    if (!map.has(id)) map.set(id, { athlete: a, grants: [], teamIds: [] });
+    return map.get(id)!;
+  };
+  liveGrantsFor(db, s).forEach((g) => add(g.athleteId)?.grants.push(g));
+  if (m.role !== 'reception' && m.role !== 'researcher')
+    db.affiliations.filter((af) => af.workspaceId === m.workspaceId && af.status === 'accepted').forEach((af) => {
+      const e = add(af.athleteId);
+      if (e && af.teamId) e.teamIds.push(af.teamId);
+    });
+  return [...map.values()];
+}
+
+export const ROLE_LABEL: Record<Role, [string, string]> = {
+  athlete: ['Athlete', 'رياضي'],
+  guardian: ['Parent or guardian', 'ولي أمر'],
+  tester: ['Lab tester', 'أخصائي قياس'],
+  lab_admin: ['Lab manager', 'مدير المعمل'],
+  coach: ['Coach', 'مدرب'],
+  admin: ['Administrator', 'مسؤول'],
+  staff: ['Staff', 'موظف'],
+  clinician: ['Clinician', 'أخصائي علاج'],
+  reception: ['Reception', 'استقبال'],
+  researcher: ['Researcher', 'باحث'],
+  coordinator: ['Coordinator', 'منسق'],
+};

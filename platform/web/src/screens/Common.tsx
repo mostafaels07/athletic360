@@ -1,0 +1,107 @@
+import { useEffect } from 'react';
+import { useStore } from '../data/store';
+import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
+import { METRICS, metric } from '../data/metrics';
+import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
+
+export function Account() {
+  const s = useStore();
+  const me = s.db.accounts.find((a) => a.id === s.session!.accountId)!;
+  const mems = s.db.memberships.filter((m) => m.accountId === me.id && m.status === 'active');
+  const cur = mems.find((m) => m.id === s.session!.membershipId)!;
+  const person = cur.role === 'athlete' || cur.role === 'guardian';
+  return (
+    <div className="col" style={{ maxWidth: 680 }}>
+      <div className="row"><Av name={me.name} lg /><div><h1>{me.name}</h1><div className="sm mu" dir="ltr" style={{ textAlign: 'start' }}>{me.phone.replace(/(\d{3})\s?(\d{4})$/, '••• $2')}</div></div></div>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <h3 style={{ marginTop: 10 }}>{s.tr('Roles and workspaces', 'الأدوار ومساحات العمل')}</h3>
+        <p className="xs mu" style={{ marginTop: 0 }}>{s.tr('One login can hold several roles. Each session uses one at a time, and rights never carry over between them.', 'تسجيل دخول واحد ممكن يكون فيه أكتر من دور. كل مرة بتستخدم دور واحد، والصلاحيات مش بتنتقل بينهم.')}</p>
+        {mems.map((m) => { const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!; const on = m.id === cur.id; return (
+          <button key={m.id} className="li click" style={{ width: '100%', background: on ? 'var(--p2)' : 'transparent', border: 0, textAlign: 'start', borderRadius: 10, padding: '12px 8px' }} onClick={() => s.switchMembership(m.id)}>
+            <Icon n={ws.kind === 'personal' ? 'user' : 'team'} /><div className="grow"><div>{ws.kind === 'personal' ? s.tr('My own space', 'مساحتي') : (s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name)}</div><div className="xs mu">{s.tr(...ROLE_LABEL[m.role])}</div></div>{on ? <Pill k="ok">{s.tr('current', 'الحالي')}</Pill> : <Icon n="arrow" s={16} />}
+          </button>
+        ); })}
+      </div>
+      {person && (
+        <div className="card" style={{ padding: '4px 14px' }}>
+          {cur.role === 'guardian' && <a className="li click" href="#/children"><Icon n="users" /><div className="grow">{s.tr('My children', 'أولادي')}<div className="xs mu">{controlledAthletes(s.db, me.id).length} {s.tr('linked', 'مربوطين')}</div></div><Icon n="arrow" s={16} /></a>}
+          <a className="li click" href="#/goals"><Icon n="target" /><div className="grow">{s.tr('Goals', 'الأهداف')}</div><Icon n="arrow" s={16} /></a>
+          <a className="li click" href="#/consents"><Icon n="check" /><div className="grow">{s.tr('Consents', 'الموافقات')}</div><Icon n="arrow" s={16} /></a>
+          <a className="li click" href="#/history"><Icon n="log" /><div className="grow">{s.tr('Access history', 'سجل الوصول')}</div><Icon n="arrow" s={16} /></a>
+          <div className="li"><Icon n="lock" /><div className="grow">{s.tr('Private Lounge', 'الصالة الخاصة')}<div className="xs mu">{s.tr('Coming later', 'قريباً')}</div></div></div>
+        </div>
+      )}
+      <div className="row wrap">
+        <button className="btn" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}><Icon n="globe" s={16} />{s.lang === 'en' ? 'العربية' : 'English'}</button>
+        <button className="btn" onClick={() => s.signOut()}><Icon n="out" s={16} />{s.tr('Sign out', 'خروج')}</button>
+      </div>
+      <p className="xs mu">{s.tr('Preview build with fictional data. Sign out to preview another person.', 'نسخة تجريبية ببيانات وهمية. اخرج علشان تجرب شخص تاني.')}</p>
+    </div>
+  );
+}
+
+export function Notifications() {
+  const s = useStore();
+  const list = s.db.notifications.filter((n) => n.accountId === s.session!.accountId);
+  const unread = list.some((n) => !n.read);
+  useEffect(() => { if (unread) { const t = setTimeout(() => s.markRead(), 1500); return () => clearTimeout(t); } }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="col" style={{ maxWidth: 680 }}>
+      <h1>{s.tr('Notifications', 'الإشعارات')}</h1>
+      <div className="card" style={{ padding: '4px 14px' }}>
+        {list.map((n) => (
+          <a key={n.id} className="li click" href={n.link ? '#' + n.link : undefined} style={{ fontWeight: n.read ? 400 : 700 }}>
+            <Icon n="bell" /><div className="grow"><div className="sm">{s.lang === 'ar' ? n.textAr : n.text}</div><div className="xs mu">{fmtDate(n.at, s.lang)} · {fmtTime(n.at, s.lang)}</div></div>{!n.read && <Pill k="ac" dot>{s.tr('new', 'جديد')}</Pill>}
+          </a>
+        ))}
+        {!list.length && <Empty>{s.tr('Nothing yet.', 'مفيش حاجة لسه.')}</Empty>}
+      </div>
+    </div>
+  );
+}
+
+/** Printable assessment report. "Save as PDF" from the browser's print dialog; go 2 renders the PDF on the server. */
+export function Report({ id }: { id?: string }) {
+  const s = useStore();
+  const a = s.db.athletes.find((x) => x.id === id);
+  if (!a) return <Empty>{s.tr('Not found.', 'مش موجود.')}</Empty>;
+  const recs = visibleRecords(s.db, s.session, a.id);
+  const tests = recs.filter((r) => r.type === 'test_result' && r.values?.length).sort((x, y) => (x.date < y.date ? -1 : 1));
+  if (!tests.length) return <div className="col"><Back to="/passport" /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
+  const last = tests[tests.length - 1];
+  const base = tests[0];
+  const rep = recs.find((r) => r.type === 'report');
+  const summ = recs.filter((r) => r.type === 'summary');
+  const goals = recs.filter((r) => r.type === 'goal');
+  const keys = METRICS.filter((m) => last.values!.some((v) => v.metric === m.key && !v.side)).map((m) => m.key);
+  return (
+    <div className="col" style={{ maxWidth: 820 }}>
+      <div className="row sb noprint"><Back to="/passport" /><button className="btn pri" onClick={() => { s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id }); try { window.print(); } catch { /* blocked in some previews */ } }}><Icon n="doc" s={16} />{s.tr('Save as PDF', 'احفظ PDF')}</button></div>
+      <p className="xs mu noprint" style={{ margin: 0 }}>{s.tr('If nothing opens, this preview blocks printing. On the real site this saves a PDF.', 'لو مفيش حاجة فتحت، النسخة التجريبية دي بتمنع الطباعة. في الموقع الحقيقي ده بيحفظ PDF.')}</p>
+      <div className="card" style={{ padding: 24 }}>
+        <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
+        <div className="row wrap top" style={{ gap: 24 }}>
+          <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)} ({age(a.dob)})</div></div>
+          <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{s.tr('Baseline', 'الأساس')} {base.label} {fmtDate(base.date, s.lang)} → {last.label}</span></div>
+        </div>
+        <div className="hr" />
+        <table className="tbl">
+          <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Baseline', 'الأساس')}</th><th>{s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change', 'التغيير')}</th></tr></thead>
+          <tbody>{keys.map((k) => { const m = metric(k); const b = base.values!.find((v) => v.metric === k && !v.side); const l = last.values!.find((v) => v.metric === k && !v.side)!; return (
+            <tr key={k}><td>{mLabel(k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num" style={{ fontSize: 17 }}>{b ? fmtVal(k, b.value) : '—'}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(k, l.value)}</td><td>{b && base !== last ? <Delta from={b.value} to={l.value} better={m.better} unit={m.unit} /> : ''}</td></tr>
+          ); })}</tbody>
+        </table>
+        {rep?.text && <><div className="hr" /><h3>{s.tr('Tester’s summary', 'ملخص الأخصائي')}</h3><p style={{ marginTop: 0 }}>{rep.text}</p></>}
+        {summ.length > 0 && <><h3>{s.tr('Released clinical summary', 'الملخص العلاجي المنشور')}</h3>{summ.map((x) => <p key={x.id} className="sm" style={{ marginTop: 0 }}>{x.text}</p>)}</>}
+        {goals.length > 0 && <><h3>{s.tr('Goals', 'الأهداف')}</h3><ul className="sm" style={{ marginTop: 0 }}>{goals.map((g) => <li key={g.id}>{g.title}</li>)}</ul></>}
+        <div className="hr" />
+        <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athletic 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future.', 'متقاسة بواسطة أخصائيي Athletic 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي.')}</p>
+      </div>
+    </div>
+  );
+}
+
+export function NotFound() {
+  const s = useStore();
+  return <div className="col"><Empty>{s.tr('This page is not available for your current role.', 'الصفحة دي مش متاحة للدور الحالي.')}</Empty><a className="btn" href="#/">{s.tr('Go home', 'الرئيسية')}</a></div>;
+}
