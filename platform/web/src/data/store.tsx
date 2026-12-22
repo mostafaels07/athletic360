@@ -6,7 +6,7 @@ import { activeMembership, controls, canRead, canDo, type Session, today } from 
 // Preview store: keeps everything in this browser (localStorage). Go 2 swaps these
 // actions for calls to the real back end with the same names and arguments.
 
-const DB_KEY = 'a360-platform-db-v1';
+const DB_KEY = 'a360-platform-db-v2';
 const SES_KEY = 'a360-platform-session-v1';
 const LANG_KEY = 'a360-platform-lang';
 

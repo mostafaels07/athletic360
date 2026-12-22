@@ -13,6 +13,11 @@ const tests = (
   source: 'lab', device: 'TecnoBody', ...extra,
 });
 
+// Adds left/right readings to a test session (shown on the report's side-to-side chart).
+const withSides = (r: PassportRecord, sides: Record<string, [number, number]>): PassportRecord => ({
+  ...r, values: [...(r.values ?? []), ...Object.entries(sides).flatMap(([metric, [l, rr]]): RecordValue[] => [{ metric, value: l, side: 'L' }, { metric, value: rr, side: 'R' }])],
+});
+
 function makeSlots(): Slot[] {
   const out: Slot[] = [];
   const now = new Date();
@@ -146,7 +151,7 @@ export function seed(): DB {
       tests('r_s_t6', 'T6', 'ath_salma', '2026-06-20', 'squash', { sprint10: 1.95, sprint20: 3.36, cod505: 2.55, cmj: 32.6, sj: 30.1, peakPower: 45.8, reaction: 398, sway: 290, kneeExt: 2.52, hipRom: 40, ankleRom: 42, height: 166.2 }),
       tests('r_s_t7', 'T7', 'ath_salma', '2026-09-19', 'squash', { sprint10: 1.93, sprint20: 3.33, cod505: 2.52, cmj: 33.4, sj: 30.8, peakPower: 46.7, reaction: 391, sway: 271, kneeExt: 2.58, hipRom: 41, ankleRom: 43, height: 166.3 }),
       tests('r_s_t8', 'T8', 'ath_salma', '2026-11-22', 'squash', { cmj: 29.8, sj: 27.7, sway: 344, kneeExt: 2.21, ankleRom: 39 }, { title: 'Retest after knee rehabilitation' }),
-      tests('r_s_t9', 'T9', 'ath_salma', '2026-12-13', 'squash', { sprint10: 1.97, sprint20: 3.39, cod505: 2.6, cmj: 32.1, sj: 29.9, peakPower: 45.0, reaction: 395, sway: 286, kneeExt: 2.49, hipRom: 41, ankleRom: 42 }),
+      withSides(tests('r_s_t9', 'T9', 'ath_salma', '2026-12-13', 'squash', { sprint10: 1.97, sprint20: 3.39, cod505: 2.6, cmj: 32.1, sj: 29.9, peakPower: 45.0, reaction: 395, sway: 286, kneeExt: 2.49, hipRom: 41, ankleRom: 42 }), { kneeExt: [2.36, 2.62], hipRom: [39, 43], ankleRom: [41, 43] }),
       { id: 'r_s_rep', label: 'R3', athleteId: 'ath_salma', type: 'report', title: 'Full assessment report, December 2026', authorAccountId: 'acc_ahmed', workspaceId: 'ws_lab', version: 1, visibility: 'published', date: '2026-12-14', publishedAt: '2026-12-14', source: 'lab', sport: 'squash', text: 'Power and speed are back within 2-4% of September. Left-right knee strength gap is now 6%. Priority: single-leg power and deceleration.' },
       { id: 'r_s_n1', label: 'N1', athleteId: 'ath_salma', type: 'clinical_note', title: 'Initial assessment notes', episodeId: 'ep_e7', authorAccountId: 'acc_tarek', workspaceId: 'ws_physio', version: 1, visibility: 'private', date: '2026-10-21', source: 'professional', text: 'Private working note. Anterior knee pain on landing, left. Plan: load management, quadriceps strength, landing mechanics.' },
       { id: 'r_s_a1', label: 'A1', athleteId: 'ath_salma', type: 'assessment', title: 'Week 4 assessment', episodeId: 'ep_e7', authorAccountId: 'acc_tarek', workspaceId: 'ws_physio', version: 2, visibility: 'private', date: '2026-11-18', source: 'professional', values: [{ metric: 'kneeExt', value: 2.05, side: 'L' }, { metric: 'kneeExt', value: 2.44, side: 'R' }], text: 'Strength asymmetry 16%. Pain-free single-leg squat to 60°.' },
@@ -157,7 +162,7 @@ export function seed(): DB {
       tests('r_y_t1', 'T1', 'ath_youssef', '2026-02-21', 'squash', { sprint20: 3.78, cod505: 2.86, cmj: 24.1, sj: 22.6, mbThrow: 5.1, reaction: 455, sway: 402, height: 156.2, pah: 87.1 }),
       tests('r_y_t2', 'T2', 'ath_youssef', '2026-05-23', 'squash', { sprint20: 3.71, cod505: 2.8, cmj: 25.6, sj: 23.8, mbThrow: 5.4, reaction: 441, sway: 376, height: 158.9, pah: 88.6 }),
       tests('r_y_t3', 'T3', 'ath_youssef', '2026-09-12', 'squash', { sprint20: 3.66, cod505: 2.74, cmj: 26.9, sj: 24.7, mbThrow: 5.9, reaction: 433, sway: 351, height: 162.1, pah: 90.4 }),
-      tests('r_y_t4', 'T4', 'ath_youssef', '2026-12-05', 'squash', { sprint20: 3.6, cod505: 2.7, cmj: 28.3, sj: 25.9, mbThrow: 6.2, reaction: 426, sway: 330, height: 164.4, pah: 91.7 }),
+      withSides(tests('r_y_t4', 'T4', 'ath_youssef', '2026-12-05', 'squash', { sprint20: 3.6, cod505: 2.7, cmj: 28.3, sj: 25.9, mbThrow: 6.2, reaction: 426, sway: 330, height: 164.4, pah: 91.7 }), { cod505: [2.74, 2.66], sway: [352, 308] }),
       { id: 'r_y_rep', label: 'R2', athleteId: 'ath_youssef', type: 'report', title: 'Season report, December 2026', authorAccountId: 'acc_ahmed', workspaceId: 'ws_lab', version: 1, visibility: 'published', date: '2026-12-06', publishedAt: '2026-12-06', source: 'lab', sport: 'squash', text: 'Youssef grew 8.2 cm since February and is near his growth spurt peak. Jump height improved 17%. Keep strength loads moderate while growing fast.' },
       { id: 'r_y_g1', label: 'G1', athleteId: 'ath_youssef', type: 'goal', title: '20 m sprint under 3.55 s by spring', authorAccountId: 'acc_hany', workspaceId: 'ws_academy', version: 1, visibility: 'published', date: '2026-12-07', source: 'professional', values: [{ metric: 'sprint20', value: 3.55 }] },
       { id: 'r_y_tn1', label: 'N2', athleteId: 'ath_youssef', type: 'training_note', title: 'Training block Dec-Feb', authorAccountId: 'acc_hany', workspaceId: 'ws_academy', version: 1, visibility: 'private', date: '2026-12-07', source: 'professional', text: 'Two plyometric sessions a week, low volume. Acceleration drills before court sessions.' },

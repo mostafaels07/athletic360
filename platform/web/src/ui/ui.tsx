@@ -1,3 +1,4 @@
+import { groupFor } from '../data/norms';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore, type Lang } from '../data/store';
 import type { Athlete, PassportRecord } from '../data/types';
@@ -39,7 +40,7 @@ export function age(dob: string): number {
   if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
   return a;
 }
-export const ageGroup = (dob: string) => { const a = age(dob); return a >= 18 ? 'Senior' : `U${a + 1}`; };
+export const ageGroup = (dob: string) => { const a = age(dob); const g = groupFor(a).en; return a >= 18 ? g : `${g} · U${a + 1}`; };
 export function aName(a: Athlete | undefined, l: Lang): string {
   if (!a) return '';
   return l === 'ar' && a.firstNameAr ? `${a.firstNameAr} ${a.lastNameAr ?? ''}`.trim() : `${a.firstName} ${a.lastName}`;

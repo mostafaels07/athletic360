@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
 import { METRICS, metric } from '../data/metrics';
+import { ReportDetail } from './ReportDetail';
 import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
 
 export function Account() {
@@ -78,7 +79,7 @@ export function Report({ id }: { id?: string }) {
     <div className="col" style={{ maxWidth: 820 }}>
       <div className="row sb noprint"><Back to="/passport" /><button className="btn pri" onClick={() => { s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id }); try { window.print(); } catch { /* blocked in some previews */ } }}><Icon n="doc" s={16} />{s.tr('Save as PDF', 'احفظ PDF')}</button></div>
       <p className="xs mu noprint" style={{ margin: 0 }}>{s.tr('If nothing opens, this preview blocks printing. On the real site this saves a PDF.', 'لو مفيش حاجة فتحت، النسخة التجريبية دي بتمنع الطباعة. في الموقع الحقيقي ده بيحفظ PDF.')}</p>
-      <div className="card" style={{ padding: 24 }}>
+      <div className="card rp1" style={{ padding: 24 }}>
         <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
         <div className="row wrap top" style={{ gap: 24 }}>
           <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)} ({age(a.dob)})</div></div>
@@ -97,6 +98,7 @@ export function Report({ id }: { id?: string }) {
         <div className="hr" />
         <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athletic 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future.', 'متقاسة بواسطة أخصائيي Athletic 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي.')}</p>
       </div>
+      <ReportDetail a={a} tests={tests} sides={recs.filter((r) => r.values?.some((v) => v.side))} />
     </div>
   );
 }
