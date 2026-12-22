@@ -1,4 +1,4 @@
-# Athletic 360°
+# Athlete 360°
 
 Website (`index.html`) and mobile web app (`app/index.html`), served with GitHub Pages.
 

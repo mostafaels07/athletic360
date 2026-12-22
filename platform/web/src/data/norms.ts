@@ -1,5 +1,5 @@
 // Age groups and reference bands for the report's second page.
-// The bands are ILLUSTRATIVE until Athletic 360° builds its own Egyptian norms from real
+// The bands are ILLUSTRATIVE until Athlete 360° builds its own Egyptian norms from real
 // test data; the report says so on the page. Each band is [edge of "below", edge of "above"]
 // in the metric's unit, written worse -> better.
 import { metric } from './metrics';

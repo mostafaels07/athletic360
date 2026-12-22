@@ -1,4 +1,4 @@
-import { groupFor } from '../data/norms';
+import { groupFor, change } from '../data/norms';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore, type Lang } from '../data/store';
 import type { Athlete, PassportRecord } from '../data/types';
@@ -65,13 +65,13 @@ export function typeLabel(t: PassportRecord['type'], tr: (e: string, a: string) 
 /* ---------- logo ---------- */
 export function Logo({ h = 20 }: { h?: number }) {
   return (
-    <svg viewBox="0 0 778.6 100" height={h} aria-label="Athletic 360°" role="img" style={{ direction: 'ltr' }}>
+    <svg viewBox="0 0 738.4 100" height={h} aria-label="Athlete 360°" role="img" style={{ direction: 'ltr' }}>
       <use href="#a3wm" />
     </svg>
   );
 }
 export function Mono({ h = 28 }: { h?: number }) {
-  return <svg viewBox="0 0 113.4 100" height={h} aria-hidden="true"><use href="#a3mono" /></svg>;
+  return <svg viewBox="0 0 315.7 100" height={h} aria-hidden="true"><use href="#a3mono" /></svg>;
 }
 
 /* ---------- icons (stroke) ---------- */
@@ -136,23 +136,32 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
     </div>
   );
 }
-export function Spark({ values, better }: { values: number[]; better: 'higher' | 'lower' }) {
+export function Spark({ values, better, k }: { values: number[]; better: 'higher' | 'lower'; k?: string }) {
   if (values.length < 2) return null;
   const min = Math.min(...values), max = Math.max(...values), w = 120, h = 40, pad = 4;
   const pts = values.map((v, i) => [pad + (i * (w - 2 * pad)) / (values.length - 1), h - pad - ((v - min) / (max - min || 1)) * (h - 2 * pad)]);
-  const improving = better === 'higher' ? values[values.length - 1] >= values[0] : values[values.length - 1] <= values[0];
+  const a = values[values.length - 2], b = values[values.length - 1];
+  const ch = k ? change(k, a, b) : (b === a ? 'unchanged' : (better === 'higher' ? b > a : b < a) ? 'improved' : 'declined');
+  const col = ch === 'improved' ? 'var(--ok)' : ch === 'declined' ? 'var(--bad)' : 'var(--mu)';
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ direction: 'ltr' }} aria-hidden="true">
-      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={improving ? 'var(--ok)' : 'var(--ac)'} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={col} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
-export function Delta({ from, to, better, unit }: { from: number; to: number; better: 'higher' | 'lower'; unit: string }) {
+/** A change between two results. The arrow shows which way the number moved;
+ *  the colour shows whether that is better (green) or worse (red) for this test,
+ *  so a faster sprint time goes down and is green. Changes smaller than the test's
+ *  typical error are grey: they are within measurement noise. */
+export function Delta({ from, to, better, unit, k, word }: { from: number; to: number; better: 'higher' | 'lower'; unit: string; k?: string; word?: boolean }) {
+  const { tr } = useStore();
   const d = to - from;
-  if (Math.abs(d) < 1e-9) return <span className="xs mu">±0</span>;
-  const good = better === 'higher' ? d > 0 : d < 0;
+  if (Math.abs(d) < 1e-9) return <span className="xs delta eq">±0</span>;
+  const ch = k ? change(k, from, to) : (better === 'higher' ? d > 0 : d < 0) ? 'improved' : 'declined';
+  const cls = ch === 'improved' ? 'up' : ch === 'declined' ? 'down' : 'eq';
   const pct = from ? Math.abs((d / from) * 100) : 0;
-  return <span className={`xs delta ${good ? 'up' : 'down'}`} style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{d > 0 ? '▲' : '▼'} {Math.abs(d).toFixed(unit === 's' ? 2 : 1)} {unit} ({pct.toFixed(1)}%)</span>;
+  const w = ch === 'improved' ? tr('better', 'أفضل') : ch === 'declined' ? tr('worse', 'أسوأ') : tr('no real change', 'بدون تغيير فعلي');
+  return <span className={`xs delta ${cls}`} title={w}><span style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{d > 0 ? '▲' : '▼'} {Math.abs(d).toFixed(unit === 's' ? 2 : 1)} {unit} ({pct.toFixed(1)}%)</span>{word !== false && <span className="dw"> · {w}</span>}</span>;
 }
 export function SourceTag({ r }: { r: PassportRecord }) {
   const { tr } = useStore();

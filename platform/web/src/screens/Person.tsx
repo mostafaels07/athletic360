@@ -92,9 +92,9 @@ export function Home() {
                   <div className="xs mu">{mLabel(k, s.lang)}</div>
                   <div className="row sb" style={{ alignItems: 'baseline' }}>
                     <div><span className="num" style={{ fontSize: 30 }}>{fmtVal(k, cur.value)}</span> <span className="xs mu">{m.unit}</span></div>
-                    {pv && <Delta from={pv.value} to={cur.value} better={m.better} unit={m.unit} />}
+                    {pv && <Delta from={pv.value} to={cur.value} better={m.better} unit={m.unit} k={k} word={false} />}
                   </div>
-                  <Spark values={ser.map((x) => x.value)} better={m.better} />
+                  <Spark values={ser.map((x) => x.value)} better={m.better} k={k} />
                 </a>
               );
             })}
@@ -160,7 +160,7 @@ export function Passport() {
                     <tr key={k}>
                       <td><div>{mLabel(k, s.lang)}</div><div className="xs mu">{metric(k).unit}</div></td>
                       {ts.slice(-4).map((t) => { const v = t.values!.find((x) => x.metric === k && !x.side); return <td key={t.id} className="num" style={{ fontSize: 18 }}>{v ? fmtVal(k, v.value) : <span className="mu2">—</span>}</td>; })}
-                      <td style={{ width: 110 }}><Spark values={ser.map((x) => x.value)} better={metric(k).better} /></td>
+                      <td style={{ width: 110 }}><Spark values={ser.map((x) => x.value)} better={metric(k).better} k={k} /></td>
                     </tr>
                   );
                 })}
@@ -222,7 +222,7 @@ export function RecordView({ id }: { id?: string }) {
           <table className="tbl">
             <thead><tr><th>{s.tr('Measure', 'القياس')}</th><th>{s.tr('Result', 'النتيجة')}</th>{prevTest && <th>{s.tr('Change since', 'التغيير من')} {prevTest.label}</th>}</tr></thead>
             <tbody>{r.values.map((v, i) => { const m = metric(v.metric); const pv = prevTest?.values?.find((x) => x.metric === v.metric && x.side === v.side); return (
-              <tr key={i}><td>{mLabel(v.metric, s.lang)}{v.side && <span className="xs mu"> ({v.side === 'L' ? s.tr('left', 'شمال') : s.tr('right', 'يمين')})</span>}</td><td><span className="num" style={{ fontSize: 20 }}>{fmtVal(v.metric, v.value)}</span> <span className="xs mu">{m.unit}</span></td>{prevTest && <td>{pv ? <Delta from={pv.value} to={v.value} better={m.better} unit={m.unit} /> : <span className="mu2">—</span>}</td>}</tr>
+              <tr key={i}><td>{mLabel(v.metric, s.lang)}{v.side && <span className="xs mu"> ({v.side === 'L' ? s.tr('left', 'شمال') : s.tr('right', 'يمين')})</span>}</td><td><span className="num" style={{ fontSize: 20 }}>{fmtVal(v.metric, v.value)}</span> <span className="xs mu">{m.unit}</span></td>{prevTest && <td>{pv ? <Delta from={pv.value} to={v.value} better={m.better} unit={m.unit} k={v.metric} /> : <span className="mu2">—</span>}</td>}</tr>
             ); })}</tbody>
           </table>
         </div>
@@ -652,7 +652,7 @@ export function Consents() {
     { k: 'data_processing', en: 'Storing and processing results for the passport', ar: 'حفظ ومعالجة النتايج للجواز', req: true },
     { k: 'research_contact', en: 'May be invited to approved research studies (you still decide each time)', ar: 'ممكن يتبعتلك دعوة لدراسات بحثية معتمدة (وبتقرر كل مرة)' },
     { k: 'photos', en: 'Photos or video during testing', ar: 'صور أو فيديو أثناء الاختبار' },
-    { k: 'marketing', en: 'News and offers from Athletic 360°', ar: 'أخبار وعروض من Athletic 360°' },
+    { k: 'marketing', en: 'News and offers from Athlete 360°', ar: 'أخبار وعروض من Athlete 360°' },
   ];
   return (
     <div className="col" style={{ maxWidth: 680 }}>

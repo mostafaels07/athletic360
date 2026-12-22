@@ -202,7 +202,7 @@ export function Equipment() {
       <div className="card" style={{ padding: '4px 14px' }}>
         {rows.map((r, i) => { const at = new Date(Date.now() + r.d * 864e5).toISOString(); return <div key={i} className="li"><Icon n="cal" /><div className="grow"><div>{s.tr(r.en, r.ar)}</div><div className="xs mu">{fmtDate(at, s.lang)} · {r.h}</div></div><Pill k="ok">{s.tr('reserved', 'محجوز')}</Pill></div>; })}
       </div>
-      <p className="xs mu">{s.tr('Lab time is reserved with Athletic 360° for each study visit.', 'وقت المعمل بيتحجز مع Athletic 360° لكل زيارة في الدراسة.')}</p>
+      <p className="xs mu">{s.tr('Lab time is reserved with Athlete 360° for each study visit.', 'وقت المعمل بيتحجز مع Athlete 360° لكل زيارة في الدراسة.')}</p>
     </div>
   );
 }

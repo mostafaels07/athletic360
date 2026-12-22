@@ -17,7 +17,7 @@ const PERSONAS: { id: string; en: string; ar: string }[] = [
   { id: 'acc_sherif', en: 'Rehab centre clinician.', ar: 'أخصائي في مركز تأهيل.' },
   { id: 'acc_aya', en: 'Researcher (coded study data only).', ar: 'باحثة (بيانات دراسة مُرمزة فقط).' },
   { id: 'acc_hesham', en: 'University and study coordinator.', ar: 'منسق الجامعة والدراسة.' },
-  { id: 'acc_ahmed', en: 'Athletic 360° lab tester and manager.', ar: 'أخصائي قياس ومدير معمل Athletic 360°.' },
+  { id: 'acc_ahmed', en: 'Athlete 360° lab tester and manager.', ar: 'أخصائي قياس ومدير معمل Athlete 360°.' },
 ];
 
 export function SignIn() {

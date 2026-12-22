@@ -6,7 +6,9 @@ import { useStore } from '../data/store';
 import { aName, fmtDate, fmtShort, Logo } from '../ui/ui';
 import { QUALITIES, groupFor, index, standing, change, REF, type Change, type GroupKey } from '../data/norms';
 
-const RED = '#ff3d2e', AMB = '#f2a516', GRN = '#2fbf71';
+const RED = '#e5372a', AMB = '#f2a516', GRN = '#1fa463', INK = '#2b8fd6', GREY = '#8a8f99';
+// Colour rule: green = better, red = worse, grey = within measurement error.
+// Neutral data (profile shape, growth, left side) uses blue so red always means worse.
 type Pt = { label: string; date: string; value: number };
 
 const ageOn = (dob: string, date: string) => {
@@ -28,8 +30,8 @@ function Radar({ axes, cur, prev, size = 250 }: { axes: string[]; cur: number[];
       {[25, 50, 75, 100].map((r) => <polygon key={r} points={poly(axes.map(() => r))} fill="none" stroke="currentColor" strokeOpacity={r === 50 ? 0.35 : 0.15} strokeDasharray={r === 50 ? '3 3' : undefined} />)}
       {axes.map((_, i) => { const [x, y] = pt(i, 100); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="currentColor" strokeOpacity=".15" />; })}
       {hasPrev && <polygon points={poly(prev as number[])} fill="none" stroke="currentColor" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="4 3" />}
-      <polygon points={poly(cur)} fill={RED} fillOpacity=".18" stroke={RED} strokeWidth="2.2" />
-      {cur.map((v, i) => { const [x, y] = pt(i, v); return <circle key={i} cx={x} cy={y} r="3" fill={RED} />; })}
+      <polygon points={poly(cur)} fill={INK} fillOpacity=".16" stroke={INK} strokeWidth="2.2" />
+      {cur.map((v, i) => { const [x, y] = pt(i, v); return <circle key={i} cx={x} cy={y} r="3" fill={INK} />; })}
       {axes.map((t, i) => { const [x, y] = pt(i, 122); return <text key={t} x={x} y={y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="currentColor">{t}</text>; })}
     </svg>
   );
@@ -42,11 +44,12 @@ function Spark({ pts, k }: { pts: Pt[]; k: string }) {
   const better = metric(k).better === 'higher';
   const xy = pts.map((p, i) => [4 + (i * (W - 8)) / (pts.length - 1), better ? H - 4 - ((p.value - lo) / span) * (H - 8) : 4 + ((p.value - lo) / span) * (H - 8)]);
   const last = xy[xy.length - 1];
+  const dot = CH[change(k, pts[pts.length - 2].value, pts[pts.length - 1].value)].c;
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       <polyline points={xy.map((p) => p.join(',')).join(' ')} fill="none" stroke="currentColor" strokeOpacity=".5" strokeWidth="1.4" />
       {xy.slice(0, -1).map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="1.8" fill="currentColor" fillOpacity=".5" />)}
-      <circle cx={last[0]} cy={last[1]} r="3" fill={RED} />
+      <circle cx={last[0]} cy={last[1]} r="3" fill={dot} />
     </svg>
   );
 }
@@ -67,7 +70,7 @@ function StdBar({ i, prev }: { i: number; prev: number | null }) {
 
 const CH: Record<Change, { en: string; ar: string; c: string }> = {
   improved: { en: 'Improved', ar: 'تحسن', c: GRN },
-  unchanged: { en: 'Unchanged', ar: 'ثابت', c: '#8a8f99' },
+  unchanged: { en: 'Unchanged', ar: 'ثابت', c: GREY },
   declined: { en: 'Declined', ar: 'تراجع', c: RED },
 };
 const ST = { below: { en: 'Below standard', ar: 'أقل من المعيار', c: RED }, at: { en: 'At standard', ar: 'عند المعيار', c: AMB }, above: { en: 'Above standard', ar: 'فوق المعيار', c: GRN } };
@@ -81,10 +84,10 @@ function GrowthCurve({ pts, tr }: { pts: Pt[]; tr: (e: string, a: string) => str
   const last = pts[pts.length - 1];
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="rp-growth" role="img" aria-label="Growth spurt curve">
-      <rect x={x(85)} y="8" width={x(96) - x(85)} height={H - 30} fill={RED} fillOpacity=".08" />
-      <path d={path} fill="none" stroke={RED} strokeWidth="2" />
+      <rect x={x(85)} y="8" width={x(96) - x(85)} height={H - 30} fill={INK} fillOpacity=".08" />
+      <path d={path} fill="none" stroke={INK} strokeWidth="2" />
       <line x1="14" x2={W - 14} y1={H - 22} y2={H - 22} stroke="currentColor" strokeOpacity=".3" />
-      {pts.map((p, i) => <circle key={i} cx={x(p.value)} cy={y(p.value)} r={i === pts.length - 1 ? 5 : 3.2} fill={i === pts.length - 1 ? RED : 'none'} stroke={RED} strokeWidth="1.5" />)}
+      {pts.map((p, i) => <circle key={i} cx={x(p.value)} cy={y(p.value)} r={i === pts.length - 1 ? 5 : 3.2} fill={i === pts.length - 1 ? INK : 'none'} stroke={INK} strokeWidth="1.5" />)}
       <text x={x(last.value)} y={y(last.value) - 10} textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">{last.value.toFixed(1)}%</text>
       <text x={x(80.5)} y={H - 7} fontSize="10" fill="currentColor" fillOpacity=".7" textAnchor="middle">{tr('Before', 'قبل')}</text>
       <text x={x(90.5)} y={H - 7} fontSize="10" fill="currentColor" fillOpacity=".7" textAnchor="middle">{tr('The growth spurt', 'طفرة النمو')}</text>
@@ -128,7 +131,7 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
           {lr.map((x) => { const tot = x.l + x.r, lp = (x.l / tot) * 100, gap = Math.abs(x.l - x.r) / Math.max(x.l, x.r) * 100; return (
             <div key={x.k} className="rp-lr">
               <div className="row sb xs"><b>{L(metric(x.k))}</b><span style={{ color: gap > 10 ? RED : undefined }}>{tr('Gap', 'الفرق')} {gap.toFixed(0)}%</span></div>
-              <svg className="rp-lrsvg" viewBox="0 0 300 20" width="100%" height="20" aria-hidden="true"><rect x="0" y="0" width="300" height="20" rx="5" fill="#8a8f99" fillOpacity=".3" /><rect x="0" y="0" width={lp * 3} height="20" rx="5" fill={RED} /><line x1="150" x2="150" y1="0" y2="20" stroke="currentColor" strokeWidth="2" /><text x="6" y="14" fontSize="11" fontWeight="700" fill="#fff">L {fmt(x.k, x.l)}</text><text x="294" y="14" fontSize="11" fontWeight="700" textAnchor="end" fill="currentColor">R {fmt(x.k, x.r)}</text></svg>
+              <svg className="rp-lrsvg" style={{ direction: 'ltr' }} direction="ltr" viewBox="0 0 300 20" width="100%" height="20" aria-hidden="true"><rect x="0" y="0" width="300" height="20" rx="5" fill="#8a8f99" fillOpacity=".3" /><rect x="0" y="0" width={lp * 3} height="20" rx="5" fill={INK} /><line x1="150" x2="150" y1="0" y2="20" stroke="currentColor" strokeWidth="2" /><text x="6" y="14" fontSize="11" fontWeight="700" fill="#fff">L {fmt(x.k, x.l)}</text><text x="294" y="14" fontSize="11" fontWeight="700" textAnchor="end" fill="currentColor">R {fmt(x.k, x.r)}</text></svg>
             </div>); })}
           <p className="xs mu rp-p">{tr('Line = even split. Gaps over 10% are worth a closer look.', 'الخط = التساوي. الفرق فوق 10% يستحق المتابعة.')}</p>
         </>;
@@ -146,7 +149,7 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
           <h3 className="rp-h">{tr('Performance profile', 'ملف الأداء')}</h3>
           <p className="xs mu rp-p">{tr(`Each quality scored 0 to 100 against the ${grp.en} group (age ${grp.from === 0 ? 'up to 12' : grp.to > 100 ? grp.from + '+' : grp.from + '–' + grp.to}). 50 is the middle of the standard.`, `كل صفة من 0 إلى 100 مقارنة بفئة ${grp.ar}. الـ50 هي منتصف المعيار.`)}</p>
           {quals.length >= 3 ? <Radar axes={quals.map((x) => L(x.q))} cur={quals.map((x) => x.cur)} prev={quals.map((x) => x.prev)} /> : <p className="sm mu">{tr('Needs at least three qualities tested.', 'يحتاج ثلاث صفات مقاسة على الأقل.')}</p>}
-          <div className="rp-legend xs"><span><i style={{ background: RED }} />{last.label} {fmtShort(last.date, s.lang)}</span>{prevLabel && <span><i className="dash" />{tr('Previous test', 'القياس السابق')}</span>}</div>
+          <div className="rp-legend xs"><span><i style={{ background: INK }} />{last.label} {fmtShort(last.date, s.lang)}</span>{prevLabel && <span><i className="dash" />{tr('Previous test', 'القياس السابق')}</span>}</div>
         </section>
         <section>
           <div className="rp-k">{tr('Since last test', 'منذ آخر قياس')}</div>
@@ -190,7 +193,7 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
       </div>}
 
       <div className="hr" />
-      <p className="xs mu" style={{ margin: 0 }}>{tr('Standards are illustrative age-group bands until Athletic 360° publishes norms from Egyptian athletes. Not a diagnosis.', 'المعايير نطاقات توضيحية لكل فئة حتى تنشر Athletic 360° معايير من رياضيين مصريين. ليس تشخيصاً.')}</p>
+      <p className="xs mu" style={{ margin: 0 }}>{tr('Standards are illustrative age-group bands until Athlete 360° publishes norms from Egyptian athletes. Not a diagnosis.', 'المعايير نطاقات توضيحية لكل فئة حتى تنشر Athlete 360° معايير من رياضيين مصريين. ليس تشخيصاً.')}</p>
     </div>
   );
 }

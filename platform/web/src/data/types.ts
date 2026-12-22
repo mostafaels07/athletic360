@@ -6,7 +6,7 @@ export type ISODate = string; // YYYY-MM-DD or full ISO timestamp, stored in UTC
 
 export type WorkspaceKind =
   | 'personal'        // an account's own space (athlete or guardian)
-  | 'lab'             // Athletic 360° testing staff
+  | 'lab'             // Athlete 360° testing staff
   | 'coach'           // independent coach
   | 'club'
   | 'academy'

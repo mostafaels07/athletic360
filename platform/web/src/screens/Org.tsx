@@ -139,7 +139,7 @@ export function Days() {
   return (
     <div className="col">
       <h1>{s.tr('Testing days', 'أيام القياس')}</h1>
-      <p className="mu" style={{ margin: 0 }}>{s.tr('The Athletic 360° mobile lab comes to you. The list is built only from approved participants.', 'معمل Athletic 360° المتنقل بييجي لحد عندك. القائمة بتتعمل من المشاركين الموافق عليهم بس.')}</p>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('The Athlete 360° mobile lab comes to you. The list is built only from approved participants.', 'معمل Athlete 360° المتنقل بييجي لحد عندك. القائمة بتتعمل من المشاركين الموافق عليهم بس.')}</p>
       {days.map((d) => {
         const pending = affs.filter((a) => a.status === 'pending');
         const declined = affs.filter((a) => a.status === 'declined');
@@ -156,7 +156,7 @@ export function Days() {
         );
       })}
       {!days.length && <Empty>{s.tr('No testing days yet.', 'مفيش أيام قياس لسه.')}</Empty>}
-      <button className="btn" onClick={() => s.say(s.tr('Request sent to Athletic 360°. We will confirm a date on WhatsApp.', 'الطلب اتبعت لـ Athletic 360°. هنأكد الميعاد على واتساب.'))}><Icon n="cal" s={16} />{s.tr('Request a new testing day', 'اطلب يوم قياس جديد')}</button>
+      <button className="btn" onClick={() => s.say(s.tr('Request sent to Athlete 360°. We will confirm a date on WhatsApp.', 'الطلب اتبعت لـ Athlete 360°. هنأكد الميعاد على واتساب.'))}><Icon n="cal" s={16} />{s.tr('Request a new testing day', 'اطلب يوم قياس جديد')}</button>
     </div>
   );
 }
@@ -209,7 +209,7 @@ export function FamilyReport({ id }: { id?: string }) {
     <div className="col">
       <Back to="/" />
       <h1>{s.tr('Family report', 'تقرير للأسرة')} · {aName(a, s.lang)}</h1>
-      <div className="card scroll" style={{ padding: 6 }}><table className="tbl"><tbody>{last.values!.map((v) => { const p = first.values!.find((x) => x.metric === v.metric); return <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td className="num">{fmtVal(v.metric, v.value)} {metric(v.metric).unit}</td><td>{p && <Delta from={p.value} to={v.value} better={metric(v.metric).better} unit={metric(v.metric).unit} />}</td></tr>; })}</tbody></table></div>
+      <div className="card scroll" style={{ padding: 6 }}><table className="tbl"><tbody>{last.values!.map((v) => { const p = first.values!.find((x) => x.metric === v.metric); return <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td className="num">{fmtVal(v.metric, v.value)} {metric(v.metric).unit}</td><td>{p && <Delta from={p.value} to={v.value} better={metric(v.metric).better} unit={metric(v.metric).unit} k={v.metric} />}</td></tr>; })}</tbody></table></div>
     </div>
   );
 }

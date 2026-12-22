@@ -98,7 +98,7 @@ export function AthleteView({ id }: { id?: string }) {
           <div className="row sb" style={{ padding: '6px 6px 0' }}><h3>{s.tr('Latest shared test', 'آخر اختبار متشارك')} · {last.label}</h3><span className="xs mu">{fmtDate(last.date, s.lang)}</span></div>
           <table className="tbl">
             <tbody>{last.values!.filter((v) => !v.side).map((v) => { const mm = metric(v.metric); const pv = prev?.values?.find((x) => x.metric === v.metric && !x.side); return (
-              <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td><span className="num" style={{ fontSize: 19 }}>{fmtVal(v.metric, v.value)}</span> <span className="xs mu">{mm.unit}</span></td><td>{pv && <Delta from={pv.value} to={v.value} better={mm.better} unit={mm.unit} />}</td></tr>
+              <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td><span className="num" style={{ fontSize: 19 }}>{fmtVal(v.metric, v.value)}</span> <span className="xs mu">{mm.unit}</span></td><td>{pv && <Delta from={pv.value} to={v.value} better={mm.better} unit={mm.unit} k={v.metric} />}</td></tr>
             ); })}</tbody>
           </table>
         </div>

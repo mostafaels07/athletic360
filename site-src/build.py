@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the multi-page Athletic 360 website (English + Arabic) from template.html.
+"""Build the multi-page Athlete 360 website (English + Arabic) from template.html.
 
 template.html is website v3.4 (the old one-page site). This script keeps its look,
 live graphics and booking form, and splits it into pages with a new header,
@@ -69,11 +69,11 @@ PAGES = [
     ('faq', 'FAQ', 'أسئلة شائعة', 'Questions and answers', 'أسئلة وأجوبة',
      'Test day, preparation, ages, safety, results, sharing, prices and booking: answers to the questions people ask most.',
      'يوم القياس، الاستعداد، الأعمار، الأمان، النتائج، المشاركة، الأسعار والحجز: إجابات أكثر الأسئلة.'),
-    ('about', 'About', 'من نحن', 'About Athletic 360°', 'عن Athletic 360°',
-     'Athletic 360° is a sports performance testing company in Egypt, with TecnoBody (Italy) as technology partner and OnCourt as data partner.',
-     'Athletic 360° شركة مصرية لقياس الأداء الرياضي، شريكها التكنولوجي TecnoBody الإيطالية وشريك البيانات OnCourt.'),
-    ('privacy', 'Privacy', 'الخصوصية', 'Privacy', 'الخصوصية', 'How Athletic 360° handles personal data.', 'كيف تتعامل Athletic 360° مع البيانات الشخصية.'),
-    ('terms', 'Terms', 'الشروط', 'Terms of use', 'شروط الاستخدام', 'Terms of use of the Athletic 360° website and platform.', 'شروط استخدام موقع ومنصة Athletic 360°.'),
+    ('about', 'About', 'من نحن', 'About Athlete 360°', 'عن Athlete 360°',
+     'Athlete 360° is a sports performance testing company in Egypt, with TecnoBody (Italy) as technology partner and OnCourt as data partner.',
+     'Athlete 360° شركة مصرية لقياس الأداء الرياضي، شريكها التكنولوجي TecnoBody الإيطالية وشريك البيانات OnCourt.'),
+    ('privacy', 'Privacy', 'الخصوصية', 'Privacy', 'الخصوصية', 'How Athlete 360° handles personal data.', 'كيف تتعامل Athlete 360° مع البيانات الشخصية.'),
+    ('terms', 'Terms', 'الشروط', 'Terms of use', 'شروط الاستخدام', 'Terms of use of the Athlete 360° website and platform.', 'شروط استخدام موقع ومنصة Athlete 360°.'),
 ]
 PG = {p[0]: p for p in PAGES}
 
@@ -103,7 +103,7 @@ def nav(c):
              ('organisations', 'Organisations', 'الأندية والمدارس'), ('tests', 'Tests', 'الاختبارات'), ('prices', 'Prices', 'الأسعار')]
     other = 'en' if c.lang == 'ar' else 'ar'
     return ('<nav><div class="in">\n'
-            ' <a class="logo" href="%s" aria-label="Athletic 360°"><span class="lt"><svg viewBox="0 0 113.4 100" aria-hidden="true"><use href="#a3mono"/></svg></span><svg class="lw" viewBox="0 0 778.6 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
+            ' <a class="logo" href="%s" aria-label="Athlete 360°"><svg class="lw" viewBox="0 0 738.4 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
             ' <div class="links">%s</div>\n'
             ' <button class="mot" id="motBtn" type="button" aria-pressed="false" aria-label="Pause motion"></button>\n'
             ' <a class="lang" id="langBtn" href="%s" hreflang="%s" lang="%s">%s</a>\n'
@@ -131,7 +131,7 @@ def footer(c):
             ('about', 'About', 'من نحن'), ('privacy', 'Privacy', 'الخصوصية'), ('terms', 'Terms', 'الشروط')]
     li = lambda arr: ''.join('<li><a href="%s" data-ar="%s">%s</a></li>' % (c.u(k), ar, en) for k, en, ar in arr)
     return ('<footer class="band"><div class="in fgrid fgrid5">\n'
-            ' <div><a class="logo" href="%s" aria-label="Athletic 360°"><span class="lt"><svg viewBox="0 0 113.4 100" aria-hidden="true"><use href="#a3mono"/></svg></span><svg class="lw" viewBox="0 0 778.6 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
+            ' <div><a class="logo" href="%s" aria-label="Athlete 360°"><svg class="lw" viewBox="0 0 738.4 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
             '  <p class="note" style="margin-top:12px" data-ar="تقاريرنا لا تشخّص الإصابات ولا تتنبأ بمستقبل الرياضي. الاختبارات القصوى بعد التحقق من الأهلية فقط.">Our reports do not diagnose injury or predict an athlete\'s future. Maximal tests only after eligibility checks.</p>\n'
             '  <p class="note" id="lic"></p>\n'
             '  <p class="note" id="aiNote" hidden data-ar="بعض الصور والفيديوهات والرسوم في هذا الموقع مولّدة بالذكاء الاصطناعي، ولا تُظهر رياضيينا أو فروعنا.">Some photos, videos and artwork on this site are AI-generated. They do not show our athletes or our branches.</p></div>\n'
@@ -146,7 +146,7 @@ def mbar(c):
             % (' off' if c.key == 'book' else '', c.u('book'), c.platform))
 
 def phero(c, kicker_en, kicker_ar, h_en, h_ar, lead_en, lead_ar, buttons=''):
-    return ('<header class="band phero" id="top"><svg class="pmark" viewBox="0 0 113.4 100" aria-hidden="true"><use href="#a3mono"/></svg><div class="in">\n'
+    return ('<header class="band phero" id="top"><svg class="pmark" viewBox="0 0 315.7 100" aria-hidden="true"><use href="#a3mono"/></svg><div class="in">\n'
             ' <p class="crumbs"><a href="%s" data-ar="الرئيسية">Home</a> / <span data-ar="%s">%s</span></p>\n'
             ' <h1 data-ar="%s">%s</h1>\n'
             ' <p class="lead" data-ar="%s">%s</p>\n'
@@ -333,7 +333,7 @@ def org_form():
             + f('oPhone', 'Mobile (WhatsApp)', 'موبايل (واتساب)', '<input id="oPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="01x xxxx xxxx">')
             + f('oSize', 'Number of athletes', 'عدد اللاعبين', '<input id="oSize" type="number" inputmode="numeric" min="1" max="2000">')
             + f('oAges', 'Ages', 'الأعمار', '<input id="oAges" placeholder="U12-U16">', False, False)
-            + f('oWhere', 'Where', 'المكان', sel('oWhere', [('ground', 'At our ground (mobile lab)', 'في ملعبنا (المعمل المتنقل)'), ('branch', 'At an Athletic 360° branch', 'في فرع Athletic 360°'), ('either', 'Either', 'أيهما')]))
+            + f('oWhere', 'Where', 'المكان', sel('oWhere', [('ground', 'At our ground (mobile lab)', 'في ملعبنا (المعمل المتنقل)'), ('branch', 'At an Athlete 360° branch', 'في فرع Athlete 360°'), ('either', 'Either', 'أيهما')]))
             + f('oDates', 'Preferred dates', 'التواريخ المفضلة', '<input id="oDates">', False, False)
             + f('oNotes', 'Anything else', 'أي تفاصيل أخرى', '<textarea id="oNotes"></textarea>', True, False)
             + '</div><div class="fnav"><span></span><button type="submit" class="btn" data-ar="أرسل الطلب">Send request</button></div></form>'
@@ -431,9 +431,9 @@ def faq(c):
             + cta_band(c, 'Still have a question?', 'عندك سؤال تاني؟', 'Message us on WhatsApp and a tester replies.', 'راسلنا على واتساب ويرد عليك أحد المختبِرين.', (c.u('book'), 'Book a test', 'احجز قياسك')))
 
 def about(c):
-    return (phero(c, 'About', 'من نحن', 'About <em>Athletic 360°</em>', 'عن <em>Athletic 360°</em>',
-                  'Athletic 360° is an Egyptian sports performance testing company. We measure athletes on lab-grade equipment, explain the results in plain words, and give every athlete one passport that follows them through their career.',
-                  'Athletic 360° شركة مصرية لقياس الأداء الرياضي. نقيس الرياضيين بأجهزة معملية، ونشرح النتائج بكلام بسيط، ونعطي كل رياضي جوازاً واحداً يرافقه طوال مسيرته.')
+    return (phero(c, 'About', 'من نحن', 'About <em>Athlete 360°</em>', 'عن <em>Athlete 360°</em>',
+                  'Athlete 360° is an Egyptian sports performance testing company. We measure athletes on lab-grade equipment, explain the results in plain words, and give every athlete one passport that follows them through their career.',
+                  'Athlete 360° شركة مصرية لقياس الأداء الرياضي. نقيس الرياضيين بأجهزة معملية، ونشرح النتائج بكلام بسيط، ونعطي كل رياضي جوازاً واحداً يرافقه طوال مسيرته.')
             + SEC['partner'] + SEC['method']
             + band(h2('Our testers', 'فريق القياس') + lead('Our lead testers are trained by TecnoBody on every device we use. Their names and profiles appear here before launch.',
                                                        'مختبِرونا مدربون من TecnoBody على كل جهاز نستخدمه. أسماؤهم وملفاتهم تظهر هنا قبل الافتتاح.'), 'band', 'background:var(--p1)')
@@ -641,7 +641,7 @@ JS = sub1(JS, "/* ---- render all ---- */", "SITE.branches=CONFIG.branches;SITE.
 
 def head(c):
     p = PG[c.key]
-    title = ('Athletic 360° · ' + (p[3] if c.lang == 'en' else p[4]))
+    title = ('Athlete 360° · ' + (p[3] if c.lang == 'en' else p[4]))
     desc = p[5] if c.lang == 'en' else p[6]
     h = HEAD
     h = sub1(h, '<html lang="en" dir="ltr">', '<html lang="%s" dir="%s">' % (c.lang, 'rtl' if c.lang == 'ar' else 'ltr'))
@@ -657,7 +657,7 @@ def head(c):
 
 def iso(t):
     # keep Latin names whole inside Arabic text (Unicode isolates), as the old page did
-    for w in ('PAR-Q+', 'Athletic 360°', 'TecnoBody', 'OnCourt'):
+    for w in ('PAR-Q+', 'Athlete 360°', 'TecnoBody', 'OnCourt'):
         t = re.sub(r'(?<!\u2066)' + re.escape(w) + r'(?!\u2069)', '\u2066' + w + '\u2069', t)
     return t
 

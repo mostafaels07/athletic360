@@ -1,4 +1,4 @@
-# Athletic 360° platform (core)
+# Athlete 360° platform (core)
 
 The athlete passport platform described in "Athlete360 User Journeys" and "A360 Website Flow":
 one Athlete ID per person, ten roles, and item-level, dated, revocable sharing.

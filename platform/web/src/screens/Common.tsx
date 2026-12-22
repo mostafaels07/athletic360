@@ -89,14 +89,14 @@ export function Report({ id }: { id?: string }) {
         <table className="tbl">
           <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Baseline', 'الأساس')}</th><th>{s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change', 'التغيير')}</th></tr></thead>
           <tbody>{keys.map((k) => { const m = metric(k); const b = base.values!.find((v) => v.metric === k && !v.side); const l = last.values!.find((v) => v.metric === k && !v.side)!; return (
-            <tr key={k}><td>{mLabel(k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num" style={{ fontSize: 17 }}>{b ? fmtVal(k, b.value) : '—'}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(k, l.value)}</td><td>{b && base !== last ? <Delta from={b.value} to={l.value} better={m.better} unit={m.unit} /> : ''}</td></tr>
+            <tr key={k}><td>{mLabel(k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num" style={{ fontSize: 17 }}>{b ? fmtVal(k, b.value) : '—'}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(k, l.value)}</td><td>{b && base !== last ? <Delta from={b.value} to={l.value} better={m.better} unit={m.unit} k={k} /> : ''}</td></tr>
           ); })}</tbody>
         </table>
         {rep?.text && <><div className="hr" /><h3>{s.tr('Tester’s summary', 'ملخص الأخصائي')}</h3><p style={{ marginTop: 0 }}>{rep.text}</p></>}
         {summ.length > 0 && <><h3>{s.tr('Released clinical summary', 'الملخص العلاجي المنشور')}</h3>{summ.map((x) => <p key={x.id} className="sm" style={{ marginTop: 0 }}>{x.text}</p>)}</>}
         {goals.length > 0 && <><h3>{s.tr('Goals', 'الأهداف')}</h3><ul className="sm" style={{ marginTop: 0 }}>{goals.map((g) => <li key={g.id}>{g.title}</li>)}</ul></>}
         <div className="hr" />
-        <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athletic 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future.', 'متقاسة بواسطة أخصائيي Athletic 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي.')}</p>
+        <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athlete 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future.', 'متقاسة بواسطة أخصائيي Athlete 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي.')}</p>
       </div>
       <ReportDetail a={a} tests={tests} sides={recs.filter((r) => r.values?.some((v) => v.side))} />
     </div>

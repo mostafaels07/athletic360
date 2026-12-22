@@ -84,7 +84,7 @@ export function seed(): DB {
       { id: 'ws_p_salma', kind: 'personal', name: 'Salma Farid' },
       { id: 'ws_p_mona', kind: 'personal', name: 'Mona Adel' },
       { id: 'ws_p_omar', kind: 'personal', name: 'Omar Saleh' },
-      { id: 'ws_lab', kind: 'lab', name: 'Athletic 360° Lab', nameAr: 'معمل Athletic 360°', verifiedAt: '2026-01-01' },
+      { id: 'ws_lab', kind: 'lab', name: 'Athlete 360° Lab', nameAr: 'معمل Athlete 360°', verifiedAt: '2026-01-01' },
       { id: 'ws_maya', kind: 'coach', name: 'Maya Samir Coaching', nameAr: 'تدريب مايا سمير', verifiedAt: '2026-01-15', sports: ['squash', 'athletics'] },
       { id: 'ws_club', kind: 'club', name: 'Nile Racquet Club', nameAr: 'نادي النيل للراكيت', verifiedAt: '2026-01-10', sports: ['squash', 'tennis', 'padel', 'athletics'] },
       { id: 'ws_academy', kind: 'academy', name: 'Delta Squash Academy', nameAr: 'أكاديمية دلتا للإسكواش', verifiedAt: '2026-01-12', sports: ['squash'] },
@@ -197,7 +197,7 @@ export function seed(): DB {
       { id: 'inv5', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 100 555 0613', createdAt: '2026-12-12T10:00:00Z', expiresAt: '2027-01-12T10:00:00Z', status: 'pending', note: 'Invitation to take part, participant P-013' },
     ],
     locations: [
-      { id: 'loc_newcairo', name: 'Athletic 360° Lab, New Cairo', nameAr: 'معمل Athletic 360°، القاهرة الجديدة', area: 'New Cairo', areaAr: 'القاهرة الجديدة', kind: 'lab' },
+      { id: 'loc_newcairo', name: 'Athlete 360° Lab, New Cairo', nameAr: 'معمل Athlete 360°، القاهرة الجديدة', area: 'New Cairo', areaAr: 'القاهرة الجديدة', kind: 'lab' },
       { id: 'loc_mobile', name: 'Mobile lab at your club or school', nameAr: 'المعمل المتنقل في ناديك أو مدرستك', area: 'Greater Cairo', areaAr: 'القاهرة الكبرى', kind: 'mobile' },
     ],
     packages: [
