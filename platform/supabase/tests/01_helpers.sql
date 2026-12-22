@@ -25,4 +25,27 @@ begin
 exception when others then
   perform test.ok(sqlstate in ('42501') or sqlerrm like 'not_allowed%' or sqlerrm like 'permission denied%', p_name, sqlerrm);
 end $$;
+-- LOCAL TESTS ONLY: for every active role in the demo data, sign in and look for names that
+-- should be readable but are not (the screens would show blanks or break).
+create or replace function test.missing_names() returns table (persona text, what text) language plpgsql as $$
+declare m record;
+begin
+  for m in select id, account_id from public.memberships where status = 'active' order by id loop
+    perform test.login(m.account_id, m.id);
+    perform set_config('role', 'authenticated', true);
+    return query
+      select m.account_id || '/' || m.id, x.w from (
+        select 'staff or directory: ' || v.account_id as w from memberships v where not exists (select 1 from accounts a where a.id = v.account_id)
+        union all select 'workspace of a visible membership: ' || v.workspace_id from memberships v where not exists (select 1 from workspaces w where w.id = v.workspace_id)
+        union all select 'record author: ' || r.author_account_id from records r where not exists (select 1 from accounts a where a.id = r.author_account_id)
+        union all select 'record workspace: ' || r.workspace_id from records r where not exists (select 1 from workspaces w where w.id = r.workspace_id)
+        union all select 'shared with: ' || g.recipient_account_id from grants g where not exists (select 1 from accounts a where a.id = g.recipient_account_id)
+        union all select 'invitation sender: ' || i.from_account_id from invitations i where i.recipient_account_id = m.account_id and not exists (select 1 from accounts a where a.id = i.from_account_id)
+        union all select 'invitation workspace: ' || i.from_workspace_id from invitations i where i.recipient_account_id = m.account_id and not exists (select 1 from workspaces w where w.id = i.from_workspace_id)
+        union all select 'access history: ' || e.actor_account_id from audit e where e.actor_account_id <> 'anonymous' and not exists (select 1 from accounts a where a.id = e.actor_account_id)
+        union all select 'clinician: ' || e.clinician_account_id from episodes e where not exists (select 1 from accounts a where a.id = e.clinician_account_id)
+      ) x;
+    perform set_config('role', 'postgres', true);
+  end loop;
+end $$;
 grant execute on all functions in schema test to authenticated, anon;

@@ -45,18 +45,21 @@ supabase/
     ..._security.sql     who can read what (row-level security), same rules as web/src/data/access.ts
     ..._actions.sql      every change the apps can make, one checked function per store action
     ..._defaults.sql     the lab workspace, a starting TecnoBody column map, staff bootstrap
+    ..._names.sql        whose name a person can read (replaces the open accounts and workspaces rules)
   functions/
     import-results/      edge function: import an export file with a saved column map
     _shared/import.ts    the file parser (CSV/TSV, quotes, decimal commas, date formats) + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/seed-from-preview.mjs
-  tests/                 database tests (58 role checks) and a live-mode browser test
+  tests/                 database tests (72 role checks) and a live-mode browser test
 services/report-pdf/     Node + Playwright service that prints the same 2-page report as a PDF
 ```
 
 How it fits together
 - **Reading:** the app loads everything the person may see; the database filters every row.
   Phone numbers are never readable by others. Research roles see coded study data only.
+  Names are readable only for yourself, the professional directory (coaches, clinicians, organisation
+  admins) and people you deal with (your staff list, your passport, your invitations).
 - **Writing:** the apps never write tables directly. Each action (`approve_request`, `revoke_grant`,
   `add_record`, `import_results`, `book`, `check_in`...) is a database function that checks the
   person, their current role and workspace, and their live grants, then writes the audit log and
@@ -78,7 +81,7 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 58 allowed/refused cases across all roles.
+  and checks 72 allowed/refused cases across all roles.
 - `deno test supabase/functions/_shared/import_test.ts` checks the file parser.
 - `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
 

@@ -109,7 +109,8 @@ end $$;
 grant usage on schema app to authenticated;
 grant execute on all functions in schema app to authenticated;
 
--- Accounts: everyone signed in may see names (to pick a coach or clinician). Phone and email only for yourself.
+-- Accounts: names here, phone and email only for yourself. The two open rules below (accounts_read and
+-- workspaces_read) are replaced in ..._names.sql, which limits whose name a person can read.
 revoke select on public.accounts from authenticated;
 grant select (id, name, locale, verified_at) on public.accounts to authenticated;
 create policy accounts_read on public.accounts for select to authenticated using (true);

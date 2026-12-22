@@ -147,10 +147,43 @@ select test.login('acc_hany', 'm8'); set role authenticated;
 select test.ok((select count(*) from records where athlete_id = 'ath_youssef' and author_account_id <> 'acc_hany') = 0, 'after the expiry date the coach sees nothing');
 reset role;
 
--- 12. Not signed in: nothing.
+-- 12. Names: people see themselves, the professional directory and the people they deal with. Nobody can list everyone.
+select test.login('acc_salma', 'm1'); set role authenticated;
+select test.ok(exists (select 1 from accounts where id = 'acc_salma'), 'athlete reads her own name');
+select test.ok(not exists (select 1 from accounts where id in ('acc_mona', 'acc_omar')), 'athlete cannot read the names of a parent or athlete she has no link to', (select string_agg(id, ',' order by id) from accounts));
+select test.ok((select array_agg(id) from workspaces where kind = 'personal') = array['ws_p_salma'], 'personal spaces carry a name too: she sees only her own', (select string_agg(id, ',' order by id) from workspaces where kind = 'personal'));
+select test.ok(exists (select 1 from accounts where id = 'acc_maya') and exists (select 1 from accounts where id = 'acc_tarek'), 'athlete still finds coaches and clinicians to share with');
+select test.ok(exists (select 1 from accounts where id = 'acc_ahmed'), 'athlete reads the name of the lab tester who made her results');
+reset role;
+select test.login('acc_dina', 'm11'); set role authenticated;
+select test.ok(not exists (select 1 from accounts where id in ('acc_salma', 'acc_mona', 'acc_omar')), 'reception cannot read the names of athletes or parents');
+reset role;
+select test.login('acc_aya', 'm13'); set role authenticated;
+select test.ok(not exists (select 1 from accounts where id in ('acc_salma', 'acc_mona', 'acc_omar')) and not exists (select 1 from workspaces where kind = 'personal' and id <> all (select workspace_id from memberships where account_id = 'acc_aya')), 'researcher cannot read participants'' names');
+reset role;
+-- A stranger who has only just registered.
+insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000001', '+20 100 555 9999');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false); set role authenticated;
+select test.ok((select count(*) from accounts a where not exists (select 1 from memberships m where m.account_id = a.id and m.role in ('coach','clinician','admin'))) = 0, 'before making an account, a stranger reads professionals'' names only', (select string_agg(id, ',' order by id) from accounts));
+select create_account('New Person', 'guardian');
+select test.ok((select array_agg(a.name) from accounts a where not exists (select 1 from memberships m where m.account_id = a.id and m.role in ('coach','clinician','admin'))) = array['New Person'], 'a newly registered stranger reads her own name and professionals only', (select string_agg(id, ',' order by id) from accounts));
+select test.ok((select array_agg(name) from workspaces where kind = 'personal') = array['New Person'], 'a newly registered stranger sees no one else''s personal space', (select string_agg(id, ',' order by id) from workspaces where kind = 'personal'));
+reset role;
+-- An organisation that invites a phone number does not learn whose it is.
+select test.login('acc_karim', 'm6'); set role authenticated;
+select invite('affiliation', '+20 100 555 9999', 'Join us');
+select test.ok(not exists (select 1 from accounts where name = 'New Person'), 'inviting a phone number does not reveal the owner''s name');
+reset role;
+-- And the other direction: nothing a screen needs has gone missing, for any role.
+insert into test.results (ok, name, detail)
+  select count(*) = 0, 'every role can still read every name its screens show', string_agg(persona || ' ' || what, '; ') from test.missing_names();
+
+-- 13. Not signed in: nothing.
 select set_config('request.jwt.claim.sub', '', false); set role anon;
 select test.refused($$select count(*) from records$$, 'anonymous visitors cannot read records');
 select test.refused($$select sign_in()$$, 'anonymous visitors cannot call actions');
+select test.refused($$select name from accounts$$, 'anonymous visitors cannot read names');
+select test.refused($$select name from workspaces$$, 'anonymous visitors cannot read workspaces');
 reset role;
 
 select case when ok then 'PASS ' else 'FAIL ' end || name || coalesce('  [' || detail || ']', '') from test.results order by n;
