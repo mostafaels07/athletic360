@@ -34,6 +34,13 @@ function save(k: string, v: string) {
 export interface ImportRow { code: string; date: string; metric: string; value: number; side?: 'L' | 'R'; device?: string }
 
 export interface Store {
+  /** demo = sample data in this browser; live = the real database (Supabase). */
+  mode: 'demo' | 'live';
+  /** live mode: text a sign-in code to this phone. */
+  sendCode(phone: string): Promise<boolean>;
+  /** live mode: check the code. Returns whether the person still needs to create an account. */
+  verifyCode(phone: string, code: string): Promise<'signed_in' | 'needs_account' | 'wrong_code'>;
+  busy: boolean;
   db: DB;
   session: Session | null;
   lang: Lang;
@@ -47,26 +54,26 @@ export interface Store {
   createAccount(input: { name: string; phone: string; kind: 'self' | 'guardian' }): void;
   switchMembership(membershipId: string): void;
   setActiveAthlete(athleteId: string): void;
-  createPassport(input: { firstName: string; lastName: string; dob: string; sex: 'F' | 'M'; sport: string; relationship: 'self' | 'guardian' }): Athlete;
+  createPassport(input: { firstName: string; lastName: string; dob: string; sex: 'F' | 'M'; sport: string; relationship: 'self' | 'guardian' }): Promise<Athlete | null>;
   // grants and invitations
   approveRequest(grantId: string, opts: { itemIds: string[]; expiry: string; actions: GrantAction[] }): void;
   declineRequest(grantId: string): void;
-  offerGrant(input: { athleteId: string; recipientAccountId: string; recipientWorkspaceId: string; role: AccessGrant['role']; itemIds: string[]; actions: GrantAction[]; expiry: string; purpose: string }): AccessGrant;
+  offerGrant(input: { athleteId: string; recipientAccountId: string; recipientWorkspaceId: string; role: AccessGrant['role']; itemIds: string[]; actions: GrantAction[]; expiry: string; purpose: string }): Promise<string | null>;
   acceptOffer(grantId: string): void;
   revokeGrant(grantId: string): void;
   requestAccess(input: { athleteId: string; types: PassportRecord['type'][]; actions: GrantAction[]; purpose: string; weeks: number; note: string }): void;
-  invite(input: { purpose: Invitation['purpose']; contact: string; note: string; athleteId?: string }): Invitation;
+  invite(input: { purpose: Invitation['purpose']; contact: string; note: string; athleteId?: string }): Promise<string | null>;
   respondAffiliation(invitationId: string, accept: boolean, shareSummary: boolean): void;
   // bookings
-  book(input: { athleteId: string; slotId: string; packageId: string; safetyCheckDone: boolean }): Booking;
+  book(input: { athleteId: string; slotId: string; packageId: string; safetyCheckDone: boolean }): Promise<string | null>;
   cancelBooking(bookingId: string): void;
   checkIn(bookingId: string): void;
   // records
-  addRecord(input: Partial<PassportRecord> & { athleteId: string; type: PassportRecord['type']; title: string }): PassportRecord | null;
+  addRecord(input: Partial<PassportRecord> & { athleteId: string; type: PassportRecord['type']; title: string }): Promise<string | null>;
   publishRecord(recordId: string): void;
   closeEpisode(episodeId: string, endGrant: boolean): void;
   openEpisode(athleteId: string, title: string): void;
-  importResults(rows: ImportRow[], fileName: string): { created: number; unmatched: string[] };
+  importResults(rows: ImportRow[], fileName: string): Promise<{ created: number; unmatched: string[] }>;
   // institutions
   addTeam(input: Omit<Team, 'id' | 'workspaceId'>): void;
   moveAthlete(athleteId: string, toTeamId: string): void;
@@ -86,7 +93,7 @@ export interface Store {
   read(r: PassportRecord): ReturnType<typeof canRead>;
 }
 
-const Ctx = createContext<Store | null>(null);
+export const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DB>(() => load(DB_KEY, seed));
@@ -121,7 +128,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const athleteName = (id: string) => { const a = db.athletes.find((x) => x.id === id); return a ? `${a.firstName} ${a.lastName}` : ''; };
 
     return {
-      db, session, lang, tr, toast,
+      mode: 'demo' as const, busy: false, db, session, lang, tr, toast,
+      sendCode: async () => true,
+      verifyCode: async () => 'signed_in' as const,
       setLang: setLangState,
       say: setToast,
       signIn(accountId) {
@@ -168,7 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           audit(d, { action: 'create', targetType: 'athlete', targetId: a.id, athleteId: a.id });
         });
         setSession((s) => (s ? { ...s, activeAthleteId: a.id } : s));
-        return a;
+        return Promise.resolve(a);
       },
       approveRequest(grantId, opts) {
         mutate((d) => {
@@ -200,7 +209,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           notify(d, acc.id, `${athleteName(input.athleteId)} wants to share ${input.itemIds.length} items with you.`, `${athleteName(input.athleteId)} عايز يشاركك ${input.itemIds.length} عناصر.`);
           audit(d, { action: 'invite', targetType: 'grant', targetId: g.id, athleteId: input.athleteId, reason: 'Offer sent; pending until the recipient accepts' });
         });
-        return g;
+        return Promise.resolve(g.id);
       },
       acceptOffer(grantId) {
         mutate((d) => {
@@ -240,7 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const mm = m()!;
         const inv: Invitation = { id: uid('inv'), purpose: input.purpose, fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: input.contact, athleteId: input.athleteId, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' };
         mutate((d) => { d.invitations.unshift(inv); audit(d, { action: 'invite', targetType: 'invitation', targetId: inv.id, reason: input.purpose }); });
-        return inv;
+        return Promise.resolve(inv.id);
       },
       respondAffiliation(invitationId, accept, shareSummary) {
         mutate((d) => {
@@ -267,7 +276,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           d.bookings.push(b);
           audit(d, { action: 'create', targetType: 'booking', targetId: b.id, athleteId: input.athleteId });
         });
-        return b;
+        return Promise.resolve(b.id);
       },
       cancelBooking(bookingId) {
         mutate((d) => {
@@ -287,7 +296,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       addRecord(input) {
         const mm = m();
-        if (!mm || !session) return null;
+        if (!mm || !session) return Promise.resolve(null);
         const isOwner = controls(db, session.accountId, input.athleteId) && (mm.role === 'athlete' || mm.role === 'guardian');
         const need: Partial<Record<PassportRecord['type'], GrantAction>> = { goal: 'write_goal', training_note: 'write_training_note', progress_update: 'write_training_note', clinical_note: 'write_episode', assessment: 'write_episode', summary: 'write_episode' };
         const action = need[input.type];
@@ -295,7 +304,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!lab && !(isOwner && input.type === 'goal') && !(action && canDo(db, session, input.athleteId, action))) {
           mutate((d) => audit(d, { action: 'deny', targetType: 'record', targetId: input.type, athleteId: input.athleteId, outcome: 'denied', reason: 'No grant for this action' }));
           setToast(tr('Not allowed: no active grant for this action.', 'غير مسموح: لا يوجد تصريح ساري لهذا الإجراء.'));
-          return null;
+          return Promise.resolve(null);
         }
         const prefix: Record<string, string> = { test_result: 'T', report: 'R', goal: 'G', training_note: 'N', progress_update: 'U', clinical_note: 'N', assessment: 'A', summary: 'S' };
         const r: PassportRecord = {
@@ -309,7 +318,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           audit(d, { action: 'create', targetType: 'record', targetId: r.id, athleteId: r.athleteId });
           if (r.visibility === 'published' && !isOwner) d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `${name(mm.accountId)} added "${r.title}".`, `${name(mm.accountId)} أضاف "${r.title}".`, '/passport'));
         });
-        return r;
+        return Promise.resolve(r.id);
       },
       publishRecord(recordId) {
         mutate((d) => {
@@ -356,7 +365,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           });
           audit(d, { action: 'import', targetType: 'file', targetId: fileName, reason: `${rows.length} rows, ${groups.size} sessions, ${unmatched.length} unmatched` });
         });
-        return { created: groups.size, unmatched };
+        return Promise.resolve({ created: groups.size, unmatched });
       },
       addTeam(input) {
         mutate((d) => { d.teams.push({ id: uid('tm'), workspaceId: m()!.workspaceId, ...input }); audit(d, { action: 'create', targetType: 'team', targetId: input.name }); });

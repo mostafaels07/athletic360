@@ -112,7 +112,7 @@ export function Import() {
             </table>
           </div>
           {unknown.length > 0 && <div className="banner ac"><Icon n="lock" s={16} />{s.tr('Unknown Athlete IDs will be skipped, never guessed:', 'أرقام الرياضيين غير المعروفة هتتساب، عمرنا ما بنخمن:')} <b dir="ltr">{unknown.join(', ')}</b></div>}
-          <button className="btn pri" disabled={!ok || !rows.length} onClick={() => { setDone(s.importResults(rows, file)); }}>{s.tr('Import', 'استيراد')} {rows.length} {s.tr('values as drafts', 'قيمة كمسودات')}</button>
+          <button className="btn pri" disabled={!ok || !rows.length} onClick={async () => { setDone(await s.importResults(rows, file)); }}>{s.tr('Import', 'استيراد')} {rows.length} {s.tr('values as drafts', 'قيمة كمسودات')}</button>
           {done && <div className="banner sp">{done.created} {s.tr('test sessions created as private drafts.', 'جلسة اختبار اتعملت كمسودات خاصة.')} {done.unmatched.length > 0 && `${done.unmatched.length} ${s.tr('skipped.', 'اتسابت.')}`} <a href="#/results">{s.tr('Review and publish', 'راجع وانشر')}</a></div>}
         </>
       )}

@@ -3,6 +3,7 @@ import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
 import { metric } from '../data/metrics';
 import { compareRows } from '../data/compare';
+import { serverPdf } from '../data/backend';
 import { ReportDetail } from './ReportDetail';
 import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
 
@@ -78,9 +79,9 @@ export function Report({ id }: { id?: string }) {
   const prevLabel = tests.length > 1 ? tests[tests.length - 2].label : '';
   return (
     <div className="col" style={{ maxWidth: 820 }}>
-      <div className="row sb noprint"><Back to="/passport" /><button className="btn pri" onClick={() => { s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id }); try { window.print(); } catch { /* blocked in some previews */ } }}><Icon n="doc" s={16} />{s.tr('Save as PDF', 'احفظ PDF')}</button></div>
+      <div className="row sb noprint"><Back to="/passport" /><button className="btn pri" onClick={async () => { s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id }); const pdf = s.mode === 'live' ? await serverPdf(a.id, s.lang) : null; if (pdf) { const u = URL.createObjectURL(pdf); const l = document.createElement('a'); l.href = u; l.download = `${a.code}-report-${last.label}-${s.lang}.pdf`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); return; } try { window.print(); } catch { /* blocked in some previews */ } }}><Icon n="doc" s={16} />{s.tr('Save as PDF', 'احفظ PDF')}</button></div>
       <p className="xs mu noprint" style={{ margin: 0 }}>{s.tr('If nothing opens, this preview blocks printing. On the real site this saves a PDF.', 'لو مفيش حاجة فتحت، النسخة التجريبية دي بتمنع الطباعة. في الموقع الحقيقي ده بيحفظ PDF.')}</p>
-      <div className="card rp1" style={{ padding: 24 }}>
+      <div className="card rp1" style={{ padding: 24 }} data-ready="1">
         <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
         <div className="row wrap top" style={{ gap: 24 }}>
           <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)} ({age(a.dob)})</div></div>

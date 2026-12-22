@@ -22,7 +22,9 @@ const PERSONAS: { id: string; en: string; ar: string }[] = [
 
 export function SignIn() {
   const s = useStore();
-  const [mode, setMode] = useState<'demo' | 'phone' | 'new'>('demo');
+  const live = s.mode === 'live';
+  const [mode, setMode] = useState<'demo' | 'phone' | 'new'>(live ? 'phone' : 'demo');
+  const [needsAccount, setNeedsAccount] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -31,8 +33,23 @@ export function SignIn() {
   const [err, setErr] = useState('');
   const norm = (p: string) => p.replace(/\D/g, '');
 
-  const verify = () => {
+  const send = async () => {
+    setErr('');
+    if (live && !(await s.sendCode(phone))) return;
+    setSent(true);
+  };
+  const verify = async () => {
     if (!/^\d{6}$/.test(code)) { setErr(s.tr('Enter the 6-digit code.', 'اكتب الكود المكون من 6 أرقام.')); return; }
+    if (live) {
+      if (needsAccount || mode === 'new') {
+        if (!name.trim()) { setErr(s.tr('Enter your full name.', 'اكتب اسمك بالكامل.')); return; }
+        if (!needsAccount) { const r = await s.verifyCode(phone, code); if (r === 'wrong_code') return; if (r === 'signed_in') return; }
+        s.createAccount({ name: name.trim(), phone, kind }); return;
+      }
+      const r = await s.verifyCode(phone, code);
+      if (r === 'needs_account') { setNeedsAccount(true); setErr(s.tr('No account uses this number yet. Add your name to create one.', 'مفيش حساب بالرقم ده لسه. اكتب اسمك علشان نعمله.')); }
+      return;
+    }
     if (mode === 'new') { if (!name.trim()) { setErr(s.tr('Enter your full name.', 'اكتب اسمك بالكامل.')); return; } s.createAccount({ name: name.trim(), phone, kind }); return; }
     const acc = s.db.accounts.find((a) => norm(a.phone).endsWith(norm(phone).slice(-9)) && norm(phone).length >= 9);
     if (!acc) { setErr(s.tr('No account uses this number. Create one instead.', 'مفيش حساب بالرقم ده. اعمل حساب جديد.')); return; }
@@ -50,14 +67,14 @@ export function SignIn() {
           <div className="col">
             <h1>{s.tr('One athlete. One passport.', 'رياضي واحد. جواز واحد.')}</h1>
             <p className="mu" style={{ margin: 0 }}>{s.tr('Sign in with your phone. Your Athlete ID stays the same as you change teams, coaches or finish rehabilitation.', 'ادخل برقم موبايلك. رقم الرياضي بتاعك ثابت مهما غيرت الفريق أو المدرب أو خلصت التأهيل.')}</p>
-            <div className="seg" role="tablist">
+            {!live && <div className="seg" role="tablist">
               <button className={mode === 'demo' ? 'on' : ''} onClick={() => { setMode('demo'); setErr(''); }}>{s.tr('Preview as…', 'جرّب بدور…')}</button>
               <button className={mode === 'phone' ? 'on' : ''} onClick={() => { setMode('phone'); setSent(false); setErr(''); }}>{s.tr('Sign in', 'تسجيل الدخول')}</button>
               <button className={mode === 'new' ? 'on' : ''} onClick={() => { setMode('new'); setSent(false); setErr(''); }}>{s.tr('Create account', 'حساب جديد')}</button>
-            </div>
+            </div>}
             {mode !== 'demo' && (
               <div className="card col">
-                {mode === 'new' && !sent && (
+                {((mode === 'new' && !sent) || needsAccount) && (
                   <>
                     <label className="f">{s.tr('Full name', 'الاسم بالكامل')}<input className="in" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
                     <div className="f" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -72,8 +89,8 @@ export function SignIn() {
                 {!sent ? (
                   <>
                     <label className="f">{s.tr('Mobile number', 'رقم الموبايل')}<input className="in" inputMode="tel" dir="ltr" placeholder="+20 1xx xxx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" /></label>
-                    <button className="btn pri" disabled={norm(phone).length < 9} onClick={() => { setSent(true); setErr(''); }}>{s.tr('Send code by WhatsApp or SMS', 'ابعت الكود على واتساب أو SMS')}</button>
-                    <p className="xs mu" style={{ margin: 0 }}>{s.tr('Preview: no message is sent. Any 6 digits work. Try 100 555 0125.', 'تجربة: مفيش رسالة بتتبعت. أي 6 أرقام تنفع. جرب 100 555 0125.')}</p>
+                    <button className="btn pri" disabled={norm(phone).length < 9} onClick={send}>{s.tr('Send code by WhatsApp or SMS', 'ابعت الكود على واتساب أو SMS')}</button>
+                    {!live && <p className="xs mu" style={{ margin: 0 }}>{s.tr('Preview: no message is sent. Any 6 digits work. Try 100 555 0125.', 'تجربة: مفيش رسالة بتتبعت. أي 6 أرقام تنفع. جرب 100 555 0125.')}</p>}
                   </>
                 ) : (
                   <>
@@ -86,9 +103,9 @@ export function SignIn() {
                 {err && <div className="banner ac" role="alert">{err}</div>}
               </div>
             )}
-            <div className="banner sp xs">{s.tr('Front-end preview with fictional sample data, saved only in this browser. The real database and sign-in come in the next step.', 'نسخة تجريبية للواجهة ببيانات وهمية، محفوظة في المتصفح ده بس. قاعدة البيانات وتسجيل الدخول الحقيقيين في الخطوة الجاية.')}</div>
+            {!live && <div className="banner sp xs">{s.tr('Front-end preview with fictional sample data, saved only in this browser. The real database and sign-in come in the next step.', 'نسخة تجريبية للواجهة ببيانات وهمية، محفوظة في المتصفح ده بس. قاعدة البيانات وتسجيل الدخول الحقيقيين في الخطوة الجاية.')}</div>}
           </div>
-          {mode === 'demo' && (
+          {!live && mode === 'demo' && (
             <div className="col">
               <h3 className="mu">{s.tr('Choose a person to preview their screens', 'اختار شخص علشان تشوف شاشاته')}</h3>
               <div className="col" style={{ gap: 8 }}>
@@ -191,7 +208,7 @@ export function Onboard() {
             </dl>
           </div>
           <p className="sm mu">{s.tr('Only you decide who sees this passport. Coaches, clubs and clinics get access only when you approve, for the items and dates you choose.', 'إنت بس اللي بتقرر مين يشوف الجواز ده. المدربين والنوادي والعيادات بيشوفوا بس لما توافق، على العناصر والمواعيد اللي تختارها.')}</p>
-          <button className="btn pri" onClick={() => { const a = s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button>
+          <button className="btn pri" onClick={async () => { const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); if (a) setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button>
         </>
       )}
       {made && (

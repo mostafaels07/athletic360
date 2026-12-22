@@ -164,6 +164,10 @@ export function App() {
   const s = useStore();
   const r = useRoute();
   const m = activeMembership(s.db, s.session);
+  // PDF service: render one report and nothing else (see platform/services/report-pdf).
+  const print = window.__A360_PRINT__;
+  if (print) return s.busy || !s.session ? <div className="print-wait" /> : <main className="main print-only"><Common.Report id={print.athleteId} /></main>;
+  if (s.mode === 'live' && s.busy && !s.session) return <div className="auth"><div className="auth-box"><p className="mu">{s.tr('Loading…', 'جاري التحميل…')}</p></div></div>;
   if (!s.session || !m) return <><SignIn />{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
   const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!;
   const nav = navFor(ws.kind, m.role);
