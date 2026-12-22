@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
-import { activeMembership, canDo, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
+import { activeMembership, canDo, grantIsLive, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
 import type { GrantAction, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
 import { ACTION_LABEL } from './Person';
@@ -214,6 +214,9 @@ function EpisodeModal({ open, onClose, athleteId }: { open: boolean; onClose(): 
   );
 }
 
+/** Shown in place of the name once a share has ended: the database then stops sending the athlete's identity. */
+const noLongerShared = (s: ReturnType<typeof useStore>) => s.tr('Athlete no longer shared with you', 'رياضي مبقاش بيشاركك');
+
 /* ---------------- Coach: outgoing requests ---------------- */
 export function Requests() {
   const s = useStore();
@@ -224,8 +227,8 @@ export function Requests() {
     <div className="col">
       <h1>{s.tr('Access requests', 'طلبات الصلاحية')}</h1>
       <div className="card" style={{ padding: '4px 14px' }}>
-        {mine.map((g) => { const a = s.db.athletes.find((x) => x.id === g.athleteId)!; return (
-          <a key={g.id} className="li click" href={`#/athlete/${a.id}`}><Av name={`${a.firstName} ${a.lastName}`} /><div className="grow"><div>{aName(a, s.lang)} · {g.purpose}</div><div className="xs mu">{g.itemIds.length} {s.tr('items', 'عناصر')} · {fmtDate(g.start, s.lang)} → {fmtDate(g.expiry, s.lang)}</div></div><Pill k={st[g.status]} dot>{g.status === 'pending' && g.approvedBy ? s.tr('Offered to you', 'معروض عليك') : g.status}</Pill></a>
+        {mine.map((g) => { const a = s.db.athletes.find((x) => x.id === g.athleteId); const status = g.status === 'active' && !grantIsLive(g) ? 'expired' : g.status; return (
+          <a key={g.id} className={a ? 'li click' : 'li'} href={a ? `#/athlete/${a.id}` : undefined}>{a ? <Av name={`${a.firstName} ${a.lastName}`} /> : <Icon n="lock" />}<div className="grow"><div>{a ? aName(a, s.lang) : noLongerShared(s)} · {g.purpose}</div><div className="xs mu">{g.itemIds.length} {s.tr('items', 'عناصر')} · {fmtDate(g.start, s.lang)} → {fmtDate(g.expiry, s.lang)}</div></div><Pill k={st[status]} dot>{g.status === 'pending' && g.approvedBy ? s.tr('Offered to you', 'معروض عليك') : status}</Pill></a>
         ); })}
         {!mine.length && <Empty>{s.tr('No requests yet.', 'مفيش طلبات لسه.')}</Empty>}
       </div>
@@ -276,7 +279,7 @@ export function Patients() {
       </div>
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{s.tr('My episodes', 'حلقاتي العلاجية')}</h3>
-        {eps.map((e) => { const a = s.db.athletes.find((x) => x.id === e.athleteId)!; return <a key={e.id} className="li click" href={`#/episode/${e.id}`}><span className="num" style={{ width: 30 }}>{e.label}</span><div className="grow"><div>{e.title}</div><div className="xs mu">{aName(a, s.lang)} · {fmtDate(e.openedAt, s.lang)}</div></div><Pill k={e.status === 'open' ? 'ok' : undefined}>{e.status}</Pill></a>; })}
+        {eps.map((e) => { const a = s.db.athletes.find((x) => x.id === e.athleteId); return <a key={e.id} className="li click" href={`#/episode/${e.id}`}><span className="num" style={{ width: 30 }}>{e.label}</span><div className="grow"><div>{e.title}</div><div className="xs mu">{a ? aName(a, s.lang) : noLongerShared(s)} · {fmtDate(e.openedAt, s.lang)}</div></div><Pill k={e.status === 'open' ? 'ok' : undefined}>{e.status}</Pill></a>; })}
         {!eps.length && <Empty>{s.tr('No episodes yet.', 'مفيش حلقات لسه.')}</Empty>}
       </div>
       {pendingInv.length > 0 && <div className="card"><h3>{s.tr('Invitations sent', 'دعوات اتبعتت')}</h3>{pendingInv.map((i) => <div key={i.id} className="li"><Icon n="inbox" /><div className="grow"><div dir="ltr" style={{ textAlign: 'start' }}>{i.recipientContact}</div><div className="xs mu">{s.tr('expires', 'تنتهي')} {fmtDate(i.expiresAt, s.lang)}</div></div><Pill k="warn">{s.tr('pending', 'في الانتظار')}</Pill></div>)}</div>}
@@ -292,16 +295,17 @@ export function EpisodeView({ id }: { id?: string }) {
   const [sum, setSum] = useState('');
   const [closing, setClosing] = useState(false);
   if (!e) return <Empty>{s.tr('Episode not found.', 'الحلقة مش موجودة.')}</Empty>;
-  const a = s.db.athletes.find((x) => x.id === e.athleteId)!;
-  const recs = visibleRecords(s.db, s.session, a.id).filter((r) => r.episodeId === e.id);
+  // After the share ends the clinician keeps their own notes, but no longer gets the athlete's name.
+  const a = s.db.athletes.find((x) => x.id === e.athleteId);
+  const recs = visibleRecords(s.db, s.session, e.athleteId).filter((r) => r.episodeId === e.id);
   const notes = recs.filter((r) => r.type !== 'summary');
   const summaries = recs.filter((r) => r.type === 'summary');
   const mine = e.clinicianAccountId === m.accountId;
-  const canWrite = !!canDo(s.db, s.session, a.id, 'write_episode') && e.status === 'open';
+  const canWrite = !!canDo(s.db, s.session, e.athleteId, 'write_episode') && e.status === 'open';
   return (
     <div className="col">
       <Back to="/" />
-      <div className="row sb wrap"><div><div className="xs mu">{aName(a, s.lang)} · {a.code} · {e.label}</div><h1>{e.title}</h1></div><Pill k={e.status === 'open' ? 'ok' : undefined} dot>{e.status}</Pill></div>
+      <div className="row sb wrap"><div><div className="xs mu">{a ? `${aName(a, s.lang)} · ${a.code}` : noLongerShared(s)} · {e.label}</div><h1>{e.title}</h1></div><Pill k={e.status === 'open' ? 'ok' : undefined} dot>{e.status}</Pill></div>
       <div className="grid g2 st" style={{ alignItems: 'start' }}>
         <div className="col">
           <div className="card" style={{ padding: '4px 14px' }}>
@@ -309,13 +313,13 @@ export function EpisodeView({ id }: { id?: string }) {
             {notes.map((r) => <div key={r.id} className="li top"><span className="num" style={{ width: 30 }}>{r.label}</span><div className="grow"><div>{r.title} <span className="xs mu">v{r.version}</span></div><div className="sm mu">{r.text}</div>{r.values && <div className="xs">{r.values.map((v) => `${mLabel(v.metric, s.lang)} ${v.side ?? ''}: ${fmtVal(v.metric, v.value)} ${metric(v.metric).unit}`).join(' · ')}</div>}<div className="xs mu2">{fmtDate(r.date, s.lang)}</div></div></div>)}
             {!notes.length && <Empty>{s.tr('No notes.', 'مفيش ملاحظات.')}</Empty>}
           </div>
-          {canWrite && <div className="card col"><label className="f">{s.tr('New private note', 'ملاحظة خاصة جديدة')}<textarea className="in" value={note} onChange={(ev) => setNote(ev.target.value)} /></label><button className="btn" disabled={!note} onClick={() => { s.addRecord({ athleteId: a.id, type: 'clinical_note', title: s.tr('Session note', 'ملاحظة جلسة'), text: note, episodeId: e.id }); setNote(''); }}>{s.tr('Save note', 'احفظ الملاحظة')}</button></div>}
+          {canWrite && <div className="card col"><label className="f">{s.tr('New private note', 'ملاحظة خاصة جديدة')}<textarea className="in" value={note} onChange={(ev) => setNote(ev.target.value)} /></label><button className="btn" disabled={!note} onClick={() => { s.addRecord({ athleteId: e.athleteId, type: 'clinical_note', title: s.tr('Session note', 'ملاحظة جلسة'), text: note, episodeId: e.id }); setNote(''); }}>{s.tr('Save note', 'احفظ الملاحظة')}</button></div>}
         </div>
         <div className="col">
           <div className="card">
             <h3>{s.tr('Summary for the athlete', 'ملخص للرياضي')}</h3>
             {summaries.map((r) => <div key={r.id} style={{ marginBottom: 10 }}><div className="row sb"><b>{r.label} · {r.title}</b><Visibility r={r} /></div><p className="sm" style={{ marginBottom: 0 }}>{r.text}</p></div>)}
-            {canWrite && <div className="col"><textarea className="in" placeholder={s.tr('Plain-language summary the athlete can share with a coach', 'ملخص بلغة بسيطة الرياضي يقدر يشاركه مع المدرب')} value={sum} onChange={(ev) => setSum(ev.target.value)} /><button className="btn pri" disabled={!sum} onClick={async () => { const r = await s.addRecord({ athleteId: a.id, type: 'summary', title: s.tr('Return-to-training summary', 'ملخص العودة للتدريب'), text: sum, episodeId: e.id }); if (r) await s.publishRecord(r); setSum(''); s.say(s.tr('Summary released to the athlete. Your notes stay private.', 'الملخص اتنشر للرياضي. ملاحظاتك بتفضل خاصة.')); }}>{s.tr('Release summary', 'انشر الملخص')}</button></div>}
+            {canWrite && <div className="col"><textarea className="in" placeholder={s.tr('Plain-language summary the athlete can share with a coach', 'ملخص بلغة بسيطة الرياضي يقدر يشاركه مع المدرب')} value={sum} onChange={(ev) => setSum(ev.target.value)} /><button className="btn pri" disabled={!sum} onClick={async () => { const r = await s.addRecord({ athleteId: e.athleteId, type: 'summary', title: s.tr('Return-to-training summary', 'ملخص العودة للتدريب'), text: sum, episodeId: e.id }); if (r) await s.publishRecord(r); setSum(''); s.say(s.tr('Summary released to the athlete. Your notes stay private.', 'الملخص اتنشر للرياضي. ملاحظاتك بتفضل خاصة.')); }}>{s.tr('Release summary', 'انشر الملخص')}</button></div>}
           </div>
           {mine && e.status === 'open' && <button className="btn" onClick={() => setClosing(true)}>{s.tr('Close episode', 'اقفل الحلقة')}</button>}
           <p className="xs mu">{s.tr('Closing an episode does not authorise anyone else. The athlete decides who sees the summary.', 'قفل الحلقة مش بيدي صلاحية لحد تاني. الرياضي هو اللي بيقرر مين يشوف الملخص.')}</p>

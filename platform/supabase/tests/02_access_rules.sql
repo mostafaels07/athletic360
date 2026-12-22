@@ -162,7 +162,7 @@ select test.login('acc_aya', 'm13'); set role authenticated;
 select test.ok(not exists (select 1 from accounts where id in ('acc_salma', 'acc_mona', 'acc_omar')) and not exists (select 1 from workspaces where kind = 'personal' and id <> all (select workspace_id from memberships where account_id = 'acc_aya')), 'researcher cannot read participants'' names');
 reset role;
 -- A stranger who has only just registered.
-insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000001', '+20 100 555 9999');
+insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000001', '201005559999');   -- digits only, as Supabase Auth keeps it
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false); set role authenticated;
 select test.ok((select count(*) from accounts a where not exists (select 1 from memberships m where m.account_id = a.id and m.role in ('coach','clinician','admin'))) = 0, 'before making an account, a stranger reads professionals'' names only', (select string_agg(id, ',' order by id) from accounts));
 select create_account('New Person', 'guardian');
@@ -178,7 +178,30 @@ reset role;
 insert into test.results (ok, name, detail)
   select count(*) = 0, 'every role can still read every name its screens show', string_agg(persona || ' ' || what, '; ') from test.missing_names();
 
--- 13. Not signed in: nothing.
+-- 13. Phone numbers: Supabase Auth keeps digits only, people type them many ways. All must meet.
+select test.ok((select phone from accounts where name = 'New Person') = '+201005559999', 'the phone from sign-in is kept as +20...', (select phone from accounts where name = 'New Person'));
+select test.login('acc_karim', 'm6'); set role authenticated;
+select invite('affiliation', v, 'format ' || v) from unnest(array['+20 100 555 9999', '01005559999', '0100-555-9999', '00201005559999', '201005559999', '1005559999']) v;
+select test.ok((select count(*) from invitations where note like 'format %' and recipient_contact = '+201005559999' and recipient_account_id is not null) = 6, 'an invitation finds the account however the number was typed', (select string_agg(recipient_contact || '/' || coalesce(recipient_account_id, 'none'), ', ') from invitations where note like 'format %'));
+select invite('claim_passport', '+971 50 123 4567', 'before they register');
+select test.refused($$select invite('affiliation', '12345', 'x')$$, 'an incomplete number is refused');
+select test.refused($$select invite('affiliation', '', 'x')$$, 'an empty number is refused');
+reset role;
+select test.login((select id from accounts where name = 'New Person'), (select active_membership_id from accounts where name = 'New Person')); set role authenticated;
+select test.ok((select count(*) from invitations where note like 'format %') = 6, 'the invited person can read those invitations');
+select test.ok(not exists (select 1 from invitations where note = 'before they register'), 'and not one sent to another number');
+reset role;
+insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000002', '971501234567');
+select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false); set role authenticated;
+select create_account('Dubai Person', 'self');
+select test.ok((select phone from my_account()) = '+971501234567', 'a number from another country keeps its own code', (select phone from my_account()));
+select test.ok(exists (select 1 from invitations where note = 'before they register'), 'someone invited before registering finds the invitation afterwards');
+reset role;
+select app.add_staff('0100 555 9999', 'ws_lab', 'lab_admin');
+select app.add_staff('+971501234567', 'ws_lab', 'tester');
+select test.ok((select count(*) from memberships m join accounts a on a.id = m.account_id where m.workspace_id = 'ws_lab' and a.name in ('New Person', 'Dubai Person')) = 2, 'the owner can add the first lab staff by phone');
+
+-- 14. Not signed in: nothing.
 select set_config('request.jwt.claim.sub', '', false); set role anon;
 select test.refused($$select count(*) from records$$, 'anonymous visitors cannot read records');
 select test.refused($$select sign_in()$$, 'anonymous visitors cannot call actions');

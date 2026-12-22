@@ -46,12 +46,13 @@ supabase/
     ..._actions.sql      every change the apps can make, one checked function per store action
     ..._defaults.sql     the lab workspace, a starting TecnoBody column map, staff bootstrap
     ..._names.sql        whose name a person can read (replaces the open accounts and workspaces rules)
+    ..._phones.sql       one way to write a phone number (+20...), whatever Supabase or a person sends
   functions/
     import-results/      edge function: import an export file with a saved column map
     _shared/import.ts    the file parser (CSV/TSV, quotes, decimal commas, date formats) + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/seed-from-preview.mjs
-  tests/                 database tests (72 role checks) and a live-mode browser test
+  tests/                 database tests (81 role checks) and a live-mode browser test
 services/report-pdf/     Node + Playwright service that prints the same 2-page report as a PDF
 ```
 
@@ -81,7 +82,7 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 72 allowed/refused cases across all roles.
+  and checks 81 allowed/refused cases across all roles.
 - `deno test supabase/functions/_shared/import_test.ts` checks the file parser.
 - `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
 

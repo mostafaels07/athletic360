@@ -33,9 +33,11 @@ const ins = (table, rows, map = (r) => r, cols) => {
     lines.push(`insert into public.${table} (${keys.map((k) => `"${snake(k)}"`).join(', ')}) values (${keys.map((k) => q(r[k])).join(', ')}) on conflict do nothing;`);
   }
 };
+// Phones as the real system keeps them: digits only in Supabase Auth, +20... in our tables.
+const digits = (p) => p.replace(/\D/g, '');
 // Auth users (phone sign-in) behind each demo account.
-for (const a of db.accounts) lines.push(`insert into auth.users (id, phone) values ('${uuidFor(a.id)}', ${q(a.phone)}) on conflict do nothing;`);
-ins('accounts', db.accounts, (a) => ({ ...a, authUserId: uuidFor(a.id) }));
+for (const a of db.accounts) lines.push(`insert into auth.users (id, phone) values ('${uuidFor(a.id)}', ${q(digits(a.phone))}) on conflict do nothing;`);
+ins('accounts', db.accounts, (a) => ({ ...a, phone: '+' + digits(a.phone), authUserId: uuidFor(a.id) }));
 ins('workspaces', db.workspaces);
 ins('memberships', db.memberships);
 ins('athletes', db.athletes);
@@ -45,7 +47,7 @@ ins('affiliations', db.affiliations);
 ins('episodes', db.episodes);
 ins('records', db.records);
 ins('grants', db.grants);
-ins('invitations', db.invitations);
+ins('invitations', db.invitations, (i) => ({ ...i, recipientContact: '+' + digits(i.recipientContact) }));
 ins('locations', db.locations);
 ins('packages', db.packages);
 ins('slots', db.slots);
