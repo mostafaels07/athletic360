@@ -48,6 +48,9 @@ PAGES = [
     ('organisations', 'Organisations', 'الأندية والمدارس', 'For clubs, academies and schools', 'للأندية والأكاديميات والمدارس',
      'Squad testing days at your ground with our mobile lab, a team view of every athlete, and clear reports for families.',
      'أيام قياس للفريق في ملعبكم بالمعمل المتنقل، ومتابعة كل لاعب في لوحة الفريق، وتقارير واضحة للأسر.'),
+    ('age-groups', 'Age groups', 'الفئات العمرية', 'Age groups', 'الفئات العمرية',
+     'Five age groups, from Spark (8 to 12) to Legend (55+). Each has its own tests, its own focus, and its own rankings.',
+     'خمس فئات عمرية، من شرارة (٨ إلى ١٢) إلى أسطورة (+٥٥). لكل فئة اختباراتها وتركيزها وترتيبها الخاص.'),
     ('tests', 'Tests', 'الاختبارات', 'What we measure', 'ماذا نقيس',
      'Every test in a full assessment: what it measures, the device used, and why it matters for your sport.',
      'كل اختبار في التقييم الكامل: ماذا يقيس، والجهاز المستخدم، ولماذا يهم في رياضتك.'),
@@ -112,7 +115,7 @@ def nav(c):
         c.u(c.key, other), other, other, 'English' if c.lang == 'ar' else 'العربية', c.platform, c.u('book'))
 
 MENU = [('', 'Home', 'الرئيسية'), ('athletes', 'Athletes', 'الرياضيون'), ('parents', 'Parents', 'أولياء الأمور'), ('professionals', 'Coaches and physios', 'المدربون وأخصائيو العلاج'),
-        ('organisations', 'Clubs, academies and schools', 'الأندية والأكاديميات والمدارس'), ('tests', 'Tests', 'الاختبارات'), ('sample-report', 'Sample report', 'نموذج التقرير'),
+        ('organisations', 'Clubs, academies and schools', 'الأندية والأكاديميات والمدارس'), ('age-groups', 'Age groups', 'الفئات العمرية'), ('tests', 'Tests', 'الاختبارات'), ('sample-report', 'Sample report', 'نموذج التقرير'),
         ('prices', 'Prices', 'الأسعار'), ('locations', 'Testing days and branches', 'أيام القياس والفروع'), ('faq', 'FAQ', 'أسئلة شائعة'), ('about', 'About', 'من نحن')]
 
 def menu(c):
@@ -122,7 +125,7 @@ def menu(c):
 
 def footer(c):
     col1 = [('athletes', 'Athletes', 'الرياضيون'), ('parents', 'Parents', 'أولياء الأمور'), ('professionals', 'Coaches and physios', 'المدربون وأخصائيو العلاج'),
-            ('organisations', 'Clubs, academies and schools', 'الأندية والأكاديميات والمدارس'), ('tests', 'Tests', 'الاختبارات'),
+            ('organisations', 'Clubs, academies and schools', 'الأندية والأكاديميات والمدارس'), ('age-groups', 'Age groups', 'الفئات العمرية'), ('tests', 'Tests', 'الاختبارات'),
             ('sample-report', 'Sample report', 'نموذج التقرير'), ('prices', 'Prices', 'الأسعار')]
     col2 = [('locations', 'Testing days and branches', 'أيام القياس والفروع'), ('book', 'Book a test', 'احجز قياسك'), ('faq', 'FAQ', 'أسئلة شائعة'),
             ('about', 'About', 'من نحن'), ('privacy', 'Privacy', 'الخصوصية'), ('terms', 'Terms', 'الشروط')]
@@ -187,6 +190,65 @@ def fix_links(s, c):
 def aud_section(c):
     return band(h2('Built for everyone around the athlete', 'لكل من حول الرياضي') + '\n <div class="aud" id="aud"></div>', 'band', 'background:var(--p1)')
 
+# ---------------------------------------------------------------- age groups
+# name en, name ar, ages, ages ar, tagline en, ar, focus en, ar, tests en, ar
+GROUPS = [
+    ('Spark', 'شرارة', '8–12', '٨–١٢', 'Where it starts', 'البداية',
+     'Coordination, balance and speed, built through short, game-like stations. No maximal lifting.',
+     'التوافق والتوازن والسرعة، من خلال محطات قصيرة تشبه اللعب. بدون أي رفع بأقصى مجهود.',
+     'Sprint gates, jumps, balance, reaction lights, height and growth baseline.',
+     'بوابات السرعة، القفز، التوازن، أضواء الاستجابة، الطول وبداية متابعة النمو.'),
+    ('Surge', 'انطلاقة', '13–17', '١٣–١٧', 'The growth-spurt years', 'سنوات طفرة النمو',
+     'Speed and power climb fast, and so does injury risk. We track where each athlete is in their growth spurt so coaches know when to push and when to protect.',
+     'السرعة والقوة ترتفعان بسرعة، ومعهما خطر الإصابة. نتابع موقع كل رياضي من طفرة النمو ليعرف المدرب متى يضغط ومتى يحمي.',
+     'Full speed and change-of-direction, force-plate jumps, left-right balance, percent of predicted adult height.',
+     'السرعة وتغيير الاتجاه كاملة، القفز على منصة القوة، الفرق بين اليمين واليسار، نسبة الطول المتوقع عند البلوغ.'),
+    ('Prime', 'ذروة', '18–39', '١٨–٣٩', 'Peak performance', 'قمة الأداء',
+     'The full assessment for competing athletes and serious trainers: power, speed, strength and asymmetry, plus return-to-play retests after injury.',
+     'التقييم الكامل للاعبي البطولات والمتدربين الجادين: القدرة والسرعة والقوة والفرق بين الجانبين، وإعادة القياس للعودة بعد الإصابة.',
+     'Every test in the full assessment, 30+ tests and indicators.',
+     'كل اختبارات التقييم الكامل، أكثر من ٣٠ اختباراً ومؤشراً.'),
+    ('Titan', 'عمالقة', '40–54', '٤٠–٥٤', 'Keep the engine running', 'حافظ على المحرك',
+     'Power is the first thing to fade after 40. We measure it, with strength, mobility and balance, so you can hold on to it and play your sport for longer.',
+     'القدرة الانفجارية أول ما يقل بعد الأربعين. نقيسها مع القوة والمرونة والتوازن لتحافظ عليها وتستمر في رياضتك لفترة أطول.',
+     'Jump power, strength per kilogram, joint ranges, balance, reaction.',
+     'قدرة القفز، القوة لكل كيلوجرام، مدى حركة المفاصل، التوازن، الاستجابة.'),
+    ('Legend', 'أسطورة', '55+', '+٥٥', 'Strong for life', 'قوي مدى الحياة',
+     'Leg strength, balance and mobility, measured and tracked so you stay strong, steady and active. Tests are chosen after your safety check.',
+     'قوة الرجلين والتوازن والمرونة، نقيسها ونتابعها لتبقى قوياً وثابتاً ونشيطاً. الاختبارات تُختار بعد فحص الأمان.',
+     'Balance and sway, leg strength, mobility, reaction, walking speed over short distances.',
+     'التوازن والتمايل، قوة الرجلين، المرونة، الاستجابة، سرعة المشي لمسافات قصيرة.'),
+]
+
+def groups_strip(c, full=False):
+    cards = ''
+    for i, g in enumerate(GROUPS):
+        en, ar, ages, ages_ar, tg, tga, fo, foa, te, tea = g
+        extra = ''
+        if full:
+            extra = ('<p class="gfo" data-ar="%s">%s</p><p class="gte"><b data-ar="ماذا نقيس">What we test</b> <span data-ar="%s">%s</span></p>'
+                     % (html.escape(foa, quote=True), fo, html.escape(tea, quote=True), te))
+        ages_ar = ages  # numbers stay in Western digits on both languages, like the rest of the site
+        inner = ('<span class="gage num" data-ar="%s">%s</span><b class="gname" data-ar="%s">%s</b><span class="gtag" data-ar="%s">%s</span>%s'
+                 % (ages_ar, ages, ar, en, tga, tg, extra))
+        if full:
+            cards += '<article class="gcard" id="%s" style="--g:%d">%s</article>' % (en.lower(), i, inner)
+        else:
+            cards += '<a class="gcard" href="%s#%s" style="--g:%d">%s</a>' % (c.u('age-groups'), en.lower(), i, inner)
+    return '<div class="ggrid%s">%s</div>' % (' full' if full else '', cards)
+
+def age_groups(c):
+    return (phero(c, 'Age groups', 'الفئات العمرية', 'Five groups. <em>One passport.</em>', 'خمس فئات. <em>جواز واحد.</em>',
+                  'Every athlete belongs to one of five age groups. Each has its own tests and its own focus, and your results are ranked against people in your group and of your sex. When you move up a group, your passport comes with you.',
+                  'كل رياضي ينتمي لواحدة من خمس فئات عمرية. لكل فئة اختباراتها وتركيزها، ونتائجك تُرتَّب مقارنة بمن هم في فئتك ومن نفس الجنس. وعندما تنتقل لفئة أعلى، يأتي جوازك معك.',
+                  btn(c.u('book'), 'Book a test', 'احجز قياسك'))
+            + band(groups_strip(c, True))
+            + band(h2('How groups work', 'كيف تعمل الفئات') + tiles([
+                ('Set by age on test day', 'حسب العمر يوم القياس', 'Your group is your age on the day of the test, so a birthday between tests can move you up.', 'فئتك هي عمرك يوم القياس، فعيد ميلادك بين قياسين قد ينقلك لفئة أعلى.'),
+                ('Growth counts for Spark and Surge', 'النمو مهم في شرارة وانطلاقة', 'Under 18, we also read growth, so an early or late developer is not judged on birthday alone.', 'تحت ١٨ نقرأ النمو أيضاً، فلا يُحكم على من ينمو مبكراً أو متأخراً بتاريخ ميلاده فقط.'),
+                ('Under 18 with a parent', 'تحت ١٨ مع ولي الأمر', 'Spark and Surge athletes are booked by a parent or guardian, who holds the account.', 'رياضيو شرارة وانطلاقة يحجز لهم ولي الأمر، والحساب معه.')]), 'band', 'background:var(--p1)')
+            + cta_band(c, 'Find your group', 'اعرف فئتك', 'Book a test. We place you in your group and rank every result within it.', 'احجز قياسك. نضعك في فئتك ونرتب كل نتيجة داخلها.'))
+
 # ---------------------------------------------------------------- page bodies
 def home(c):
     hero = HERO
@@ -208,7 +270,7 @@ def home(c):
             ('professionals', 'Coaches and physios', 'المدربون والأخصائيون', 'Your athletes\' data', 'بيانات لاعبيك', 'See shared results, set goals and add notes. Free account.', 'شاهد النتائج المشاركة وحدد الأهداف وأضف الملاحظات. حساب مجاني.'),
         ]) + '</div>')
     faq = sub1(SEC['faq'], '<div id="faqs"></div>', '<div id="faqs"></div>\n <p style="margin-top:18px"><a class="btn gh" href="%s" data-ar="كل الأسئلة">All questions</a></p>' % c.u('faq'))
-    return (hero + SEC['partner'] + SEC['method'] + explore + aud_section(c) + SEC['days'] + faq
+    return (hero + SEC['partner'] + SEC['method'] + band(h2('Five age groups', 'خمس فئات عمرية') + lead('From your first test at 8 to staying strong after 55. Tap a group to see what it tests.', 'من أول قياس في عمر ٨ إلى البقاء قوياً بعد ٥٥. اضغط على الفئة لترى ماذا نقيس فيها.') + groups_strip(c), 'band', 'background:var(--p1)') + explore + aud_section(c) + SEC['days'] + faq
             + cta_band(c, 'Ready for your first number?', 'جاهز لأول رقم؟', 'Book a test in a few minutes and pay at the lab. Questions first? Ask us on WhatsApp.', 'احجز قياسك في دقائق والدفع في المعمل. عندك سؤال؟ كلمنا على واتساب.'))
 
 def athletes(c):
@@ -385,7 +447,7 @@ def legal(c, which):
 
 BODY = {'': home, 'athletes': athletes, 'parents': parents, 'professionals': professionals, 'organisations': organisations,
         'tests': tests, 'sample-report': sample_report, 'prices': prices, 'locations': locations, 'book': book, 'faq': faq,
-        'about': about, 'privacy': lambda c: legal(c, 'privacy'), 'terms': lambda c: legal(c, 'terms')}
+        'about': about, 'age-groups': age_groups, 'privacy': lambda c: legal(c, 'privacy'), 'terms': lambda c: legal(c, 'terms')}
 
 # ---------------------------------------------------------------- extra CSS
 CSS = '''
@@ -423,6 +485,22 @@ nav .nsign{background:transparent}
 #req .fbox,#req{align-self:start}
 #orgDone h3{color:var(--ac)}
 .booktop{height:0}
+.ggrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:28px}
+.ggrid.full{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:0}
+@media(max-width:1000px){.ggrid:not(.full){grid-template-columns:repeat(2,minmax(0,1fr))}.ggrid:not(.full) .gcard:last-child{grid-column:1/-1}}
+.gcard{position:relative;display:flex;flex-direction:column;gap:4px;padding:22px;border-radius:20px;text-decoration:none;color:var(--ink);overflow:hidden;
+ background:linear-gradient(160deg,color-mix(in srgb,var(--ac) calc(10% + var(--g)*14%),var(--p2)) 0%,var(--p2) 70%);border:1px solid var(--ln);transition:transform .15s,border-color .15s}
+a.gcard:hover{transform:translateY(-3px);border-color:var(--ac)}
+.gage{font:italic 800 clamp(34px,3.4vw,46px)/1 'Barlow Condensed',sans-serif;color:var(--ac);direction:ltr;text-align:start}
+.gcard:nth-child(n+4) .gage{color:#fff}
+.gname{font:italic 800 clamp(30px,3vw,40px)/1 'Barlow Condensed','Cairo',sans-serif;text-transform:uppercase;letter-spacing:.01em}
+[dir=rtl] .gname{font-style:normal;font-family:'Cairo',sans-serif;font-size:28px}
+.gtag{color:var(--mu);font-size:15px}
+.ggrid.full .gcard{display:grid;grid-template-columns:minmax(0,180px) minmax(0,220px) minmax(0,1fr);column-gap:28px;align-items:start;padding:28px}
+.ggrid.full .gage{grid-row:1/3}.ggrid.full .gname{grid-column:2}.ggrid.full .gtag{grid-column:2}
+.ggrid.full .gfo{grid-column:3;grid-row:1;margin:0;font-size:17px}.ggrid.full .gte{grid-column:3;grid-row:2;margin:10px 0 0;color:var(--mu);font-size:15px}
+.gte b{color:var(--ink);margin-inline-end:6px}
+@media(max-width:800px){.ggrid.full .gcard{grid-template-columns:minmax(0,1fr)}.ggrid.full .gage,.ggrid.full .gname,.ggrid.full .gtag,.ggrid.full .gfo,.ggrid.full .gte{grid-column:1;grid-row:auto}.ggrid.full .gfo{margin-top:12px}}
 .menu-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--ln);background:none;color:var(--ink);font:600 15px var(--b);cursor:pointer}
 @media(max-width:480px){.menu-btn span{display:none}.menu-btn{padding:0 10px}}
 .menu{position:fixed;inset:64px 0 0;z-index:40;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 120px;border-top:1px solid var(--ln)}
