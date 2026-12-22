@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
-import { METRICS, metric } from '../data/metrics';
+import { metric } from '../data/metrics';
+import { compareRows } from '../data/compare';
 import { ReportDetail } from './ReportDetail';
 import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
 
@@ -70,11 +71,11 @@ export function Report({ id }: { id?: string }) {
   const tests = recs.filter((r) => r.type === 'test_result' && r.values?.length).sort((x, y) => (x.date < y.date ? -1 : 1));
   if (!tests.length) return <div className="col"><Back to="/passport" /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
   const last = tests[tests.length - 1];
-  const base = tests[0];
   const rep = recs.find((r) => r.type === 'report');
   const summ = recs.filter((r) => r.type === 'summary');
   const goals = recs.filter((r) => r.type === 'goal');
-  const keys = METRICS.filter((m) => last.values!.some((v) => v.metric === m.key && !v.side)).map((m) => m.key);
+  const rows = compareRows(tests);
+  const prevLabel = tests.length > 1 ? tests[tests.length - 2].label : '';
   return (
     <div className="col" style={{ maxWidth: 820 }}>
       <div className="row sb noprint"><Back to="/passport" /><button className="btn pri" onClick={() => { s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id }); try { window.print(); } catch { /* blocked in some previews */ } }}><Icon n="doc" s={16} />{s.tr('Save as PDF', 'احفظ PDF')}</button></div>
@@ -83,13 +84,13 @@ export function Report({ id }: { id?: string }) {
         <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
         <div className="row wrap top" style={{ gap: 24 }}>
           <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)} ({age(a.dob)})</div></div>
-          <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{s.tr('Baseline', 'الأساس')} {base.label} {fmtDate(base.date, s.lang)} → {last.label}</span></div>
+          <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{prevLabel ? <>{s.tr('Compared with', 'مقارنة بـ')} {prevLabel} {fmtDate(tests[tests.length - 2].date, s.lang)} → {last.label}</> : s.tr('First test', 'أول قياس')}</span></div>
         </div>
         <div className="hr" />
-        <table className="tbl">
-          <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Baseline', 'الأساس')}</th><th>{s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change', 'التغيير')}</th></tr></thead>
-          <tbody>{keys.map((k) => { const m = metric(k); const b = base.values!.find((v) => v.metric === k && !v.side); const l = last.values!.find((v) => v.metric === k && !v.side)!; return (
-            <tr key={k}><td>{mLabel(k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num" style={{ fontSize: 17 }}>{b ? fmtVal(k, b.value) : '—'}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(k, l.value)}</td><td>{b && base !== last ? <Delta from={b.value} to={l.value} better={m.better} unit={m.unit} k={k} /> : ''}</td></tr>
+        <table className="tbl rp1-tbl">
+          <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Previous', 'السابق')}</th><th>{s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change since last test', 'التغيير منذ آخر قياس')}</th></tr></thead>
+          <tbody>{rows.map((r) => { const m = metric(r.k); return (
+            <tr key={r.k} data-k={r.k} data-ch={r.ch ?? ''} data-prev={r.prev ? r.prev.value : ''} data-cur={r.cur.value}><td>{mLabel(r.k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num mu" style={{ fontSize: 17 }}>{r.prev ? fmtVal(r.k, r.prev.value) : '—'}{r.prev && r.prev.label !== prevLabel ? <span className="xs mu"> ({r.prev.label})</span> : null}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(r.k, r.cur.value)}</td><td>{r.prev ? <Delta from={r.prev.value} to={r.cur.value} better={m.better} unit={m.unit} k={r.k} /> : <span className="xs mu">{s.tr('First test', 'أول قياس')}</span>}</td></tr>
           ); })}</tbody>
         </table>
         {rep?.text && <><div className="hr" /><h3>{s.tr('Tester’s summary', 'ملخص الأخصائي')}</h3><p style={{ marginTop: 0 }}>{rep.text}</p></>}

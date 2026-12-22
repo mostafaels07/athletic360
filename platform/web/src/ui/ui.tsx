@@ -156,7 +156,7 @@ export function Spark({ values, better, k }: { values: number[]; better: 'higher
 export function Delta({ from, to, better, unit, k, word }: { from: number; to: number; better: 'higher' | 'lower'; unit: string; k?: string; word?: boolean }) {
   const { tr } = useStore();
   const d = to - from;
-  if (Math.abs(d) < 1e-9) return <span className="xs delta eq">±0</span>;
+  if (Math.abs(d) < 1e-9) return <span className="xs delta eq">±0{word !== false && <span className="dw"> · {tr('no real change', 'بدون تغيير فعلي')}</span>}</span>;
   const ch = k ? change(k, from, to) : (better === 'higher' ? d > 0 : d < 0) ? 'improved' : 'declined';
   const cls = ch === 'improved' ? 'up' : ch === 'declined' ? 'down' : 'eq';
   const pct = from ? Math.abs((d / from) * 100) : 0;

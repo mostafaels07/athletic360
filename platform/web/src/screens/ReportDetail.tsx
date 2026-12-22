@@ -4,12 +4,12 @@ import type { Athlete, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
 import { useStore } from '../data/store';
 import { aName, fmtDate, fmtShort, Logo } from '../ui/ui';
-import { QUALITIES, groupFor, index, standing, change, REF, type Change, type GroupKey } from '../data/norms';
+import { QUALITIES, groupFor, index, standing, change, REF, type Change, type GroupKey, type Standing } from '../data/norms';
 
 const RED = '#e5372a', AMB = '#f2a516', GRN = '#1fa463', INK = '#2b8fd6', GREY = '#8a8f99';
 // Colour rule: green = better, red = worse, grey = within measurement error.
 // Neutral data (profile shape, growth, left side) uses blue so red always means worse.
-type Pt = { label: string; date: string; value: number };
+import { compareRows, type Pt } from '../data/compare';
 
 const ageOn = (dob: string, date: string) => {
   const b = new Date(dob), d = new Date(date);
@@ -104,21 +104,22 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
   const yrs = ageOn(a.dob, last.date);
   const grp = groupFor(yrs), g = grp.key as GroupKey;
   const series = (k: string): Pt[] => tests.flatMap((t) => { const v = t.values?.find((x) => x.metric === k && !x.side); return v ? [{ label: t.label, date: t.date, value: v.value }] : []; });
-  const rows = METRICS.filter((m) => REF[m.key]).map((m) => ({ k: m.key, pts: series(m.key) })).filter((r) => r.pts.length);
-  const info = rows.map((r) => {
-    const cur = r.pts[r.pts.length - 1], pr = r.pts.length > 1 ? r.pts[r.pts.length - 2] : null;
-    const i = index(r.k, g, cur.value)!, pi = pr ? index(r.k, g, pr.value) : null;
-    return { ...r, cur, pr, i, pi, st: standing(i), ch: pr ? change(r.k, pr.value, cur.value) : null };
+  // Same rows, previous values and verdicts as page 1 (see data/compare.ts).
+  const info = compareRows(tests).map((r) => {
+    const has = !!REF[r.k];
+    const i = has ? index(r.k, g, r.cur.value) : null, pi = has && r.prev ? index(r.k, g, r.prev.value) : null;
+    return { ...r, pr: r.prev, i, pi, st: i == null ? null : standing(i) };
   });
+  const normed = info.filter((x) => x.i != null) as (typeof info[number] & { i: number; st: Standing })[];
   const counts = { improved: 0, unchanged: 0, declined: 0 } as Record<Change, number>;
   info.forEach((x) => { if (x.ch) counts[x.ch]++; });
   const quals = QUALITIES.map((q) => {
-    const ms = info.filter((x) => q.metrics.includes(x.k));
+    const ms = normed.filter((x) => q.metrics.includes(x.k));
     if (!ms.length) return null;
     const avg = (arr: (number | null)[]): number | null => (arr.some((v) => v == null) ? null : (arr as number[]).reduce((p, v) => p + v, 0) / arr.length);
     return { q, cur: avg(ms.map((m) => m.i))!, prev: avg(ms.map((m) => m.pi)) };
   }).filter(Boolean) as { q: typeof QUALITIES[number]; cur: number; prev: number | null }[];
-  const focus = [...info].sort((x, y) => (x.ch === 'declined' ? -50 : 0) + x.i - ((y.ch === 'declined' ? -50 : 0) + y.i)).slice(0, 3);
+  const focus = [...normed].sort((x, y) => (x.ch === 'declined' ? -50 : 0) + x.i - ((y.ch === 'declined' ? -50 : 0) + y.i)).slice(0, 3);
   const pah = series('pah');
   const lr = METRICS.map((m) => {
     const src = sides.filter((r) => r.values?.some((v) => v.metric === m.key && v.side)).sort((x, y) => (x.date < y.date ? -1 : 1)).pop();
@@ -171,12 +172,12 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
       <table className="tbl rp-tbl">
         <thead><tr><th>{tr('Test', 'الاختبار')}</th><th>{tr('Previous', 'السابق')}</th><th>{tr('Latest', 'الأحدث')}</th><th>{tr('Trend', 'الاتجاه')}</th><th>{tr('Standard', 'المعيار')}</th><th>{tr('Since last', 'منذ آخر قياس')}</th></tr></thead>
         <tbody>{info.map((x) => (
-          <tr key={x.k}>
+          <tr key={x.k} data-k={x.k} data-ch={x.ch ?? ''} data-prev={x.pr ? x.pr.value : ''} data-cur={x.cur.value}>
             <td>{L(metric(x.k))} <span className="xs mu">{metric(x.k).unit}</span></td>
             <td className="num mu">{x.pr ? fmt(x.k, x.pr.value) : '—'}</td>
             <td className="num"><b>{fmt(x.k, x.cur.value)}</b></td>
             <td><Spark pts={x.pts} k={x.k} /></td>
-            <td><div className="rp-stdc"><StdBar i={x.i} prev={x.pi} /><span className="xs" style={{ color: ST[x.st].c }}>{L(ST[x.st])}</span></div></td>
+            <td>{x.i != null && x.st ? <div className="rp-stdc"><StdBar i={x.i} prev={x.pi} /><span className="xs" style={{ color: ST[x.st].c }}>{L(ST[x.st])}</span></div> : <span className="xs mu">{tr('No standard', 'بدون معيار')}</span>}</td>
             <td>{x.ch ? <span className="rp-tag" style={{ color: CH[x.ch].c, borderColor: CH[x.ch].c }}>{L(CH[x.ch])}</span> : <span className="xs mu">{tr('First test', 'أول قياس')}</span>}</td>
           </tr>
         ))}</tbody>
