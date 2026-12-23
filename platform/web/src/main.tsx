@@ -3,6 +3,7 @@ import { StoreProvider } from './data/store';
 import { RemoteStoreProvider } from './data/remote';
 import { backendConfig } from './data/backend';
 import { App } from './App';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 import { SYMBOLS } from './ui/symbols';
 import './fonts/fonts.css';
 import './styles.css';
@@ -12,7 +13,9 @@ const Provider = backendConfig() ? RemoteStoreProvider : StoreProvider;
 
 document.body.insertAdjacentHTML('afterbegin', SYMBOLS);
 createRoot(document.getElementById('root')!).render(
-  <Provider>
-    <App />
-  </Provider>,
+  <ErrorBoundary>
+    <Provider>
+      <App />
+    </Provider>
+  </ErrorBoundary>,
 );
