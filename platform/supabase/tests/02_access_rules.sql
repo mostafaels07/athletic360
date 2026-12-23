@@ -209,5 +209,29 @@ select test.refused($$select name from accounts$$, 'anonymous visitors cannot re
 select test.refused($$select name from workspaces$$, 'anonymous visitors cannot read workspaces');
 reset role;
 
+-- 15. Sending a report on WhatsApp: the owner receives it, nobody else is chosen, numbers stay on the server.
+select test.login('acc_ahmed', 'm16'); set role authenticated;
+create temp table snd as select start_report_send('ath_salma', 'en') as j, 'salma' as who;
+insert into snd select start_report_send('ath_youssef', 'ar'), 'youssef';
+select test.ok((select count(*) from snd) = 2, 'a lab tester can send reports');
+select test.refused($$select * from report_send_targets((select j->>'id' from snd limit 1))$$, 'the tester cannot read the phone numbers');
+select test.refused($$select finish_report_send((select j->>'id' from snd limit 1), 1)$$, 'the app cannot mark a report as sent');
+reset role; grant select on snd to service_role; grant usage on schema test to service_role; grant insert, select on test.results to service_role; grant usage on sequence test.results_n_seq to service_role; set role service_role;
+select test.ok((select array_agg(phone) from report_send_targets((select j->>'id' from snd where who = 'salma'))) = array['+201005550125'], 'an adult''s report goes to the athlete');
+select test.ok((select array_agg(phone) from report_send_targets((select j->>'id' from snd where who = 'youssef'))) = array['+201225550131'], 'a child''s report goes to the parent');
+select finish_report_send((select j->>'id' from snd where who = 'salma'), 1), finish_report_send((select j->>'id' from snd where who = 'youssef'), 0);
+reset role;
+select test.ok((select count(*) from audit where action = 'send' and actor_account_id = 'acc_ahmed') = 2, 'both sends are in the access history under the tester');
+select test.ok(exists (select 1 from notifications where account_id = 'acc_salma' and text like '%sent on WhatsApp%') and not exists (select 1 from notifications where account_id = 'acc_mona' and text like '%sent on WhatsApp%'), 'only a send that worked is announced');
+select test.login('acc_salma', (select id from memberships where account_id = 'acc_salma' and role = 'athlete')); set role authenticated;
+select test.ok(start_report_send('ath_salma', 'ar') is not null, 'the athlete can send it to their own WhatsApp');
+select test.refused($$select start_report_send('ath_youssef', 'ar')$$, 'but not someone else''s report');
+do $$ begin for i in 1..3 loop perform start_report_send('ath_salma', 'en'); end loop; end $$;
+select test.refused($$select start_report_send('ath_salma', 'en')$$, 'a sixth send within the hour is refused');
+reset role;
+select test.login('acc_maya', (select id from memberships where account_id = 'acc_maya' and status = 'active' order by id limit 1)); set role authenticated;
+select test.refused($$select start_report_send('ath_salma', 'en')$$, 'a coach cannot send an athlete''s report');
+reset role;
+
 select case when ok then 'PASS ' else 'FAIL ' end || name || coalesce('  [' || detail || ']', '') from test.results order by n;
 select count(*) filter (where ok) || ' passed, ' || count(*) filter (where not ok) || ' failed' as summary from test.results;

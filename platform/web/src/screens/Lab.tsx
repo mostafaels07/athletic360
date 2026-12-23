@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useStore, type ImportRow } from '../data/store';
+import { ReportActions } from './ReportActions';
 import { METRICS, metric } from '../data/metrics';
 import { Av, Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtDay, fmtTime, fmtVal, mLabel } from '../ui/ui';
 
@@ -140,7 +141,7 @@ export function Results() {
       </div>
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{s.tr('Recently published', 'اتنشر مؤخراً')}</h3>
-        {published.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return <a key={d.id} className="li click" href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div><Pill k="ok">✓</Pill></a>; })}
+        {published.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return <div key={d.id} className="li with-act"><a href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div></a>{published.find((x) => x.athleteId === d.athleteId) === d && <ReportActions a={a} small only="send" />}</div>; })}
       </div>
       <Modal open={!!r} onClose={() => setOpen(null)} title={r ? `${aName(s.db.athletes.find((x) => x.id === r.athleteId), s.lang)} · ${r.label}` : ''}>
         {r && <>

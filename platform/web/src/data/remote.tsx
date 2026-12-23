@@ -179,6 +179,12 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       setStudyStatus(st, status) { void call('set_study_status', { p_study: st, p_status: status }); },
       setConsent(a, p, on) { void call('set_consent', { p_athlete: a, p_purpose: p, p_on: on }); },
       markRead() { void call('mark_read', {}); },
+      async sendReport({ athleteId, pdf }) {
+        const body = new FormData();
+        body.append('athleteId', athleteId); body.append('lang', lang); body.append('pdf', pdf);
+        const { error } = await sb.functions.invoke('send-report', { body });
+        return { ok: !error };
+      },
       log(e) {
         if (['view', 'download', 'export', 'deny'].includes(e.action))
           void sb.rpc('log_event', { p_action: e.action, p_type: e.targetType, p_target: e.targetId, p_athlete: e.athleteId ?? null, p_reason: e.reason ?? null, p_outcome: e.outcome ?? 'ok' });

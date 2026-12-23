@@ -182,3 +182,18 @@ textarea.in{min-height:90px;resize:vertical}
   .rp2 .rp-tbl tr{break-inside:avoid}
   .rp-lrbar span+span{background:#ddd}
 }
+
+/* On-device PDF (src/pdf/makePdf.ts): each report page drawn at A4 size, 96 px per inch.
+   Same look as the print rules above, but as classes, so a phone screen gives the same pages. */
+.pdfpage{--ln:#d9dbe0;--ok:#1a9a5b;--bad:#d9362a;--mu:#6b6f78;color-scheme:light;width:794px;height:1123px;padding:38px;overflow:hidden;background:#fff;color:#111;font-family:var(--b);font-size:15px;line-height:1.45;text-align:start}
+[dir=rtl] .pdfpage{font-family:'Cairo','Inter',sans-serif}
+.pdfpage .card{background:#fff;color:#111;border:0;border-radius:0;padding:0!important;margin:0;width:718px;transform-origin:top center}
+.pdfpage .mu{color:#555}
+.pdfpage h1{font-size:28px}
+.pdfpage .rp-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.pdfpage .rp2 .hr{margin:8px 0}
+.pdfpage .rp2 .rp-h{font-size:16px}
+.pdfpage .rp2 .rp-p{margin:2px 0 4px}
+.pdfpage .rp2 .rp-tbl td{padding:1.5px 6px}
+.pdfpage .rp-lrbar span+span{background:#ddd}
+.li.with-act{flex-wrap:wrap}.li.with-act>a{display:flex;gap:12px;align-items:center;flex:1 1 230px;min-width:0;text-decoration:none}

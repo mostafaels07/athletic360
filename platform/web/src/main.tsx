@@ -4,6 +4,7 @@ import { RemoteStoreProvider } from './data/remote';
 import { backendConfig } from './data/backend';
 import { App } from './App';
 import { SYMBOLS } from './ui/symbols';
+import './fonts/fonts.css';
 import './styles.css';
 
 // Live mode when a database is configured (see data/backend.ts); demo mode otherwise.

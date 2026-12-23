@@ -52,8 +52,8 @@ supabase/
     _shared/import.ts    the file parser (CSV/TSV, quotes, decimal commas, date formats) + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/seed-from-preview.mjs
-  tests/                 database tests (81 role checks) and a live-mode browser test
-services/report-pdf/     Node + Playwright service that prints the same 2-page report as a PDF
+  tests/                 database tests (92 role checks) and a live-mode browser test
+services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
 How it fits together
@@ -72,18 +72,27 @@ How it fits together
 - **Import:** lab staff upload the TecnoBody export; columns map to our tests via `import_mappings`
   (editable). Results arrive as private drafts labelled T1, T2...; the tester checks and publishes.
   Unknown Athlete IDs are reported and skipped, never guessed.
-- **PDF:** `services/report-pdf` opens the platform page with the caller's own sign-in and prints the
-  report, so the PDF is exactly the 2 pages the app shows and only contains what that person may see.
+- **Report PDF:** made on the person's own phone or computer (`web/src/pdf/makePdf.ts`), with no server
+  and no running cost. *Share PDF* builds the 2-page file ahead of the tap and hands it to the phone's
+  share menu; where a browser has none, the file downloads. It draws the same component as the report
+  screen, so it only contains what that person may see. Unpublished lab drafts are left out.
+- **Send to the athlete:** *Send to <name>* has no contact picker. `send-report` stores the PDF in the
+  private bucket and sends it from the company's WhatsApp number to the athlete, or to the verified
+  guardian while the athlete is under 18. `start_report_send` checks the sender (lab tester, lab manager,
+  athlete or guardian; 5 an hour per athlete); phone numbers are read on the server only. In demo mode
+  the button is a labelled simulation.
+- `services/report-pdf` is no longer needed. It stays as an option for making PDFs with nobody present.
 
 Front end: with no database configured the app runs in **demo mode** (sample data in the browser,
 as on github.io). Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` at build time, or put
-`window.A360_CONFIG = { supabaseUrl, supabaseAnonKey, reportPdfUrl }` in the hosting page, and it
+`window.A360_CONFIG = { supabaseUrl, supabaseAnonKey }` in the hosting page, and it
 runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 81 allowed/refused cases across all roles.
-- `deno test supabase/functions/_shared/import_test.ts` checks the file parser.
+  and checks 92 allowed/refused cases across all roles.
+- `deno test supabase/functions/_shared/` checks the file parser and the WhatsApp message.
+- `node web/checks/share.cjs OUTDIR` checks Share, Send and Save on an Android-size screen in both languages.
 - `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
 
 ## Go 3: what is needed from the hosting
@@ -93,10 +102,13 @@ Tests (local, no real data)
    service role key (as a secret, never in chat), database password.
 2. Phone sign-in: an SMS/WhatsApp sender connected in Supabase Auth (Twilio Verify is the usual
    choice for Egypt; WhatsApp needs a Twilio WhatsApp sender).
-3. Somewhere to run the PDF service container (Fly.io, Render, Railway or Google Cloud Run).
+3. For *Send to <name>*: the same Twilio WhatsApp sender, plus one message template per language
+   (type media, two variables: first name, and the file part of the link after
+   `https://<project>.supabase.co/storage/v1/object/sign/`), approved by WhatsApp. Set the secrets listed
+   at the top of `functions/send-report/index.ts`. No PDF server is needed.
 4. The domain names for the platform (e.g. app.athlete360...) if not staying on github.io.
 5. The TecnoBody export sample, to fix the import column map.
 
-Then: `supabase db push`, deploy the `import-results` function, create the `reports` bucket (the
-migration does it), set the app's config, deploy the PDF service, and add the first lab manager with
+Then: `supabase db push`, deploy the `import-results` and `send-report` functions, create the `reports` bucket (the
+migration does it), set the app's config, and add the first lab manager with
 `select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.

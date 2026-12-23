@@ -31,6 +31,18 @@ export function controls(db: DB, accountId: string, athleteId: string): boolean 
   return controlledAthletes(db, accountId).some((a) => a.id === athleteId);
 }
 
+/** A report goes to the athlete, or to the guardian(s) while the athlete is under 18. Mirrored in the database. */
+export function isMinor(a: Athlete, at = today()): boolean {
+  const [y, m, d] = a.dob.slice(0, 10).split('-');
+  return at.slice(0, 10) < `${Number(y) + 18}-${m}-${d}`;
+}
+export function reportRecipients(db: DB, athleteId: string): string[] {
+  const a = db.athletes.find((x) => x.id === athleteId);
+  if (!a) return [];
+  const rel = isMinor(a) ? 'guardian' : 'self';
+  return db.authorities.filter((x) => x.athleteId === athleteId && x.relationship === rel && controls(db, x.controllerAccountId, athleteId)).map((x) => x.controllerAccountId);
+}
+
 export function grantIsLive(g: AccessGrant, at = today()): boolean {
   const d = at.slice(0, 10);
   return g.status === 'active' && !g.revokedAt && g.start <= d && g.expiry >= d;

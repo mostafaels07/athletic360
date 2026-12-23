@@ -305,7 +305,7 @@ export interface AuditEvent {
   workspaceId?: ID;
   action:
     | 'view' | 'export' | 'download' | 'approve' | 'decline' | 'create' | 'update'
-    | 'publish' | 'revoke' | 'invite' | 'accept' | 'sign_in' | 'check_in' | 'import' | 'deny';
+    | 'publish' | 'revoke' | 'invite' | 'accept' | 'sign_in' | 'check_in' | 'import' | 'deny' | 'send';
   targetType: string;
   targetId: ID;
   athleteId?: ID;

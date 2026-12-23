@@ -103,6 +103,8 @@ const P: Record<string, string> = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   back: 'M19 12H5M11 6l-6 6 6 6',
   x: 'M6 6l12 12M18 6L6 18',
+  send: 'M12 15V3M8 7l4-4 4 4M6 11H4v10h16V11h-2',
+  phone: 'M4 20l1.4-4A8.5 8.5 0 1 1 9 19.3zM9 9c0 3.5 2.5 6 6 6',
 };
 export function Icon({ n, s = 18 }: { n: keyof typeof P | string; s?: number }) {
   return (

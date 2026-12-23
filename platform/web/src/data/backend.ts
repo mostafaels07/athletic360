@@ -8,7 +8,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 declare global {
   interface Window {
-    A360_CONFIG?: { supabaseUrl?: string; supabaseAnonKey?: string; reportPdfUrl?: string };
+    A360_CONFIG?: { supabaseUrl?: string; supabaseAnonKey?: string };
     /** Set only by the PDF service: print one report with the caller's own sign-in. */
     __A360_PRINT__?: { accessToken: string; athleteId: string; lang: 'en' | 'ar' };
   }
@@ -32,14 +32,4 @@ export function supabase(): SupabaseClient {
       : createClient(c.url, c.anonKey, { auth: { persistSession: true, storageKey: 'a360-auth' } });
   }
   return client;
-}
-
-/** Live mode with the PDF service: returns the 2-page report PDF made on the server. */
-export async function serverPdf(athleteId: string, lang: 'en' | 'ar'): Promise<Blob | null> {
-  const url = (typeof window !== 'undefined' && window.A360_CONFIG?.reportPdfUrl) || import.meta.env.VITE_REPORT_PDF_URL;
-  if (!url || !backendConfig()) return null;
-  const { data } = await supabase().auth.getSession();
-  if (!data.session) return null;
-  const r = await fetch(url.replace(/\/$/, '') + '/report', { method: 'POST', headers: { Authorization: `Bearer ${data.session.access_token}`, 'content-type': 'application/json' }, body: JSON.stringify({ athleteId, lang }) });
-  return r.ok ? await r.blob() : null;
 }

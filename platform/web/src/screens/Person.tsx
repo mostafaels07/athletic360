@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../data/store';
 import { controlledAthletes, ROLE_LABEL, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
+import { ReportActions } from './ReportActions';
 import { METRICS, metric } from '../data/metrics';
 import {
   Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Spark, Stat, Steps, Visibility,
@@ -111,7 +112,7 @@ export function Home() {
         </div>
         <div className="card">
           <h3>{s.tr('Latest report', 'آخر تقرير')}</h3>
-          {report ? (<><p style={{ marginTop: 0 }}>{report.title}</p><p className="sm mu">{report.text}</p><a className="btn sm" href={`#/report/${a.id}`}><Icon n="doc" s={14} />{s.tr('Open report (PDF)', 'افتح التقرير (PDF)')}</a></>) : <p className="mu sm">{s.tr('Your report appears after your first lab assessment.', 'التقرير بيظهر بعد أول تقييم في المعمل.')}</p>}
+          {report ? (<><p style={{ marginTop: 0 }}>{report.title}</p><p className="sm mu">{report.text}</p><div className="row wrap"><ReportActions a={a} small /><a className="btn sm" href={`#/report/${a.id}`}><Icon n="doc" s={14} />{s.tr('Open report', 'افتح التقرير')}</a></div></>) : <p className="mu sm">{s.tr('Your report appears after your first lab assessment.', 'التقرير بيظهر بعد أول تقييم في المعمل.')}</p>}
         </div>
       </div>
     </div>
@@ -141,7 +142,7 @@ export function Passport() {
             <h1 style={{ margin: '2px 0' }}>{aName(a, s.lang)}</h1>
             <div className="num" style={{ fontSize: 20 }}>{a.code}</div>
             <div className="sm mu">{a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)} ({age(a.dob)}){a.dominance && <> · {s.tr(a.dominance === 'Right' ? 'Right-handed' : 'Left-handed', a.dominance === 'Right' ? 'أيمن' : 'أعسر')}</>}</div>
-            <a className="btn sm" style={{ marginTop: 10 }} href={`#/report/${a.id}`}><Icon n="doc" s={14} />{s.tr('Report PDF', 'تقرير PDF')}</a>
+            <div className="row wrap" style={{ marginTop: 10 }}><ReportActions a={a} small /><a className="btn sm" href={`#/report/${a.id}`}><Icon n="doc" s={14} />{s.tr('Open report', 'افتح التقرير')}</a></div>
           </div>
         </div>
         {affs.length > 0 && <div className="row wrap" style={{ marginTop: 12 }}>{affs.map((af) => { const w = s.db.workspaces.find((x) => x.id === af.workspaceId)!; return <Pill key={af.id} k={af.status === 'accepted' ? undefined : 'warn'}>{s.lang === 'ar' && w.nameAr ? w.nameAr : w.name} · {af.season}{af.status === 'pending' ? ` · ${s.tr('pending', 'في الانتظار')}` : ''}</Pill>; })}</div>}
@@ -632,7 +633,8 @@ export function Children() {
         return (
           <div key={k.id} className="card row wrap">
             <Av name={`${k.firstName} ${k.lastName}`} />
-            <div className="grow"><b>{aName(k, s.lang)}</b><div className="xs mu">{k.code} · {ageGroup(k.dob)} · {live} {s.tr('active permissions', 'صلاحيات سارية')}</div>{au?.validUntil && <div className="xs mu">{s.tr('Control passes to', 'التحكم بينتقل لـ')} {k.firstName} {s.tr('on', 'يوم')} {fmtDate(au.validUntil, s.lang)}</div>}</div>
+            <div className="grow" style={{ minWidth: 200 }}><b>{aName(k, s.lang)}</b><div className="xs mu">{k.code} · {ageGroup(k.dob)} · {live} {s.tr('active permissions', 'صلاحيات سارية')}</div>{au?.validUntil && <div className="xs mu">{s.tr('Control passes to', 'التحكم بينتقل لـ')} {k.firstName} {s.tr('on', 'يوم')} {fmtDate(au.validUntil, s.lang)}</div>}</div>
+            <ReportActions a={k} small only="share" />
             <button className="btn sm" onClick={() => s.setActiveAthlete(k.id)}>{s.tr('Open', 'افتح')}</button>
           </div>
         );
@@ -679,7 +681,7 @@ export function History() {
   const a = useActiveAthlete();
   if (!a) return <NoPassport />;
   const ev = s.db.audit.filter((e) => e.athleteId === a.id);
-  const verb: Record<string, [string, string]> = { view: ['viewed', 'شاف'], export: ['exported', 'صدّر'], download: ['downloaded', 'حمّل'], approve: ['approved', 'وافق على'], decline: ['declined', 'رفض'], create: ['created', 'أنشأ'], update: ['updated', 'عدّل'], publish: ['published', 'نشر'], revoke: ['ended', 'أنهى'], invite: ['sent a request for', 'بعت طلب لـ'], accept: ['accepted', 'قبل'], check_in: ['checked in', 'سجّل حضور'], deny: ['was refused', 'اترفض له'], import: ['imported', 'استورد'], sign_in: ['signed in', 'دخل'] };
+  const verb: Record<string, [string, string]> = { view: ['viewed', 'شاف'], export: ['exported', 'صدّر'], download: ['downloaded', 'حمّل'], approve: ['approved', 'وافق على'], decline: ['declined', 'رفض'], create: ['created', 'أنشأ'], update: ['updated', 'عدّل'], publish: ['published', 'نشر'], revoke: ['ended', 'أنهى'], invite: ['sent a request for', 'بعت طلب لـ'], accept: ['accepted', 'قبل'], check_in: ['checked in', 'سجّل حضور'], deny: ['was refused', 'اترفض له'], send: ['sent', 'بعت'], import: ['imported', 'استورد'], sign_in: ['signed in', 'دخل'] };
   return (
     <div className="col">
       <Back to="/access" />

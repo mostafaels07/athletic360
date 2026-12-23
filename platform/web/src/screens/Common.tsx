@@ -3,7 +3,8 @@ import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
 import { metric } from '../data/metrics';
 import { compareRows } from '../data/compare';
-import { serverPdf } from '../data/backend';
+import type { Athlete, PassportRecord } from '../data/types';
+import { ReportActions } from './ReportActions';
 import { ReportDetail } from './ReportDetail';
 import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
 
@@ -63,24 +64,26 @@ export function Notifications() {
   );
 }
 
-/** Printable assessment report. "Save as PDF" from the browser's print dialog; go 2 renders the PDF on the server. */
-export function Report({ id }: { id?: string }) {
+/** The records a report is built from. Unpublished lab drafts never reach a report. */
+export function useReport(a: Athlete | undefined) {
   const s = useStore();
-  const a = s.db.athletes.find((x) => x.id === id);
-  if (!a) return <Empty>{s.tr('Not found.', 'مش موجود.')}</Empty>;
-  const recs = visibleRecords(s.db, s.session, a.id);
+  const recs = a ? visibleRecords(s.db, s.session, a.id).filter((r) => r.visibility === 'published' || (r.type !== 'test_result' && r.type !== 'report')) : [];
   const tests = recs.filter((r) => r.type === 'test_result' && r.values?.length).sort((x, y) => (x.date < y.date ? -1 : 1));
-  if (!tests.length) return <div className="col"><Back to="/passport" /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
-  const last = tests[tests.length - 1];
+  return { recs, tests, last: tests[tests.length - 1] as PassportRecord | undefined };
+}
+
+/** The two pages of the assessment report. The screen, print and the shared PDF all draw this. */
+export function ReportPages({ a }: { a: Athlete }) {
+  const s = useStore();
+  const { recs, tests, last } = useReport(a);
+  if (!last) return null;
   const rep = recs.find((r) => r.type === 'report');
   const summ = recs.filter((r) => r.type === 'summary');
   const goals = recs.filter((r) => r.type === 'goal');
   const rows = compareRows(tests);
   const prevLabel = tests.length > 1 ? tests[tests.length - 2].label : '';
   return (
-    <div className="col" style={{ maxWidth: 820 }}>
-      <div className="row sb noprint"><Back to="/passport" /><button className="btn pri" onClick={async () => { s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id }); const pdf = s.mode === 'live' ? await serverPdf(a.id, s.lang) : null; if (pdf) { const u = URL.createObjectURL(pdf); const l = document.createElement('a'); l.href = u; l.download = `${a.code}-report-${last.label}-${s.lang}.pdf`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); return; } try { window.print(); } catch { /* blocked in some previews */ } }}><Icon n="doc" s={16} />{s.tr('Save as PDF', 'احفظ PDF')}</button></div>
-      <p className="xs mu noprint" style={{ margin: 0 }}>{s.tr('If nothing opens, this preview blocks printing. On the real site this saves a PDF.', 'لو مفيش حاجة فتحت، النسخة التجريبية دي بتمنع الطباعة. في الموقع الحقيقي ده بيحفظ PDF.')}</p>
+    <>
       <div className="card rp1" style={{ padding: 24 }} data-ready="1">
         <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
         <div className="row wrap top" style={{ gap: 24 }}>
@@ -101,6 +104,21 @@ export function Report({ id }: { id?: string }) {
         <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athlete 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future.', 'متقاسة بواسطة أخصائيي Athlete 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي.')}</p>
       </div>
       <ReportDetail a={a} tests={tests} sides={recs.filter((r) => r.values?.some((v) => v.side))} />
+    </>
+  );
+}
+
+/** Assessment report on screen, with Share, Send and Save. */
+export function Report({ id }: { id?: string }) {
+  const s = useStore();
+  const a = s.db.athletes.find((x) => x.id === id);
+  const { last } = useReport(a);
+  if (!a) return <Empty>{s.tr('Not found.', 'مش موجود.')}</Empty>;
+  if (!last) return <div className="col"><Back to="/passport" /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
+  return (
+    <div className="col" style={{ maxWidth: 820 }}>
+      <div className="row sb wrap noprint"><Back to="/passport" /><ReportActions a={a} save /></div>
+      <ReportPages a={a} />
     </div>
   );
 }

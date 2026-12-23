@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { seed } from './seed';
 import type { AccessGrant, AuditEvent, Booking, DB, GrantAction, Invitation, PassportRecord, Team, Athlete, StudyObservation } from './types';
-import { activeMembership, controls, canRead, canDo, type Session, today } from './access';
+import { activeMembership, controls, canRead, canDo, reportRecipients, type Session, today } from './access';
 
 // Preview store: keeps everything in this browser (localStorage). Go 2 swaps these
 // actions for calls to the real back end with the same names and arguments.
 
-const DB_KEY = 'a360-platform-db-v2';
+const DB_KEY = 'a360-platform-db-v3';
 const SES_KEY = 'a360-platform-session-v1';
 const LANG_KEY = 'a360-platform-lang';
 
@@ -87,6 +87,9 @@ export interface Store {
   // consents, notifications
   setConsent(athleteId: string, purpose: 'testing' | 'data_processing' | 'research_contact' | 'marketing' | 'photos', on: boolean): void;
   markRead(): void;
+  /** Send the report PDF to the person who owns it (the athlete, or the parent of a child). Nobody picks a
+   *  contact and staff never see the number. Demo mode sends nothing outside the app. */
+  sendReport(input: { athleteId: string; pdf: File }): Promise<{ ok: boolean; simulated?: boolean }>;
   log(e: Omit<AuditEvent, 'id' | 'at' | 'actorAccountId' | 'workspaceId' | 'outcome'> & { outcome?: 'ok' | 'denied' }): void;
   reset(): void;
   // convenience
@@ -417,6 +420,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
       },
       markRead() { mutate((d) => d.notifications.forEach((n) => { if (n.accountId === session?.accountId) n.read = true; })); },
+      async sendReport({ athleteId }) {
+        const to = reportRecipients(db, athleteId);
+        if (!to.length) return { ok: false };
+        mutate((d) => {
+          to.filter((id) => id !== session?.accountId).forEach((id) => notify(d, id, `The lab sent ${athleteName(athleteId)}'s report PDF. (Preview: no WhatsApp message was sent.)`, `المعمل بعت تقرير ${athleteName(athleteId)} PDF. (تجربة: مفيش رسالة واتساب اتبعتت.)`, `/report/${athleteId}`));
+          audit(d, { action: 'send', targetType: 'report', targetId: athleteId, athleteId, reason: 'Preview: simulated' });
+        });
+        return { ok: true, simulated: true };
+      },
       log(e) { mutate((d) => audit(d, e)); },
       reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); location.hash = '#/'; },
       read: (r: PassportRecord) => canRead(db, session, r),

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, canDo, grantIsLive, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
 import type { GrantAction, PassportRecord } from '../data/types';
+import { ReportActions } from './ReportActions';
 import { METRICS, metric } from '../data/metrics';
 import { ACTION_LABEL } from './Person';
 import { Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Visibility, aName, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, typeLabel } from '../ui/ui';
@@ -70,6 +71,7 @@ export function AthleteView({ id }: { id?: string }) {
         <Av name={`${a.firstName} ${a.lastName}`} lg />
         <div className="grow"><div className="xs mu">{a.code} · {ageGroup(a.dob)} · {a.sports.map((x) => sport(x, s.lang)).join(', ')}</div><h1>{aName(a, s.lang)}</h1></div>
         <div className="row wrap">
+          {(m.role === 'tester' || m.role === 'lab_admin') && <ReportActions a={a} only="send" />}
           {m.role !== 'tester' && <button className="btn" onClick={() => setReq(true)}><Icon n="share" s={16} />{s.tr('Request access', 'اطلب صلاحية')}</button>}
           {can('write_goal') && <button className="btn" onClick={() => setWrite('goal')}><Icon n="target" s={16} />{s.tr('Add goal', 'ضيف هدف')}</button>}
           {can('write_training_note') && <button className="btn" onClick={() => setWrite('training_note')}><Icon n="doc" s={16} />{s.tr('Training note', 'ملاحظة تدريب')}</button>}
