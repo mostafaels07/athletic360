@@ -4,6 +4,7 @@ import { supabase } from './backend';
 import type { DB, PassportRecord } from './types';
 import type { Session } from './access';
 import { canRead } from './access';
+import { cairoToUtc } from './schedule';
 
 // Live store: same Store interface as the demo, backed by the database.
 // Reading: one snapshot of everything the database rules let this person see.
@@ -23,20 +24,23 @@ const TABLES: [keyof DB, string, string][] = [
   ['authorities', 'authorities', '*'], ['invitations', 'invitations', '*'], ['teams', 'teams', '*'],
   ['affiliations', 'affiliations', '*'], ['grants', 'grants', '*'], ['records', 'records', '*'],
   ['episodes', 'episodes', '*'], ['locations', 'locations', '*'], ['packages', 'packages', '*'],
-  ['slots', 'slots', '*'], ['bookings', 'bookings', '*'], ['testingDays', 'testing_days', '*'],
+  ['slots', 'slots', '*'], ['bookings', 'bookings', '*'],
+  ['scheduleRules', 'schedule_rules', '*'], ['scheduleBlocks', 'schedule_blocks', '*'], ['scheduleManagers', 'schedule_managers', '*'], ['testingDays', 'testing_days', '*'],
   ['studies', 'studies', '*'], ['enrollments', 'enrollments', '*'], ['identityLinks', 'identity_links', '*'],
   ['observations', 'observations', '*'], ['consents', 'consents', '*'], ['audit', 'audit', '*'],
   ['notifications', 'notifications', '*'],
 ];
 
-const empty = (): DB => ({ accounts: [], workspaces: [], memberships: [], athletes: [], authorities: [], invitations: [], teams: [], affiliations: [], grants: [], records: [], episodes: [], locations: [], packages: [], slots: [], bookings: [], testingDays: [], studies: [], enrollments: [], identityLinks: [], observations: [], consents: [], audit: [], notifications: [], seq: 0 });
+const empty = (): DB => ({ accounts: [], workspaces: [], memberships: [], athletes: [], authorities: [], invitations: [], teams: [], affiliations: [], grants: [], records: [], episodes: [], locations: [], packages: [], slots: [], scheduleRules: [], scheduleBlocks: [], scheduleManagers: [], bookings: [], testingDays: [], studies: [], enrollments: [], identityLinks: [], observations: [], consents: [], audit: [], notifications: [], seq: 0 });
 
 export async function loadSnapshot(): Promise<{ db: DB; session: Session | null }> {
   const sb = supabase();
   const { data: me } = await sb.rpc('my_account');
   const db = empty();
+  await sb.rpc('fill_schedule'); // keeps the coming weeks open for booking
   const results = await Promise.all(TABLES.map(([, t, cols]) => {
     let q = sb.from(t).select(cols).limit(5000);
+    if (t === 'slots') q = q.gte('start', new Date(Date.now() - 60 * 864e5).toISOString()).order('start');
     if (t === 'audit' || t === 'notifications') q = q.order('at', { ascending: false }).limit(300);
     return q;
   }));
@@ -116,6 +120,10 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       if (opts.reload !== false) await reload(); else setBusy(false);
       return data as T;
     }
+    /** For actions with no result: true when the database accepted it. */
+    const did = async (fn: string, args: Record<string, unknown>) => { let ok = false; await call(fn, args, { onDone: () => { ok = true; } }); return ok; };
+    /** The database has queued a WhatsApp message; this asks the server to send it now. */
+    const sendMessages = (recordId?: string) => sb.functions.invoke<{ status: string }>('send-messages', { body: { recordId } });
     const goHome = () => { location.hash = '#/'; };
 
     return {
@@ -163,14 +171,21 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         if (!id) setToast(tr('Not allowed: no active grant for this action.', 'غير مسموح: لا يوجد تصريح ساري لهذا الإجراء.'));
         return id ?? null;
       },
+      async saveScheduleRule(r) { return did('save_schedule_rule', { p_location: r.locationId, p_hours: r.hours, p_minutes: r.slotMinutes, p_capacity: r.capacity, p_weeks: r.weeksAhead }); },
+      async addSlot(i) { return did('add_slot', { p_location: i.locationId, p_start: cairoToUtc(i.day, i.time), p_minutes: i.minutes, p_capacity: i.capacity }); },
+      setSlotCapacity(x, c) { void call('set_slot_capacity', { p_slot: x, p_capacity: c }); },
+      async blockTime(i) { return did('block_time', { p_location: i.locationId, p_start: i.start, p_end: i.end, p_reason: i.reason ?? null }); },
+      unblockTime(b) { void call('unblock_time', { p_block: b }); },
+      async moveBooking(b, x) { const ok = await did('move_booking', { p_booking: b, p_slot: x }); if (ok) void sendMessages(); return ok; },
+      setScheduleManager(a, l, on) { void call('set_schedule_manager', { p_account: a, p_location: l, p_on: on }); },
+      async addLocation(i) { return did('add_location', { p_name: i.name, p_name_ar: i.nameAr, p_area: i.area, p_area_ar: i.areaAr }); },
+      async inviteStaff(i) { return did('invite_staff', { p_contact: i.contact, p_role: i.role, p_locations: i.locationIds }); },
+      respondStaff(i, ok) { void call('respond_staff', { p_invitation: i, p_accept: ok }); },
       async publishRecord(r) {
         const test = db.records.find((x) => x.id === r)?.type === 'test_result';
-        let done = false;
-        await call('publish_record', { p_record: r }, { onDone: () => { done = true; } });
-        if (!done) return 'failed';
+        if (!(await did('publish_record', { p_record: r }))) return 'failed';
         if (!test) return 'none';
-        // The message is already queued by the database; this asks the server to send it now.
-        const sent = await sb.functions.invoke<{ status: string }>('results-ready', { body: { recordId: r } });
+        const sent = await sendMessages(r);
         // 'none' = this athlete was told a few minutes ago about another session.
         return sent.error ? 'waiting' : sent.data?.status === 'sent' ? 'sent' : sent.data?.status === 'none' ? 'none' : 'waiting';
       },

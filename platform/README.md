@@ -52,7 +52,7 @@ supabase/
     _shared/import.ts    the file parser (CSV/TSV, quotes, decimal commas, date formats) + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/seed-from-preview.mjs
-  tests/                 database tests (92 role checks) and a live-mode browser test
+  tests/                 database tests (123 role checks) and a live-mode browser test
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -77,10 +77,16 @@ How it fits together
   share menu; where a browser has none, the file downloads. It draws the same component as the report
   screen, so it only contains what that person may see. Unpublished lab drafts are left out.
 - **Results are ready:** publishing a lab test puts a WhatsApp message in a queue in the same database step
-  (`publish_record`, table `result_messages`), and the `results-ready` function sends it. It goes to the
+  (`publish_record`, table `whatsapp_messages`), and the `send-messages` function sends it. It goes to the
   athlete, or to the verified guardian while the athlete is under 18. It holds no results, only a link to
   sign in. Sessions published together send one message; failed ones are retried up to 3 times. Phone
   numbers are read on the server only. In demo mode the message is shown, not sent.
+- **Schedule:** slots come from each location's weekly hours (Cairo time, follows summer time) and are kept
+  open some weeks ahead by `fill_schedule`. Head office (`lab_admin`) puts people in charge of single
+  locations on the Team page (`schedule_managers`); only they and head office can change hours, add or
+  block times, and move or cancel bookings there. People already booked in a blocked time stay until
+  someone moves or cancels them, and are told in the app and on WhatsApp. Staff join by invitation to
+  their mobile number (`invite_staff`, `respond_staff`).
 - `services/report-pdf` is no longer needed. It stays as an option for making PDFs with nobody present.
 
 Front end: with no database configured the app runs in **demo mode** (sample data in the browser,
@@ -90,9 +96,10 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 92 allowed/refused cases across all roles.
+  and checks 123 allowed/refused cases across all roles.
 - `deno test supabase/functions/_shared/` checks the file parser and the WhatsApp message.
 - `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
+- `node web/checks/schedule.cjs OUTDIR` checks the schedule, team and booking screens.
 - `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
 
 ## Go 3: what is needed from the hosting
@@ -102,12 +109,13 @@ Tests (local, no real data)
    service role key (as a secret, never in chat), database password.
 2. Phone sign-in: an SMS/WhatsApp sender connected in Supabase Auth (Twilio Verify is the usual
    choice for Egypt; WhatsApp needs a Twilio WhatsApp sender).
-3. For the "results are ready" message: the same Twilio WhatsApp sender, plus one text template per language
-   with a link button to the platform and one variable (the athlete's first name), approved by WhatsApp.
-   Set the secrets listed at the top of `functions/results-ready/index.ts`. No PDF server is needed.
+3. For the automatic messages (results ready, session moved, session cancelled): the same Twilio WhatsApp
+   sender, plus one text template per message and language (6 in all), each with a link button to the
+   platform, approved by WhatsApp. The variables are listed in `functions/_shared/whatsapp.ts`.
+   Set the secrets listed at the top of `functions/send-messages/index.ts`. No PDF server is needed.
 4. The domain names for the platform (e.g. app.athlete360...) if not staying on github.io.
 5. The TecnoBody export sample, to fix the import column map.
 
-Then: `supabase db push`, deploy the `import-results` and `results-ready` functions, create the `reports` bucket (the
-migration does it), set the app's config, and add the first lab manager with
+Then: `supabase db push`, deploy the `import-results` and `send-messages` functions, create the `reports` bucket (the
+migration does it), set the app's config, and add the first head office account with
 `select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.

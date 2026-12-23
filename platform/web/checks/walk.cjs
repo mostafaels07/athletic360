@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 (async () => {
 const url = 'file://' + require('path').resolve(__dirname, '../dist/index.html');
-const personas = ['acc_salma','acc_mona','acc_omar','acc_maya','acc_karim','acc_hany','acc_rania','acc_tarek','acc_dina','acc_sherif','acc_aya','acc_hesham','acc_ahmed'];
+const personas = ['acc_salma','acc_mona','acc_omar','acc_maya','acc_karim','acc_hany','acc_rania','acc_tarek','acc_dina','acc_sherif','acc_aya','acc_hesham','acc_ahmed','acc_nadia','acc_khaled'];
 const extra = { acc_salma:['/record/r_s_t9','/share','/history','/goals','/consents','/report/ath_salma','/notifications'], acc_mona:['/children','/report/ath_youssef'], acc_maya:['/athlete/ath_omar','/athlete/ath_salma'], acc_tarek:['/episode/ep_e7','/athlete/ath_salma'], acc_hany:['/family-report/ath_youssef'] };
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 390, height: 844 } });
@@ -15,7 +15,7 @@ for (const lang of ['en','ar']) {
     await p.evaluate(id => { const s = { accountId: id, membershipId: null }; localStorage.setItem('a360-platform-session-v1', 'null'); }, id);
     await p.goto(url + '#/'); await p.reload();
     // sign in through the persona button
-    const name = await p.evaluate(id => JSON.parse(localStorage.getItem('a360-platform-db-v1')||'null')?.accounts?.find(a=>a.id===id)?.name, id);
+    const name = await p.evaluate(id => JSON.parse(localStorage.getItem('a360-platform-db-v4')||'null')?.accounts?.find(a=>a.id===id)?.name, id);
     await p.locator('button.persona', { hasText: name }).first().click();
     await p.waitForTimeout(150);
     const links = await p.$$eval('nav.tabs a', as => as.map(a => a.getAttribute('href')));

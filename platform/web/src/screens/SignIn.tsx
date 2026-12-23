@@ -17,7 +17,9 @@ const PERSONAS: { id: string; en: string; ar: string }[] = [
   { id: 'acc_sherif', en: 'Rehab centre clinician.', ar: 'أخصائي في مركز تأهيل.' },
   { id: 'acc_aya', en: 'Researcher (coded study data only).', ar: 'باحثة (بيانات دراسة مُرمزة فقط).' },
   { id: 'acc_hesham', en: 'University and study coordinator.', ar: 'منسق الجامعة والدراسة.' },
-  { id: 'acc_ahmed', en: 'Athlete 360° lab tester and manager.', ar: 'أخصائي قياس ومدير معمل Athlete 360°.' },
+  { id: 'acc_nadia', en: 'Head of technology. Decides who runs each location’s schedule.', ar: 'مسؤولة التكنولوجيا. بتحدد مين مسؤول عن مواعيد كل مكان.' },
+  { id: 'acc_khaled', en: 'In charge of the New Cairo lab: opens and blocks times.', ar: 'مسؤول معمل القاهرة الجديدة: بيفتح ويقفل المواعيد.' },
+  { id: 'acc_ahmed', en: 'Athlete 360° lab tester: imports and publishes results.', ar: 'أخصائي قياس في معمل Athlete 360°: بيستورد وينشر النتايج.' },
 ];
 
 export function SignIn() {

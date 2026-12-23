@@ -83,7 +83,21 @@ const server = http.createServer((req, res) => {
   await p.goto(base + '#/results'); await p.waitForTimeout(500);
   await p.locator('.li', { hasText: 'Salma' }).locator('button', { hasText: 'Review' }).first().click();
   await p.locator('.modal button', { hasText: 'Publish and tell Salma' }).click(); await p.waitForSelector('[data-told="waiting"]', { timeout: 8000 });
-  t('live: publishing queues one WhatsApp message; with no sender connected the screen says it is waiting', sql("select count(*) from result_messages where athlete_id='ath_salma' and status='queued'") === '1');
+  t('live: publishing queues one WhatsApp message; with no sender connected the screen says it is waiting', sql("select count(*) from whatsapp_messages where athlete_id='ath_salma' and status='queued'") === '1');
+  await ctx.close();
+
+  // Schedule: head office puts the tester in charge of one location; the tester blocks a time there.
+  ({ p, ctx } = await as('acc_nadia', 'm17'));
+  await p.goto(base + '#/team'); await p.locator('[data-person="acc_ahmed"] label', { hasText: 'Sheikh Zayed' }).click(); await p.waitForTimeout(1200);
+  t('live: head office puts someone in charge of a location', sql("select count(*) from schedule_managers where account_id='acc_ahmed' and location_id='loc_zayed'") === '1');
+  await ctx.close();
+  ({ p, ctx } = await as('acc_ahmed', 'm16'));
+  await p.goto(base + '#/schedule'); await p.waitForTimeout(400);
+  t('live: the schedule page shows who is in charge', /You run this schedule/.test(await text(p)) && /Ahmed Zaki/.test(await text(p)));
+  await p.locator('button', { hasText: 'Block time' }).click(); await p.locator('.modal .btn.pri').click(); await p.waitForTimeout(1200);
+  t('live: blocking a day reaches the database', sql("select count(*) from schedule_blocks where location_id='loc_zayed' and created_by='acc_ahmed'") === '1');
+  await p.locator('button', { hasText: 'Opening hours' }).click(); await p.locator('.modal label', { hasText: 'Sunday' }).locator('input').check(); await p.locator('.modal .btn.pri').click(); await p.waitForTimeout(1500);
+  t('live: new opening hours make slots', Number(sql("select count(*) from slots where location_id='loc_zayed' and extract(dow from start at time zone 'Africa/Cairo')=0")) > 3);
   await ctx.close();
 
   // Arabic, as a guardian.

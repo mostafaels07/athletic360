@@ -26,6 +26,13 @@ export function Account() {
           </button>
         ); })}
       </div>
+      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && (i.recipientAccountId === me.id || i.recipientContact.replace(/\D/g, '').slice(-10) === me.phone.replace(/\D/g, '').slice(-10))).map((i) => (
+        <div key={i.id} className="card hi" data-staff-invite={i.id}>
+          <h3>{s.tr('Join the lab team', 'انضم لفريق المعمل')}</h3>
+          <p style={{ marginTop: 0 }}>{s.db.workspaces.find((w) => w.id === i.fromWorkspaceId)?.name} · {s.tr(...ROLE_LABEL[i.role!])}{i.locationIds?.length ? ` · ${s.tr('in charge of the schedule at', 'مسؤول عن مواعيد')} ${i.locationIds.map((q) => s.db.locations.find((l) => l.id === q)).map((l) => (s.lang === 'ar' ? l?.areaAr : l?.area)).join(', ')}` : ''}</p>
+          <div className="row"><button className="btn pri sm" onClick={() => { s.respondStaff(i.id, true); s.say(s.tr('You joined. Switch to the lab below.', 'انضميت. حوّل للمعمل من تحت.')); }}>{s.tr('Join', 'انضم')}</button><button className="btn sm" onClick={() => s.respondStaff(i.id, false)}>{s.tr('Decline', 'ارفض')}</button></div>
+        </div>
+      ))}
       {person && (
         <div className="card" style={{ padding: '4px 14px' }}>
           {cur.role === 'guardian' && <a className="li click" href="#/children"><Icon n="users" /><div className="grow">{s.tr('My children', 'أولادي')}<div className="xs mu">{controlledAthletes(s.db, me.id).length} {s.tr('linked', 'مربوطين')}</div></div><Icon n="arrow" s={16} /></a>}

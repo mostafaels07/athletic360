@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../data/store';
 import { controlledAthletes, ROLE_LABEL, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
+import { cairoDay, free } from '../data/schedule';
+import { LocationTabs } from './Schedule';
 import { ReportActions } from './ReportActions';
 import { METRICS, metric } from '../data/metrics';
 import {
@@ -481,12 +483,16 @@ export function Book() {
   const [pk, setPk] = useState('pk_base');
   const [slot, setSlot] = useState('');
   const [day, setDay] = useState('');
+  const [lab, setLab] = useState('');
   const [safe, setSafe] = useState<Record<string, boolean | undefined>>({});
   const [cancel, setCancel] = useState<string | null>(null);
   if (!a) return <NoPassport />;
   const mine = s.db.bookings.filter((b) => b.athleteId === a.id && b.status !== 'cancelled').map((b) => ({ b, sl: s.db.slots.find((x) => x.id === b.slotId) })).filter((x) => x.sl);
-  const days = [...new Set(s.db.slots.map((x) => x.start.slice(0, 10)))].slice(0, 14);
-  const curDay = day || days[0];
+  const labs = s.db.locations.filter((l) => l.kind === 'lab' && s.db.slots.some((x) => x.locationId === l.id && free(x) > 0));
+  const loc = labs.find((l) => l.id === lab) ?? labs[0];
+  const open = s.db.slots.filter((x) => x.locationId === loc?.id && !x.blocked && x.capacity > 0 && Date.parse(x.start) > Date.now());
+  const days = [...new Set(open.map((x) => cairoDay(x.start)))];
+  const curDay = days.includes(day) ? day : days[0];
   const qs: [string, string, string][] = [
     ['q1', 'Has a doctor ever told you not to do strenuous exercise?', 'هل قال لك دكتور قبل كده متعملش مجهود بدني عنيف؟'],
     ['q2', 'Do you have pain or an injury right now?', 'عندك ألم أو إصابة دلوقتي؟'],
@@ -504,7 +510,7 @@ export function Book() {
         <div className="card">
           <h3>{s.tr('Your bookings', 'حجوزاتك')}</h3>
           {mine.map(({ b, sl: x }) => (
-            <div key={b.id} className="li"><Icon n="cal" /><div className="grow"><div>{fmtDay(x!.start, s.lang)} · {fmtTime(x!.start, s.lang)}</div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((q) => q.id === b.packageId)?.nameAr : s.db.packages.find((q) => q.id === b.packageId)?.name} · {s.tr('pay at the lab', 'الدفع في المعمل')}</div></div><Pill k={b.status === 'confirmed' ? 'ok' : undefined}>{b.status}</Pill>{b.status === 'confirmed' && <button className="btn sm ghost" onClick={() => setCancel(b.id)}>{s.tr('Cancel', 'إلغاء')}</button>}</div>
+            <div key={b.id} className="li"><Icon n="cal" /><div className="grow"><div>{fmtDay(x!.start, s.lang)} · {fmtTime(x!.start, s.lang)} · {(() => { const l = s.db.locations.find((q) => q.id === x!.locationId); return s.lang === 'ar' ? l?.areaAr : l?.area; })()}</div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((q) => q.id === b.packageId)?.nameAr : s.db.packages.find((q) => q.id === b.packageId)?.name} · {s.tr('pay at the lab', 'الدفع في المعمل')}</div></div><Pill k={b.status === 'confirmed' ? 'ok' : undefined}>{b.status}</Pill>{b.status === 'confirmed' && <button className="btn sm ghost" onClick={() => setCancel(b.id)}>{s.tr('Cancel', 'إلغاء')}</button>}</div>
           ))}
         </div>
       )}
@@ -527,10 +533,12 @@ export function Book() {
       )}
       {step === 1 && (
         <>
-          <h3>{s.tr('2. Pick a time at the New Cairo lab', '٢. اختار ميعاد في معمل القاهرة الجديدة')}</h3>
+          <h3>{s.tr('2. Pick a place and a time', '٢. اختار المكان والميعاد')}</h3>
+          <LocationTabs list={labs} value={loc?.id ?? ''} onChange={(l) => { setLab(l); setDay(''); setSlot(''); }} />
+          {!loc && <Empty>{s.tr('No times are open right now. Please check again soon.', 'مفيش مواعيد مفتوحة دلوقتي. جرب تاني قريب.')}</Empty>}
           <div className="row" style={{ overflowX: 'auto', paddingBottom: 4 }}>{days.map((d) => <button key={d} className={`btn sm ${curDay === d ? 'pri' : ''}`} onClick={() => { setDay(d); setSlot(''); }}>{fmtDay(d + 'T12:00:00Z', s.lang)}</button>)}</div>
           <div className="grid g3">
-            {s.db.slots.filter((x) => x.start.startsWith(curDay)).map((x) => { const full = x.booked >= x.capacity; return (
+            {open.filter((x) => cairoDay(x.start) === curDay).map((x) => { const full = x.booked >= x.capacity; return (
               <button key={x.id} disabled={full} className={`card ${slot === x.id ? 'hi' : ''}`} style={{ cursor: full ? 'not-allowed' : 'pointer', opacity: full ? 0.45 : 1, textAlign: 'start' }} onClick={() => setSlot(x.id)}>
                 <div className="num" style={{ fontSize: 26 }}>{fmtTime(x.start, s.lang)}</div>
                 <div className="xs mu">{full ? s.tr('Full', 'كامل') : x.capacity - x.booked === 1 ? s.tr('1 place left', 'مكان واحد فاضي') : `${x.capacity - x.booked} ${s.tr('places left', 'أماكن فاضية')}`}</div>
@@ -560,12 +568,12 @@ export function Book() {
               <dt>{s.tr('Athlete', 'الرياضي')}</dt><dd><b>{aName(a, s.lang)}</b> · {a.code}</dd>
               <dt>{s.tr('Package', 'الباقة')}</dt><dd>{s.lang === 'ar' ? p.nameAr : p.name} · {p.minutes} {s.tr('min', 'دقيقة')}</dd>
               <dt>{s.tr('When', 'إمتى')}</dt><dd>{fmtDay(sl.start, s.lang)} · {fmtTime(sl.start, s.lang)} ({s.tr('Cairo time', 'بتوقيت القاهرة')})</dd>
-              <dt>{s.tr('Where', 'فين')}</dt><dd>{s.lang === 'ar' ? s.db.locations[0].nameAr : s.db.locations[0].name}</dd>
+              <dt>{s.tr('Where', 'فين')}</dt><dd>{(() => { const l = s.db.locations.find((x) => x.id === sl.locationId); return s.lang === 'ar' ? l?.nameAr : l?.name; })()}</dd>
               <dt>{s.tr('Payment', 'الدفع')}</dt><dd>{s.tr('Pay at the lab', 'الدفع في المعمل')}</dd>
             </dl>
           </div>
           <p className="xs mu">{s.tr('We confirm on WhatsApp. Wear sports clothes and trainers; arrive 10 minutes early.', 'هنأكدلك على واتساب. البس لبس رياضي وكوتشي، وتعالى قبل الميعاد بـ 10 دقايق.')}</p>
-          <div className="row"><button className="btn ghost" onClick={() => setStep(2)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" onClick={() => { s.book({ athleteId: a.id, slotId: slot, packageId: pk, safetyCheckDone: true }); s.say(s.tr('Booked. See you at the lab.', 'تم الحجز. نشوفك في المعمل.')); setStep(0); setSlot(''); setSafe({}); }}>{s.tr('Confirm booking', 'أكد الحجز')}</button></div>
+          <div className="row"><button className="btn ghost" onClick={() => setStep(2)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" onClick={async () => { if (free(sl) < 1) { s.say(s.tr('That time has just been taken. Pick another.', 'الميعاد ده لسه محجوز. اختار غيره.')); setSlot(''); setStep(1); return; } if (!(await s.book({ athleteId: a.id, slotId: slot, packageId: pk, safetyCheckDone: true }))) return; s.say(s.tr('Booked. See you at the lab.', 'تم الحجز. نشوفك في المعمل.')); setStep(0); setSlot(''); setSafe({}); }}>{s.tr('Confirm booking', 'أكد الحجز')}</button></div>
         </>
       )}
       <Modal open={!!cancel} onClose={() => setCancel(null)} title={s.tr('Cancel this booking?', 'تلغي الحجز ده؟')}>

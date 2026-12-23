@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore, type ImportRow, type MessageState } from '../data/store';
 import type { PassportRecord } from '../data/types';
-import { isMinor } from '../data/access';
+import { activeMembership, isMinor } from '../data/access';
 import { METRICS, metric } from '../data/metrics';
 import { Av, Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtDay, fmtTime, fmtVal, mLabel } from '../ui/ui';
 
@@ -20,14 +20,14 @@ export function CheckIn() {
       <div className="grid g3">
         <Stat v={upcoming.length} l={s.tr('Upcoming sessions', 'جلسات جاية')} />
         <Stat v={upcoming.filter((x) => !x.b.safetyCheckDone).length} l={s.tr('Safety check missing', 'فحص الأمان ناقص')} />
-        <Stat v={drafts} l={s.tr('Results waiting to publish', 'نتايج مستنية النشر')} sub={<a href="#/results">{s.tr('Review', 'راجع')}</a>} />
+        {activeMembership(s.db, s.session)?.role !== 'reception' && <Stat v={drafts} l={s.tr('Results waiting to publish', 'نتايج مستنية النشر')} sub={<a href="#/results">{s.tr('Review', 'راجع')}</a>} />}
       </div>
       <div className="card" style={{ padding: '4px 14px' }}>
         {upcoming.map(({ b, sl, a }) => (
           <div key={b.id} className="li wrap">
             <div style={{ width: 92 }}><div className="num" style={{ fontSize: 20 }}>{fmtTime(sl.start, s.lang)}</div><div className="xs mu">{fmtDay(sl.start, s.lang)}</div></div>
             <Av name={`${a.firstName} ${a.lastName}`} />
-            <div className="grow" style={{ minWidth: 160 }}><div>{aName(a, s.lang)} <span className="xs mu">{a.code}</span></div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((p) => p.id === b.packageId)?.nameAr : s.db.packages.find((p) => p.id === b.packageId)?.name} · {s.tr('pay at the lab', 'الدفع في المعمل')}</div></div>
+            <div className="grow" style={{ minWidth: 160 }}><div>{aName(a, s.lang)} <span className="xs mu">{a.code}</span></div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((p) => p.id === b.packageId)?.nameAr : s.db.packages.find((p) => p.id === b.packageId)?.name} · {(() => { const l = s.db.locations.find((x) => x.id === sl.locationId); return s.lang === 'ar' ? l?.areaAr : l?.area; })()}</div></div>
             {!b.safetyCheckDone && <Pill k="warn">{s.tr('safety check at desk', 'فحص الأمان عند المكتب')}</Pill>}
             {b.status === 'checked_in' ? <Pill k="ok">✓ {s.tr('checked in', 'حضر')}</Pill> : <button className="btn sm pri" onClick={() => { s.checkIn(b.id); s.say(s.tr('Checked in. Paper health questionnaire at the desk.', 'حضر. استبيان الصحة الورقي عند المكتب.')); }}>{s.tr('Check in', 'تسجيل حضور')}</button>}
           </div>

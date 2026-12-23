@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { seed } from './seed';
-import type { AccessGrant, AuditEvent, Booking, DB, GrantAction, Invitation, PassportRecord, Team, Athlete, StudyObservation } from './types';
+import type { AccessGrant, AuditEvent, Booking, DB, GrantAction, Invitation, PassportRecord, Role, ScheduleRule, Team, Athlete, StudyObservation } from './types';
+import { applyRule, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
 import { activeMembership, controls, canRead, canDo, reportRecipients, type Session, today } from './access';
 
 // Preview store: keeps everything in this browser (localStorage). Go 2 swaps these
 // actions for calls to the real back end with the same names and arguments.
 
-const DB_KEY = 'a360-platform-db-v3';
+const DB_KEY = 'a360-platform-db-v4';
 const SES_KEY = 'a360-platform-session-v1';
 const LANG_KEY = 'a360-platform-lang';
 
@@ -68,6 +69,19 @@ export interface Store {
   book(input: { athleteId: string; slotId: string; packageId: string; safetyCheckDone: boolean }): Promise<string | null>;
   cancelBooking(bookingId: string): void;
   checkIn(bookingId: string): void;
+  // schedule: only for head office and the people it put in charge of that location (see data/schedule.ts)
+  saveScheduleRule(rule: ScheduleRule): Promise<boolean>;
+  addSlot(input: { locationId: string; day: string; time: string; minutes: number; capacity: number }): Promise<boolean>;
+  setSlotCapacity(slotId: string, capacity: number): void;
+  blockTime(input: { locationId: string; start: string; end: string; reason?: string }): Promise<boolean>;
+  unblockTime(blockId: string): void;
+  /** Move or cancel someone's booking. They are told in the app and on WhatsApp. */
+  moveBooking(bookingId: string, slotId: string): Promise<boolean>;
+  // lab team: head office only
+  setScheduleManager(accountId: string, locationId: string, on: boolean): void;
+  addLocation(input: { name: string; nameAr: string; area: string; areaAr: string }): Promise<boolean>;
+  inviteStaff(input: { contact: string; role: Role; locationIds: string[] }): Promise<boolean>;
+  respondStaff(invitationId: string, accept: boolean): void;
   // records
   addRecord(input: Partial<PassportRecord> & { athleteId: string; type: PassportRecord['type']; title: string }): Promise<string | null>;
   /** Publishing a lab test also tells its owner on WhatsApp: the athlete, or the parent of a child. */
@@ -100,7 +114,11 @@ export type MessageState = 'simulated' | 'sent' | 'waiting' | 'none' | 'failed';
 export const Ctx = createContext<Store | null>(null);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [db, setDb] = useState<DB>(() => load(DB_KEY, seed));
+  const [db, setDb] = useState<DB>(() => {
+    const d = load(DB_KEY, seed);
+    d.scheduleRules.forEach((r) => fillSlots(d, r.locationId)); // keep the coming weeks open
+    return d;
+  });
   const [session, setSession] = useState<Session | null>(() => load<Session | null>(SES_KEY, () => null));
   const [lang, setLangState] = useState<Lang>(() => load<Lang>(LANG_KEY, () => 'en'));
   const [toast, setToast] = useState<string | null>(null);
@@ -128,6 +146,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     const notify = (d: DB, accountId: string, text: string, textAr: string, link?: string) =>
       d.notifications.unshift({ id: uid('n'), accountId, at: today(), text, textAr, read: false, link });
+    const mayRun = (locationId?: string) => {
+      if (locationId && managesSchedule(db, session, locationId)) return true;
+      setToast(tr('Only the person in charge of this location can change it.', 'المسؤول عن المكان ده بس هو اللي يقدر يغيره.'));
+      return false;
+    };
+    const head = () => m()?.role === 'lab_admin';
+    const phoneKey = (p: string) => p.replace(/\D/g, '').slice(-10);
+    const slotText = (d: DB, slotId: string, l: 'en' | 'ar') => { const x = d.slots.find((y) => y.id === slotId); return x ? new Date(x.start).toLocaleString(l === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : ''; };
     const name = (accountId: string) => db.accounts.find((a) => a.id === accountId)?.name ?? '';
     const athleteName = (id: string) => { const a = db.athletes.find((x) => x.id === id); return a ? `${a.firstName} ${a.lastName}` : ''; };
 
@@ -275,7 +301,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const b: Booking = { id: uid('bk'), athleteId: input.athleteId, bookedBy: session!.accountId, slotId: input.slotId, packageId: input.packageId, status: 'confirmed', createdAt: day(), payment: 'pay_at_lab', safetyCheckDone: input.safetyCheckDone };
         mutate((d) => {
           const sl = d.slots.find((x) => x.id === input.slotId);
-          if (!sl || sl.booked >= sl.capacity) return;
+          if (!sl || sl.blocked || sl.booked >= sl.capacity || Date.parse(sl.start) <= Date.now()) return;
           sl.booked += 1;
           d.bookings.push(b);
           audit(d, { action: 'create', targetType: 'booking', targetId: b.id, athleteId: input.athleteId });
@@ -286,7 +312,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((d) => {
           const b = d.bookings.find((x) => x.id === bookingId);
           if (!b || b.status === 'cancelled') return;
+          const own = controls(d, session!.accountId, b.athleteId) || b.bookedBy === session!.accountId;
+          if (!own && !managesSchedule(d, session, d.slots.find((x) => x.id === b.slotId)?.locationId ?? '')) return;
           b.status = 'cancelled';
+          if (!own) reportRecipients(d, b.athleteId).forEach((id) => notify(d, id, `${athleteName(b.athleteId)}'s session on ${slotText(d, b.slotId, 'en')} was cancelled by the lab. Please book a new time.`, `جلسة ${athleteName(b.athleteId)} يوم ${slotText(d, b.slotId, 'ar')} اتلغت من المعمل. من فضلك احجز ميعاد جديد.`, '/book'));
           const sl = d.slots.find((x) => x.id === b.slotId); if (sl) sl.booked = Math.max(0, sl.booked - 1);
           audit(d, { action: 'update', targetType: 'booking', targetId: bookingId, athleteId: b.athleteId, reason: 'Cancelled' });
         });
@@ -296,6 +325,98 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const b = d.bookings.find((x) => x.id === bookingId); if (!b) return;
           b.status = 'checked_in';
           audit(d, { action: 'check_in', targetType: 'booking', targetId: bookingId, athleteId: b.athleteId });
+        });
+      },
+      async saveScheduleRule(rule) {
+        if (!mayRun(rule.locationId)) return false;
+        mutate((d) => { applyRule(d, rule); audit(d, { action: 'update', targetType: 'schedule', targetId: rule.locationId, reason: 'Opening hours' }); });
+        return true;
+      },
+      async addSlot(i) {
+        if (!mayRun(i.locationId)) return false;
+        const start = cairoToUtc(i.day, i.time), a = Date.parse(start);
+        if (a <= Date.now()) { setToast(tr('That time has passed.', 'الميعاد ده عدى.')); return false; }
+        if (db.slots.some((x) => x.locationId === i.locationId && x.capacity > 0 && overlaps(x, a, a + i.minutes * 6e4))) { setToast(tr('It overlaps another slot. Change the time or length.', 'بيتعارض مع ميعاد تاني. غيّر الوقت أو المدة.')); return false; }
+        mutate((d) => {
+          d.slots.push({ id: uid('slot'), locationId: i.locationId, start, minutes: i.minutes, capacity: i.capacity, booked: 0, manual: true });
+          d.slots.sort((x, y) => (x.start < y.start ? -1 : 1));
+          syncBlocked(d, i.locationId);
+          audit(d, { action: 'create', targetType: 'slot', targetId: i.locationId, reason: `${i.day} ${i.time}` });
+        });
+        return true;
+      },
+      setSlotCapacity(slotId, capacity) {
+        if (!mayRun(db.slots.find((x) => x.id === slotId)?.locationId)) return;
+        mutate((d) => { const x = d.slots.find((y) => y.id === slotId); if (!x || capacity < x.booked || capacity > 50) return; x.capacity = capacity; x.manual = true; });
+      },
+      async blockTime(i) {
+        if (!mayRun(i.locationId)) return false;
+        if (i.end <= i.start) { setToast(tr('The end must be after the start.', 'النهاية لازم تكون بعد البداية.')); return false; }
+        mutate((d) => {
+          d.scheduleBlocks.push({ id: uid('blk'), ...i, createdBy: session!.accountId });
+          syncBlocked(d, i.locationId);
+          audit(d, { action: 'update', targetType: 'schedule', targetId: i.locationId, reason: `Blocked ${i.start} to ${i.end}` });
+        });
+        return true;
+      },
+      unblockTime(blockId) {
+        const b = db.scheduleBlocks.find((x) => x.id === blockId);
+        if (!b || !mayRun(b.locationId)) return;
+        mutate((d) => { d.scheduleBlocks.find((x) => x.id === blockId)!.removedAt = today(); syncBlocked(d, b.locationId); audit(d, { action: 'update', targetType: 'schedule', targetId: b.locationId, reason: 'Unblocked' }); });
+      },
+      async moveBooking(bookingId, slotId) {
+        const b = db.bookings.find((x) => x.id === bookingId), from = db.slots.find((x) => x.id === b?.slotId), to = db.slots.find((x) => x.id === slotId);
+        if (!b || !to || !mayRun(from?.locationId) || !mayRun(to.locationId)) return false;
+        if (b.status !== 'confirmed' || to.blocked || to.booked >= to.capacity) { setToast(tr('That time is not free.', 'الميعاد ده مش فاضي.')); return false; }
+        mutate((d) => {
+          const bk = d.bookings.find((x) => x.id === bookingId)!;
+          const f = d.slots.find((x) => x.id === bk.slotId); if (f) f.booked = Math.max(0, f.booked - 1);
+          d.slots.find((x) => x.id === slotId)!.booked += 1;
+          bk.slotId = slotId;
+          const l = d.locations.find((x) => x.id === to.locationId)!;
+          reportRecipients(d, bk.athleteId).forEach((id) => notify(d, id, `${athleteName(bk.athleteId)}'s session was moved to ${slotText(d, slotId, 'en')}, ${l.name}.`, `جلسة ${athleteName(bk.athleteId)} اتنقلت لـ ${slotText(d, slotId, 'ar')}، ${l.nameAr}.`, '/book'));
+          audit(d, { action: 'update', targetType: 'booking', targetId: bookingId, athleteId: bk.athleteId, reason: 'Moved by the lab' });
+        });
+        return true;
+      },
+      setScheduleManager(accountId, locationId, on) {
+        if (!head()) return;
+        mutate((d) => {
+          const l = d.locations.find((x) => x.id === locationId)!;
+          const cur = d.scheduleManagers.filter((x) => x.accountId === accountId && x.locationId === locationId && !x.end);
+          if (on && !cur.length) d.scheduleManagers.push({ id: uid('sm'), accountId, locationId, givenBy: session!.accountId, start: day() });
+          if (!on) cur.forEach((x) => { x.end = day(); });
+          notify(d, accountId, on ? `You now run the schedule at ${l.name}.` : `You no longer run the schedule at ${l.name}.`, on ? `بقيت مسؤول عن مواعيد ${l.nameAr}.` : `مابقتش مسؤول عن مواعيد ${l.nameAr}.`, '/schedule');
+          audit(d, { action: 'update', targetType: 'schedule_manager', targetId: `${accountId}/${locationId}`, reason: on ? 'Put in charge' : 'Removed' });
+        });
+      },
+      async addLocation(i) {
+        if (!head()) return false;
+        mutate((d) => { const id = uid('loc'); d.locations.push({ id, ...i, kind: 'lab' }); audit(d, { action: 'create', targetType: 'location', targetId: id }); });
+        return true;
+      },
+      async inviteStaff(i) {
+        const mm = m();
+        if (!mm || !head()) return false;
+        mutate((d) => {
+          const id = uid('inv'), acc = d.accounts.find((x) => phoneKey(x.phone) === phoneKey(i.contact));
+          d.invitations.unshift({ id, purpose: 'staff', fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: i.contact, role: i.role, locationIds: i.locationIds, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
+          if (acc) notify(d, acc.id, 'Athlete 360° invited you to join the lab team.', 'Athlete 360° دعاك تنضم لفريق المعمل.', '/account');
+          audit(d, { action: 'invite', targetType: 'invitation', targetId: id, reason: 'staff' });
+        });
+        return true;
+      },
+      respondStaff(invitationId, accept) {
+        mutate((d) => {
+          const inv = d.invitations.find((x) => x.id === invitationId), me = d.accounts.find((x) => x.id === session!.accountId)!;
+          if (!inv?.role || inv.purpose !== 'staff' || inv.status !== 'pending' || inv.expiresAt < today() || phoneKey(inv.recipientContact) !== phoneKey(me.phone)) return;
+          inv.status = accept ? 'accepted' : 'declined'; inv.usedAt = today();
+          if (accept) {
+            if (!d.memberships.some((x) => x.accountId === me.id && x.workspaceId === inv.fromWorkspaceId && x.role === inv.role && x.status === 'active')) d.memberships.push({ id: uid('m'), accountId: me.id, workspaceId: inv.fromWorkspaceId, role: inv.role, status: 'active', start: day() });
+            inv.locationIds?.forEach((l) => d.scheduleManagers.push({ id: uid('sm'), accountId: me.id, locationId: l, givenBy: inv.fromAccountId, start: day() }));
+          }
+          notify(d, inv.fromAccountId, `${me.name} ${accept ? 'joined' : 'declined to join'} the lab team.`, `${me.name} ${accept ? 'انضم لفريق المعمل' : 'رفض الانضمام لفريق المعمل'}.`, '/team');
+          audit(d, { action: accept ? 'accept' : 'decline', targetType: 'invitation', targetId: invitationId });
         });
       },
       addRecord(input) {
@@ -395,6 +516,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((d) => {
           const mm = d.memberships.find((x) => x.id === membershipId); if (!mm) return;
           mm.status = 'ended'; mm.end = day();
+          if (mm.workspaceId === 'ws_lab' && !d.memberships.some((x) => x.accountId === mm.accountId && x.workspaceId === 'ws_lab' && x.status === 'active')) d.scheduleManagers.filter((x) => x.accountId === mm.accountId && !x.end).forEach((x) => { x.end = day(); });
           audit(d, { action: 'update', targetType: 'membership', targetId: membershipId, reason: 'Staff access ended' });
         });
       },

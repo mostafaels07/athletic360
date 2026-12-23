@@ -51,6 +51,8 @@ ins('invitations', db.invitations, (i) => ({ ...i, recipientContact: '+' + digit
 ins('locations', db.locations);
 ins('packages', db.packages);
 ins('slots', db.slots);
+ins('schedule_rules', db.scheduleRules);
+ins('schedule_managers', db.scheduleManagers);
 ins('bookings', db.bookings);
 ins('testing_days', db.testingDays);
 ins('studies', db.studies);

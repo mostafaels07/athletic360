@@ -8,6 +8,7 @@ import * as Pro from './screens/Pro';
 import * as Org from './screens/Org';
 import * as Research from './screens/Research';
 import * as Lab from './screens/Lab';
+import * as Sched from './screens/Schedule';
 import * as Common from './screens/Common';
 
 type NavItem = { to: string; icon: string; en: string; ar: string; sEn?: string; sAr?: string };
@@ -23,14 +24,19 @@ function navFor(kind: WorkspaceKind, role: Role): NavItem[] {
       { to: '/inbox', icon: 'inbox', en: 'Inbox', ar: 'الوارد' },
       acc,
     ];
-  if (kind === 'lab')
-    return [
-      { to: '/', icon: 'check', en: 'Check-in', ar: 'تسجيل الحضور' },
-      { to: '/import', icon: 'upload', en: 'Import results', ar: 'استيراد النتائج' },
+  if (kind === 'lab') {
+    const checkin = { to: '/', icon: 'check', en: 'Check-in', ar: 'تسجيل الحضور', sAr: 'الحضور' };
+    const schedule = { to: '/schedule', icon: 'cal', en: 'Schedule', ar: 'المواعيد' };
+    const days = { to: '/days', icon: 'users', en: 'Testing days', ar: 'أيام القياس' };
+    const results = [
+      { to: '/import', icon: 'upload', en: 'Import results', ar: 'استيراد النتائج', sEn: 'Import', sAr: 'استيراد' },
       { to: '/results', icon: 'pass', en: 'Publish', ar: 'النشر' },
-      { to: '/days', icon: 'cal', en: 'Testing days', ar: 'أيام القياس' },
-      acc,
     ];
+    // Reception and location managers run logistics only; they never open results.
+    if (role === 'reception') return [checkin, schedule, days, acc];
+    if (role === 'lab_admin') return [checkin, schedule, { to: '/team', icon: 'team', en: 'Team', ar: 'الفريق' }, ...results, days, acc];
+    return [checkin, ...results, schedule, days, acc];
+  }
   if (role === 'reception')
     return [
       { to: '/', icon: 'cal', en: 'Schedule', ar: 'المواعيد' },
@@ -101,10 +107,14 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
     }
   }
   if (kind === 'lab') {
+    if (role === 'reception' && !(a === undefined || a === 'schedule' || a === 'days')) return <Common.NotFound />;
+    if (a === 'team' && role !== 'lab_admin') return <Common.NotFound />;
     switch (a) {
       case undefined: return <Lab.CheckIn />;
       case 'import': return <Lab.Import />;
       case 'results': return <Lab.Results />;
+      case 'schedule': return <Sched.Schedule />;
+      case 'team': return <Sched.Team />;
       case 'days': return <Lab.Days />;
       case 'athlete': return <Pro.AthleteView id={b} />;
     }

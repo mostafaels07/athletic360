@@ -97,6 +97,8 @@ export interface Invitation {
   athleteId?: ID;
   grantId?: ID;                 // for access_request / grant_offer
   note?: string;
+  role?: Role;                  // staff invitations: the role they get
+  locationIds?: ID[];           // staff invitations: schedules they will be in charge of
   createdAt: ISODate;
   expiresAt: ISODate;
   status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked';
@@ -227,7 +229,21 @@ export interface Slot {
   capacity: number;
   booked: number;
   testingDayId?: ID;
+  blocked?: boolean;     // falls in a blocked time
+  manual?: boolean;      // added or changed by hand, so new weekly hours leave it alone
 }
+
+/** Weekly opening hours of one location. Slots are made from these. */
+export interface ScheduleRule {
+  locationId: ID;
+  hours: Record<string, { from: string; to: string }>; // weekday 0 (Sunday) to 6; missing = closed
+  slotMinutes: number;
+  capacity: number;
+  weeksAhead: number;
+}
+export interface ScheduleBlock { id: ID; locationId: ID; start: ISODate; end: ISODate; reason?: string; createdBy: ID; removedAt?: ISODate }
+/** A person put in charge of one location's schedule by head office. */
+export interface ScheduleManager { id: ID; accountId: ID; locationId: ID; givenBy: ID; start: ISODate; end?: ISODate }
 
 export interface Booking {
   id: ID;
@@ -338,6 +354,9 @@ export interface DB {
   locations: Location[];
   packages: Package[];
   slots: Slot[];
+  scheduleRules: ScheduleRule[];
+  scheduleBlocks: ScheduleBlock[];
+  scheduleManagers: ScheduleManager[];
   bookings: Booking[];
   testingDays: TestingDay[];
   studies: Study[];

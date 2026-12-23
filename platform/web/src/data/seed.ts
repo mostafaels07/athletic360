@@ -1,3 +1,4 @@
+import { addDays, cairoDay, cairoToUtc, timesFor, weekday } from './schedule';
 import type { DB, PassportRecord, RecordValue, Slot, StudyEnrollment, StudyObservation, StudyIdentityLink } from './types';
 
 // Sample data for the front-end preview. Every person, club, school, clinic and
@@ -18,20 +19,20 @@ const withSides = (r: PassportRecord, sides: Record<string, [number, number]>): 
   ...r, values: [...(r.values ?? []), ...Object.entries(sides).flatMap(([metric, [l, rr]]): RecordValue[] => [{ metric, value: l, side: 'L' }, { metric, value: rr, side: 'R' }])],
 });
 
+// Sample hours: New Cairo 16:00 to 20:30, closed on Fridays.
+const CAIRO_HOURS = Object.fromEntries([0, 1, 2, 3, 4, 6].map((d) => [String(d), { from: '16:00', to: '20:30' }]));
+const ZAYED_HOURS = Object.fromEntries([1, 3, 6].map((d) => [String(d), { from: '15:00', to: '21:00' }]));
+
+/** The first 18 open days, partly booked. Ids count open days, so the sample bookings always exist. */
 function makeSlots(): Slot[] {
   const out: Slot[] = [];
-  const now = new Date();
-  // Cairo is UTC+2 in winter: 16:00, 17:30, 19:00 local = 14:00, 15:30, 17:00 UTC
-  const times = [[14, 0], [15, 30], [17, 0]];
-  for (let d = 1; d <= 21; d++) {
-    const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + d));
-    if (day.getUTCDay() === 5) continue; // closed on Fridays
-    times.forEach(([h, m], i) => {
-      const start = new Date(day); start.setUTCHours(h, m, 0, 0);
-      const cap = 4;
-      const booked = (d * 7 + i * 3) % 5;
-      out.push({ id: `slot_${d}_${i}`, locationId: 'loc_newcairo', start: start.toISOString(), minutes: 90, capacity: cap, booked: Math.min(booked, cap) });
-    });
+  let day = cairoDay(new Date());
+  for (let d = 1; d <= 18; ) {
+    day = addDays(day, 1);
+    const times = timesFor({ hours: CAIRO_HOURS, slotMinutes: 90 }, weekday(day));
+    if (!times.length) continue;
+    times.forEach((t, i) => out.push({ id: `slot_${d}_${i}`, locationId: 'loc_newcairo', start: cairoToUtc(day, t), minutes: 90, capacity: 4, booked: (d * 7 + i * 3) % 5 }));
+    d++;
   }
   return out;
 }
@@ -79,6 +80,8 @@ export function seed(): DB {
       { id: 'acc_aya', name: 'Dr. Aya Mansour', phone: '+20 100 555 0801', locale: 'en', verifiedAt: '2026-08-01' },
       { id: 'acc_hesham', name: 'Prof. Hesham Lotfy', phone: '+20 100 555 0802', locale: 'en', verifiedAt: '2026-08-01' },
       { id: 'acc_ahmed', name: 'Ahmed Zaki', phone: '+20 100 555 0901', locale: 'en', verifiedAt: '2026-01-02' },
+      { id: 'acc_nadia', name: 'Nadia Fahmy', phone: '+20 100 555 0902', locale: 'en', verifiedAt: '2026-01-01' },
+      { id: 'acc_khaled', name: 'Khaled Rizk', phone: '+20 100 555 0903', locale: 'ar', verifiedAt: '2026-01-05' },
     ],
     workspaces: [
       { id: 'ws_p_salma', kind: 'personal', name: 'Salma Farid' },
@@ -111,7 +114,8 @@ export function seed(): DB {
       { id: 'm14', accountId: 'acc_hesham', workspaceId: 'ws_uni', role: 'coordinator', status: 'active', start: '2026-08-01' },
       { id: 'm15', accountId: 'acc_hesham', workspaceId: 'ws_study', role: 'coordinator', status: 'active', start: '2026-09-15' },
       { id: 'm16', accountId: 'acc_ahmed', workspaceId: 'ws_lab', role: 'tester', status: 'active', start: '2026-01-02' },
-      { id: 'm17', accountId: 'acc_ahmed', workspaceId: 'ws_lab', role: 'lab_admin', status: 'active', start: '2026-01-02' },
+      { id: 'm17', accountId: 'acc_nadia', workspaceId: 'ws_lab', role: 'lab_admin', status: 'active', start: '2026-01-01' },
+      { id: 'm19', accountId: 'acc_khaled', workspaceId: 'ws_lab', role: 'reception', status: 'active', start: '2026-01-05' },
       { id: 'm18', accountId: 'acc_sherif', workspaceId: 'ws_maya', role: 'coach', status: 'ended', start: '2026-02-01', end: '2026-05-01' },
     ],
     athletes: [
@@ -198,6 +202,7 @@ export function seed(): DB {
     ],
     locations: [
       { id: 'loc_newcairo', name: 'Athlete 360° Lab, New Cairo', nameAr: 'معمل Athlete 360°، القاهرة الجديدة', area: 'New Cairo', areaAr: 'القاهرة الجديدة', kind: 'lab' },
+      { id: 'loc_zayed', name: 'Athlete 360° Lab, Sheikh Zayed (sample)', nameAr: 'معمل Athlete 360°، الشيخ زايد (تجريبي)', area: 'Sheikh Zayed', areaAr: 'الشيخ زايد', kind: 'lab' },
       { id: 'loc_mobile', name: 'Mobile lab at your club or school', nameAr: 'المعمل المتنقل في ناديك أو مدرستك', area: 'Greater Cairo', areaAr: 'القاهرة الكبرى', kind: 'mobile' },
     ],
     packages: [
@@ -206,6 +211,12 @@ export function seed(): DB {
       { id: 'pk_return', name: 'Return to sport', nameAr: 'العودة للرياضة', minutes: 75, tests: 12, description: 'Strength, balance and power side by side, to compare with your baseline.', descriptionAr: 'القوة والتوازن والقدرة لكل جانب، للمقارنة بتقييمك الأساسي.' },
     ],
     slots: makeSlots(),
+    scheduleRules: [
+      { locationId: 'loc_newcairo', hours: CAIRO_HOURS, slotMinutes: 90, capacity: 4, weeksAhead: 4 },
+      { locationId: 'loc_zayed', hours: ZAYED_HOURS, slotMinutes: 90, capacity: 3, weeksAhead: 4 },
+    ],
+    scheduleBlocks: [],
+    scheduleManagers: [{ id: 'sm_1', accountId: 'acc_khaled', locationId: 'loc_newcairo', givenBy: 'acc_nadia', start: '2026-12-01' }],
     bookings: [
       { id: 'bk1', athleteId: 'ath_youssef', bookedBy: 'acc_mona', slotId: 'slot_6_1', packageId: 'pk_retest', status: 'confirmed', createdAt: '2026-12-08', payment: 'pay_at_lab', safetyCheckDone: true },
       { id: 'bk2', athleteId: 'ath_salma', bookedBy: 'acc_salma', slotId: 'slot_2_0', packageId: 'pk_return', status: 'confirmed', createdAt: '2026-12-15', payment: 'pay_at_lab', safetyCheckDone: true },

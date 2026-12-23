@@ -119,7 +119,7 @@ export const ROLE_LABEL: Record<Role, [string, string]> = {
   athlete: ['Athlete', 'رياضي'],
   guardian: ['Parent or guardian', 'ولي أمر'],
   tester: ['Lab tester', 'أخصائي قياس'],
-  lab_admin: ['Lab manager', 'مدير المعمل'],
+  lab_admin: ['Head office', 'الإدارة'],
   coach: ['Coach', 'مدرب'],
   admin: ['Administrator', 'مسؤول'],
   staff: ['Staff', 'موظف'],
