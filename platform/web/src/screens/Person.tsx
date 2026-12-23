@@ -533,7 +533,7 @@ export function Book() {
             {s.db.slots.filter((x) => x.start.startsWith(curDay)).map((x) => { const full = x.booked >= x.capacity; return (
               <button key={x.id} disabled={full} className={`card ${slot === x.id ? 'hi' : ''}`} style={{ cursor: full ? 'not-allowed' : 'pointer', opacity: full ? 0.45 : 1, textAlign: 'start' }} onClick={() => setSlot(x.id)}>
                 <div className="num" style={{ fontSize: 26 }}>{fmtTime(x.start, s.lang)}</div>
-                <div className="xs mu">{full ? s.tr('Full', 'كامل') : `${x.capacity - x.booked} ${s.tr('places left', 'أماكن فاضية')}`}</div>
+                <div className="xs mu">{full ? s.tr('Full', 'كامل') : x.capacity - x.booked === 1 ? s.tr('1 place left', 'مكان واحد فاضي') : `${x.capacity - x.booked} ${s.tr('places left', 'أماكن فاضية')}`}</div>
               </button>
             ); })}
           </div>
