@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useStore, type ImportRow } from '../data/store';
-import { ReportActions } from './ReportActions';
+import { useStore, type ImportRow, type MessageState } from '../data/store';
+import type { PassportRecord } from '../data/types';
+import { isMinor } from '../data/access';
 import { METRICS, metric } from '../data/metrics';
 import { Av, Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtDay, fmtTime, fmtVal, mLabel } from '../ui/ui';
 
@@ -128,10 +129,20 @@ export function Results() {
   const published = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'published').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
   const [open, setOpen] = useState<string | null>(null);
   const r = drafts.find((x) => x.id === open);
+  const [told, setTold] = useState<{ athleteId: string; state: 'sending' | MessageState } | null>(null);
+  const who = (id: string) => { const a = s.db.athletes.find((x) => x.id === id)!; const n = s.lang === 'ar' && a.firstNameAr ? a.firstNameAr : a.firstName; return { n, to: isMinor(a) ? s.tr(`${n}’s parent`, `ولي أمر ${n}`) : n }; };
+  const publish = async (rec: PassportRecord) => {
+    setOpen(null);
+    if (rec.type !== 'test_result') { await s.publishRecord(rec.id); return; }
+    setTold({ athleteId: rec.athleteId, state: 'sending' });
+    setTold({ athleteId: rec.athleteId, state: await s.publishRecord(rec.id) });
+    window.scrollTo({ top: 0 });
+  };
   return (
     <div className="col">
       <h1>{s.tr('Review and publish', 'مراجعة ونشر')}</h1>
-      <p className="mu" style={{ margin: 0 }}>{s.tr('Imported results stay private until a tester checks them. Publishing puts them on the athlete’s passport and notifies them.', 'النتايج المستوردة بتفضل خاصة لحد ما الأخصائي يراجعها. النشر بيحطها في جواز الرياضي ويبعتله إشعار.')}</p>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('Imported results stay private until a tester checks them. Publishing puts them on the athlete’s passport and tells them on WhatsApp by itself.', 'النتايج المستوردة بتفضل خاصة لحد ما الأخصائي يراجعها. النشر بيحطها في جواز الرياضي ويبلغه على واتساب لوحده.')}</p>
+      {told && <Told to={who(told.athleteId).to} name={who(told.athleteId).n} state={told.state} />}
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{s.tr('Drafts', 'مسودات')} <span className="num mu">{drafts.length}</span></h3>
         {drafts.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return (
@@ -141,15 +152,37 @@ export function Results() {
       </div>
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{s.tr('Recently published', 'اتنشر مؤخراً')}</h3>
-        {published.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return <div key={d.id} className="li with-act"><a href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div></a>{published.find((x) => x.athleteId === d.athleteId) === d && <ReportActions a={a} small only="send" />}</div>; })}
+        {published.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return <a key={d.id} className="li click" href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div><Pill k="ok">✓</Pill></a>; })}
       </div>
       <Modal open={!!r} onClose={() => setOpen(null)} title={r ? `${aName(s.db.athletes.find((x) => x.id === r.athleteId), s.lang)} · ${r.label}` : ''}>
         {r && <>
           <table className="tbl"><tbody>{r.values!.map((v, i) => <tr key={i}><td>{mLabel(v.metric, s.lang)}{v.side ? ` (${v.side})` : ''}</td><td className="num" style={{ fontSize: 18 }}>{fmtVal(v.metric, v.value)} <span className="xs mu">{metric(v.metric).unit}</span></td></tr>)}</tbody></table>
           <p className="xs mu">{s.tr('Check values against the device screen before publishing. A correction after publishing creates a new version.', 'راجع القيم مع شاشة الجهاز قبل النشر. أي تصحيح بعد النشر بيعمل نسخة جديدة.')}</p>
-          <button className="btn pri block" onClick={() => { s.publishRecord(r.id); setOpen(null); s.say(s.tr('Published to the passport.', 'اتنشر في الجواز.')); }}>{s.tr('Publish to passport', 'انشر في الجواز')}</button>
+          <button className="btn pri block" onClick={() => publish(r)}>{r.type === 'test_result' ? s.tr(`Publish and tell ${who(r.athleteId).to}`, `انشر وبلّغ ${who(r.athleteId).to}`) : s.tr('Publish to passport', 'انشر في الجواز')}</button>
         </>}
       </Modal>
+    </div>
+  );
+}
+
+/** What happened to the WhatsApp message after publishing. */
+function Told({ to, name, state }: { to: string; name: string; state: 'sending' | MessageState }) {
+  const s = useStore();
+  const line = {
+    sending: s.tr('Publishing…', 'بيتنشر…'),
+    simulated: s.tr(`Published. ${to} would now get this on WhatsApp:`, `اتنشر. ${to} كان هيوصله ده على واتساب:`),
+    sent: s.tr(`Published. ${to} was told on WhatsApp.`, `اتنشر. ${to} اتبلغ على واتساب.`),
+    waiting: s.tr(`Published. The WhatsApp message to ${to} has not gone out yet; it will be tried again.`, `اتنشر. رسالة الواتساب لـ ${to} لسه ماخرجتش وهنحاول تاني.`),
+    none: s.tr('Published to the passport.', 'اتنشر في الجواز.'),
+    failed: s.tr('Not published. Please try again.', 'ماتنشرش. جرب تاني.'),
+  }[state];
+  return (
+    <div className="card" role="status" data-told={state}>
+      <div className="row"><Icon n={state === 'failed' ? 'x' : 'check'} /><b className="grow">{line}</b>{state === 'simulated' && <Pill k="warn">{s.tr('Simulated', 'تجربة')}</Pill>}</div>
+      {state === 'simulated' && <>
+        <div className="wa">{s.tr(`${name}’s new test results are ready on Athlete 360°. Open them here:`, `نتايج اختبار ${name} الجديدة جاهزة على Athlete 360°. افتحها من هنا:`)} <u>{s.tr('Open my results', 'افتح النتايج')}</u></div>
+        <p className="xs mu" style={{ margin: '8px 0 0' }}>{s.tr('Preview only: no message was sent.', 'تجربة بس: مفيش رسالة اتبعتت.')}</p>
+      </>}
     </div>
   );
 }

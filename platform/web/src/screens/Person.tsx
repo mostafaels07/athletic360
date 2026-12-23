@@ -634,7 +634,7 @@ export function Children() {
           <div key={k.id} className="card row wrap">
             <Av name={`${k.firstName} ${k.lastName}`} />
             <div className="grow" style={{ minWidth: 200 }}><b>{aName(k, s.lang)}</b><div className="xs mu">{k.code} · {ageGroup(k.dob)} · {live} {s.tr('active permissions', 'صلاحيات سارية')}</div>{au?.validUntil && <div className="xs mu">{s.tr('Control passes to', 'التحكم بينتقل لـ')} {k.firstName} {s.tr('on', 'يوم')} {fmtDate(au.validUntil, s.lang)}</div>}</div>
-            <ReportActions a={k} small only="share" />
+            <ReportActions a={k} small />
             <button className="btn sm" onClick={() => s.setActiveAthlete(k.id)}>{s.tr('Open', 'افتح')}</button>
           </div>
         );

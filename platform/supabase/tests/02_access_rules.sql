@@ -209,28 +209,28 @@ select test.refused($$select name from accounts$$, 'anonymous visitors cannot re
 select test.refused($$select name from workspaces$$, 'anonymous visitors cannot read workspaces');
 reset role;
 
--- 15. Sending a report on WhatsApp: the owner receives it, nobody else is chosen, numbers stay on the server.
+-- 15. Publishing queues one "results are ready" WhatsApp message for the owner; numbers stay on the server.
+select test.ok((select count(*) from result_messages where athlete_id = 'ath_youssef' and status = 'queued') = 1, 'publishing a test queued one message');
 select test.login('acc_ahmed', 'm16'); set role authenticated;
-create temp table snd as select start_report_send('ath_salma', 'en') as j, 'salma' as who;
-insert into snd select start_report_send('ath_youssef', 'ar'), 'youssef';
-select test.ok((select count(*) from snd) = 2, 'a lab tester can send reports');
-select test.refused($$select * from report_send_targets((select j->>'id' from snd limit 1))$$, 'the tester cannot read the phone numbers');
-select test.refused($$select finish_report_send((select j->>'id' from snd limit 1), 1)$$, 'the app cannot mark a report as sent');
-reset role; grant select on snd to service_role; grant usage on schema test to service_role; grant insert, select on test.results to service_role; grant usage on sequence test.results_n_seq to service_role; set role service_role;
-select test.ok((select array_agg(phone) from report_send_targets((select j->>'id' from snd where who = 'salma'))) = array['+201005550125'], 'an adult''s report goes to the athlete');
-select test.ok((select array_agg(phone) from report_send_targets((select j->>'id' from snd where who = 'youssef'))) = array['+201225550131'], 'a child''s report goes to the parent');
-select finish_report_send((select j->>'id' from snd where who = 'salma'), 1), finish_report_send((select j->>'id' from snd where who = 'youssef'), 0);
+select import_results('[{"code":"A360-0125","date":"2026-12-21","metric":"cmj","value":33},{"code":"A360-0125","date":"2026-12-22","metric":"cmj","value":33.2}]'::jsonb, 'two-days.csv');
+select publish_record(id) from records where athlete_id = 'ath_salma' and date in ('2026-12-21', '2026-12-22') and visibility = 'private';
+select test.ok((select count(*) from result_messages where athlete_id = 'ath_salma') = 1, 'two sessions published together send one message');
+select test.refused($$select * from claim_result_messages()$$, 'the tester cannot read the phone numbers');
+select test.refused($$select finish_result_message('x', 1)$$, 'the app cannot mark a message as sent');
+select test.refused($$insert into result_messages (record_id, athlete_id, created_by) values ('r_s_t9', 'ath_salma', 'acc_ahmed')$$, 'the app cannot queue a message without publishing');
 reset role;
-select test.ok((select count(*) from audit where action = 'send' and actor_account_id = 'acc_ahmed') = 2, 'both sends are in the access history under the tester');
-select test.ok(exists (select 1 from notifications where account_id = 'acc_salma' and text like '%sent on WhatsApp%') and not exists (select 1 from notifications where account_id = 'acc_mona' and text like '%sent on WhatsApp%'), 'only a send that worked is announced');
-select test.login('acc_salma', (select id from memberships where account_id = 'acc_salma' and role = 'athlete')); set role authenticated;
-select test.ok(start_report_send('ath_salma', 'ar') is not null, 'the athlete can send it to their own WhatsApp');
-select test.refused($$select start_report_send('ath_youssef', 'ar')$$, 'but not someone else''s report');
-do $$ begin for i in 1..3 loop perform start_report_send('ath_salma', 'en'); end loop; end $$;
-select test.refused($$select start_report_send('ath_salma', 'en')$$, 'a sixth send within the hour is refused');
+grant usage on schema test to service_role; grant insert, select on test.results to service_role; grant usage on sequence test.results_n_seq to service_role;
+set role service_role;
+create temp table took as select * from claim_result_messages();
+select test.ok((select array_agg(phone order by phone) from took) = array['+201005550125', '+201225550131'], 'the adult gets their own message, the child''s goes to the parent', (select string_agg(phone, ',') from took));
+select test.ok((select first_name from took where phone = '+201225550131') = 'يوسف', 'the parent''s message is in their language');
+select test.ok((select count(*) from claim_result_messages()) = 0, 'a message is taken only once');
+select finish_result_message(id, case when phone = '+201005550125' then 1 else 0 end) from took;
+select test.ok((select count(*) from claim_result_messages()) = 1, 'a message that failed is tried again');
 reset role;
+select test.ok((select count(*) from audit where action = 'send' and actor_account_id = 'acc_ahmed') = 2, 'both are in the access history');
 select test.login('acc_maya', (select id from memberships where account_id = 'acc_maya' and status = 'active' order by id limit 1)); set role authenticated;
-select test.refused($$select start_report_send('ath_salma', 'en')$$, 'a coach cannot send an athlete''s report');
+select test.ok((select count(*) from result_messages) = 0, 'a coach sees no messages');
 reset role;
 
 select case when ok then 'PASS ' else 'FAIL ' end || name || coalesce('  [' || detail || ']', '') from test.results order by n;

@@ -1,4 +1,4 @@
-// Share / Send / Save PDF on an Android-size screen. Usage: node checks/share.cjs OUTDIR
+// Share / Save PDF and the results message on an Android-size screen. Usage: node checks/share.cjs OUTDIR
 const { chromium, devices } = require('playwright'); const path = require('path'); const fs = require('fs');
 (async () => {
 const url = 'file://' + path.resolve(__dirname, '../dist/index.html'); const out = process.argv[2] || '.';
@@ -43,17 +43,27 @@ ok(/Tap Share again/.test(await toast()), 'phone refuses a late tap: asks to tap
 await p.evaluate(() => { window.__shared = []; window.__mode = 'closed'; }); let dl = 0; p.on('download', () => dl++); await btn(SHARE).click(); await p.waitForTimeout(300); ok(dl === 0, 'closing the share menu does nothing');
 await p.evaluate(() => { window.__mode = 'none'; }); let [d] = await Promise.all([p.waitForEvent('download'), btn(SHARE).click()]); ok(/\.pdf$/.test(d.suggestedFilename()), 'no share menu in the browser: the PDF downloads (' + d.suggestedFilename() + ')');
 await go('/report/ath_salma'); [d] = await Promise.all([p.waitForEvent('download'), btn(SAVE).click()]); ok(/\.pdf$/.test(d.suggestedFilename()), 'Save PDF on the report page downloads it');
-await btn(/Send to my WhatsApp/).click(); await p.waitForTimeout(3000); ok(await btn(/Sent \(simulated\)/).isVisible(), 'athlete: send to my own WhatsApp (simulated)');
+
 await as('Mona'); await go('/children'); ok(await p.getByRole('button', { name: SHARE }).count() >= 1, 'parent: Share PDF on the children list'); await p.screenshot({ path: path.join(out, 'children.png') });
-// Lab staff: the recipient comes from the open athlete, drafts stay out, no phone number on screen.
-await as('Ahmed Zaki');
-await go('/athlete/ath_salma'); ok(await btn(/Send to Salma$/).isVisible(), 'tester with Salma open: "Send to Salma"'); ok(!(await btn(SHARE).count()), 'tester has no Share to others');
-await btn(/Send to Salma$/).click(); await p.waitForFunction(() => /simulated/.test(document.body.innerText), null, { timeout: 15000 }); ok(/no WhatsApp message was sent/i.test(await toast()), 'clearly says nothing was really sent'); await p.screenshot({ path: path.join(out, 'tester-sent.png') });
-ok(!/555 0125/.test(await p.locator('body').innerText()), 'phone number is not shown to staff');
-await go('/athlete/ath_youssef'); ok(await btn(/Send to Youssef’s parent/).isVisible(), 'child open: goes to the parent');
-await go('/results'); await p.screenshot({ path: path.join(out, 'results.png'), fullPage: true });
-await as('Salma'); await go('/notifications'); ok(/sent Salma Farid's report/.test(await p.locator('main').innerText()), 'Salma gets the in-app notice');
-await as('Maya Samir'); await go('/athlete/ath_salma'); ok(!(await p.locator('[data-report-actions]').count()), 'coach has neither button');
+// Lab: import, then Publish tells the owner by itself. No contact picker, no phone number on screen.
+const publish = async (lang, sample, imp, review, label) => {
+  await as('Ahmed Zaki', lang); await go('/import'); await p.getByRole('button', { name: sample }).click(); await p.getByRole('button', { name: imp }).click(); await p.locator('a[href="#/results"]', { hasText: review }).last().click(); await p.waitForTimeout(100);
+  await p.screenshot({ path: path.join(out, `drafts-${lang}.png`) });
+  const who = []; while (await p.getByRole('button', { name: /^(Review|راجع)$/ }).count()) {
+    await p.getByRole('button', { name: /^(Review|راجع)$/ }).first().click(); const b2 = p.locator('.modal').getByRole('button', { name: label }); who.push(await b2.innerText());
+    if (who.length === 1) await p.screenshot({ path: path.join(out, `review-${lang}.png`) }); await b2.click(); await p.waitForSelector('[data-told="simulated"]');
+    if (who.length === 1) await p.screenshot({ path: path.join(out, `told-${lang}.png`) });
+  }
+  return who.join(' | ');
+};
+const en = await publish('en', 'Use a sample file', /^Import \d/, 'Review and publish', /^Publish and tell/);
+ok(/tell Salma/.test(en) && /tell Omar/.test(en), 'publish names who will be told: ' + en);
+let t = await p.locator('main').innerText(); ok(/new test results are ready/.test(t) && /no message was sent/.test(t) && /Simulated/i.test(t), 'shows the message and says it was not really sent'); ok(!/555 0/.test(t), 'phone number is not shown to staff');
+await go('/athlete/ath_salma'); ok(!(await p.locator('[data-report-actions]').count()), 'lab has no send or share buttons');
+await as('Salma'); await go('/notifications'); await p.locator('a.li', { hasText: 'New on your passport: Assessment' }).first().click(); await p.waitForTimeout(150); ok(/report\/ath_salma/.test(await p.evaluate(() => location.hash)) && /33\.0/.test(await p.locator('.rp1').innerText()), 'Salma opens the new results from her notification');
+await go('/history'); ok(/Ahmed Zaki sent/.test((await p.locator('main').innerText()).replace(/\s+/g, ' ')), 'the message is in her access history');
+ok(/سلمى/.test(await publish('ar', 'استخدم ملف تجريبي', /^استيراد \d/, 'راجع وانشر', /^انشر وبلّغ/)), 'works in Arabic');
+await as('Maya Samir'); await go('/athlete/ath_salma'); ok(!(await p.locator('[data-report-actions]').count()), 'coach has no share button');
 await as('Salma'); await go('/passport'); await p.screenshot({ path: path.join(out, 'passport.png') }); await as('Salma', 'ar'); await go('/passport'); await p.screenshot({ path: path.join(out, 'passport-ar.png') });
 ok(outside.length === 0, 'nothing was requested from any other site ' + outside.slice(0, 2));
 console.log(bad ? bad + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(bad ? 1 : 0);

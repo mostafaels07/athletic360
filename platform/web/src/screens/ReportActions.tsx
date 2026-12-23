@@ -1,15 +1,15 @@
-// Share, Send and Save for a report. The PDF is made on this device (src/pdf/makePdf.ts);
+// Share and Save for a report. The PDF is made on this device (src/pdf/makePdf.ts);
 // the person doesn't need to open the report first.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { activeMembership, controls, isMinor } from '../data/access';
+import { activeMembership, controls } from '../data/access';
 import { useStore } from '../data/store';
 import type { Athlete } from '../data/types';
 import { download, makePdf } from '../pdf/makePdf';
 import { Icon, aName } from '../ui/ui';
 import { ReportPages, useReport } from './Common';
 
-export function ReportActions({ a, small, save, only }: { a: Athlete; small?: boolean; save?: boolean; only?: 'share' | 'send' }) {
+export function ReportActions({ a, small, save }: { a: Athlete; small?: boolean; save?: boolean }) {
   const s = useStore();
   const m = activeMembership(s.db, s.session);
   const { last } = useReport(a);
@@ -17,13 +17,10 @@ export function ReportActions({ a, small, save, only }: { a: Athlete; small?: bo
   const [host] = useState(() => document.createElement('div'));
   const ready = useRef<File | null>(null);
   const refused = useRef(false);
-  const [busy, setBusy] = useState<'' | 'share' | 'send' | 'save'>('');
-  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState<'' | 'share' | 'save'>('');
 
-  const mine = !!m && (m.role === 'athlete' || m.role === 'guardian') && controls(s.db, m.accountId, a.id);
-  const lab = m?.role === 'tester' || m?.role === 'lab_admin';
-  // Staff can only send a report to its owner. Passing it to anyone else stays the owner's choice.
-  const canShare = mine && only !== 'send', canSend = (mine || lab) && only !== 'share';
+  // Only the athlete or guardian passes a report on. The lab doesn't need to: publishing tells the owner.
+  const canShare = !!m && (m.role === 'athlete' || m.role === 'guardian') && controls(s.db, m.accountId, a.id);
 
   const build = () => makePdf({
     cards: Array.from(host.children).map((c) => new XMLSerializer().serializeToString(c)),
@@ -40,9 +37,8 @@ export function ReportActions({ a, small, save, only }: { a: Athlete; small?: bo
     const t = setTimeout(() => { build().then((f) => { if (on) ready.current = f; }).catch(() => undefined); }, 250);
     return () => { on = false; clearTimeout(t); };
   }, [s.db, s.lang, s.session, a.id, canShare]);
-  useEffect(() => setSent(false), [a.id, last?.id]);
 
-  if (!last || (!canShare && !canSend)) return null;
+  if (!last || !canShare) return null;
 
   const log = (reason: string) => s.log({ action: 'download', targetType: 'report', targetId: last.id, athleteId: a.id, reason });
   const failed = () => s.say(s.tr('The PDF could not be made. Please try again.', 'الـ PDF ماتعملش. جرب تاني.'));
@@ -65,32 +61,21 @@ export function ReportActions({ a, small, save, only }: { a: Athlete; small?: bo
       saveFile(f);
     }
   };
-  const run = async (k: 'share' | 'send' | 'save', fn: (f: File) => unknown) => {
+  const run = async (k: 'share' | 'save', fn: (f: File) => unknown) => {
     if (busy) return;
-    if (ready.current && k !== 'send') { void fn(ready.current); return; } // straight from the tap, no waiting
+    if (ready.current) { void fn(ready.current); return; } // straight from the tap, no waiting
     setBusy(k);
     let f: File;
     try { f = await build(); } catch { setBusy(''); return failed(); }
     try { await fn(f); } finally { setBusy(''); }
   };
-  const send = async (f: File) => {
-    const r = await s.sendReport({ athleteId: a.id, pdf: f });
-    if (!r.ok) return s.say(s.tr('Not sent. Please try again.', 'ماتبعتش. جرب تاني.'));
-    setSent(true);
-    s.say(r.simulated ? s.tr('Preview only: no WhatsApp message was sent.', 'تجربة بس: مفيش رسالة واتساب اتبعتت.') : s.tr('Sent on WhatsApp.', 'اتبعت على واتساب.'));
-  };
-
   const cls = `btn${small ? ' sm' : ''}`, ic = small ? 14 : 16;
-  const first = s.lang === 'ar' && a.firstNameAr ? a.firstNameAr : a.firstName;
-  const sendLabel = mine ? s.tr('Send to my WhatsApp', 'ابعته على واتسابي')
-    : isMinor(a) ? s.tr(`Send to ${first}’s parent`, `ابعته لولي أمر ${first}`) : s.tr(`Send to ${first}`, `ابعته لـ ${first}`);
   const making = s.tr('Making PDF…', 'بيتعمل…');
   return (
     <div className="row wrap" data-report-actions={a.id}>
       {createPortal(<ReportPages a={a} />, host)}
-      {canShare && <button className={`${cls} pri`} disabled={busy === 'share'} onClick={() => run('share', share)}><Icon n="send" s={ic} />{busy === 'share' ? making : s.tr('Share PDF', 'شارك PDF')}</button>}
-      {canSend && <button className={`${cls}${lab ? ' pri' : ''}`} disabled={!!busy || sent} onClick={() => run('send', send)}><Icon n={sent ? 'check' : 'phone'} s={ic} />{busy === 'send' ? s.tr('Sending…', 'بيتبعت…') : sent ? (s.mode === 'demo' ? s.tr('Sent (simulated)', 'اتبعت (تجربة)') : s.tr('Sent', 'اتبعت')) : sendLabel}</button>}
-      {save && canShare && <button className={cls} disabled={busy === 'save'} onClick={() => run('save', saveFile)}><Icon n="doc" s={ic} />{busy === 'save' ? making : s.tr('Save PDF', 'احفظ PDF')}</button>}
+      <button className={`${cls} pri`} disabled={busy === 'share'} onClick={() => run('share', share)}><Icon n="send" s={ic} />{busy === 'share' ? making : s.tr('Share PDF', 'شارك PDF')}</button>
+      {save && <button className={cls} disabled={busy === 'save'} onClick={() => run('save', saveFile)}><Icon n="doc" s={ic} />{busy === 'save' ? making : s.tr('Save PDF', 'احفظ PDF')}</button>}
     </div>
   );
 }

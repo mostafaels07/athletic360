@@ -76,11 +76,11 @@ How it fits together
   and no running cost. *Share PDF* builds the 2-page file ahead of the tap and hands it to the phone's
   share menu; where a browser has none, the file downloads. It draws the same component as the report
   screen, so it only contains what that person may see. Unpublished lab drafts are left out.
-- **Send to the athlete:** *Send to <name>* has no contact picker. `send-report` stores the PDF in the
-  private bucket and sends it from the company's WhatsApp number to the athlete, or to the verified
-  guardian while the athlete is under 18. `start_report_send` checks the sender (lab tester, lab manager,
-  athlete or guardian; 5 an hour per athlete); phone numbers are read on the server only. In demo mode
-  the button is a labelled simulation.
+- **Results are ready:** publishing a lab test puts a WhatsApp message in a queue in the same database step
+  (`publish_record`, table `result_messages`), and the `results-ready` function sends it. It goes to the
+  athlete, or to the verified guardian while the athlete is under 18. It holds no results, only a link to
+  sign in. Sessions published together send one message; failed ones are retried up to 3 times. Phone
+  numbers are read on the server only. In demo mode the message is shown, not sent.
 - `services/report-pdf` is no longer needed. It stays as an option for making PDFs with nobody present.
 
 Front end: with no database configured the app runs in **demo mode** (sample data in the browser,
@@ -92,7 +92,7 @@ Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
   and checks 92 allowed/refused cases across all roles.
 - `deno test supabase/functions/_shared/` checks the file parser and the WhatsApp message.
-- `node web/checks/share.cjs OUTDIR` checks Share, Send and Save on an Android-size screen in both languages.
+- `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
 - `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
 
 ## Go 3: what is needed from the hosting
@@ -102,13 +102,12 @@ Tests (local, no real data)
    service role key (as a secret, never in chat), database password.
 2. Phone sign-in: an SMS/WhatsApp sender connected in Supabase Auth (Twilio Verify is the usual
    choice for Egypt; WhatsApp needs a Twilio WhatsApp sender).
-3. For *Send to <name>*: the same Twilio WhatsApp sender, plus one message template per language
-   (type media, two variables: first name, and the file part of the link after
-   `https://<project>.supabase.co/storage/v1/object/sign/`), approved by WhatsApp. Set the secrets listed
-   at the top of `functions/send-report/index.ts`. No PDF server is needed.
+3. For the "results are ready" message: the same Twilio WhatsApp sender, plus one text template per language
+   with a link button to the platform and one variable (the athlete's first name), approved by WhatsApp.
+   Set the secrets listed at the top of `functions/results-ready/index.ts`. No PDF server is needed.
 4. The domain names for the platform (e.g. app.athlete360...) if not staying on github.io.
 5. The TecnoBody export sample, to fix the import column map.
 
-Then: `supabase db push`, deploy the `import-results` and `send-report` functions, create the `reports` bucket (the
+Then: `supabase db push`, deploy the `import-results` and `results-ready` functions, create the `reports` bucket (the
 migration does it), set the app's config, and add the first lab manager with
 `select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.

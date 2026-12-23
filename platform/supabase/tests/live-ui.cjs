@@ -80,6 +80,10 @@ const server = http.createServer((req, res) => {
   await p.locator('button', { hasText: /^Import/ }).click(); await p.waitForTimeout(1500);
   t('live: lab import creates a private draft in the database', sql("select count(*) from records where athlete_id='ath_salma' and visibility='private' and type='test_result'") === '1');
   t('live: unknown codes are reported, not guessed', /skipped/.test(await text(p)));
+  await p.goto(base + '#/results'); await p.waitForTimeout(500);
+  await p.locator('.li', { hasText: 'Salma' }).locator('button', { hasText: 'Review' }).first().click();
+  await p.locator('.modal button', { hasText: 'Publish and tell Salma' }).click(); await p.waitForSelector('[data-told="waiting"]', { timeout: 8000 });
+  t('live: publishing queues one WhatsApp message; with no sender connected the screen says it is waiting', sql("select count(*) from result_messages where athlete_id='ath_salma' and status='queued'") === '1');
   await ctx.close();
 
   // Arabic, as a guardian.

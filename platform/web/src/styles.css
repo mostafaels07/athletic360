@@ -196,4 +196,4 @@ textarea.in{min-height:90px;resize:vertical}
 .pdfpage .rp2 .rp-p{margin:2px 0 4px}
 .pdfpage .rp2 .rp-tbl td{padding:1.5px 6px}
 .pdfpage .rp-lrbar span+span{background:#ddd}
-.li.with-act{flex-wrap:wrap}.li.with-act>a{display:flex;gap:12px;align-items:center;flex:1 1 230px;min-width:0;text-decoration:none}
+.wa{margin-top:10px;padding:10px 12px;border-radius:4px 14px 14px 14px;background:#123d2b;color:#e9f7ef;max-width:420px}[dir=rtl] .wa{border-radius:14px 4px 14px 14px}

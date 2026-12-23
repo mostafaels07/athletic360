@@ -35,7 +35,7 @@ await as('Rania Ibrahim'); await go('/days'); t = await main(); ok(/Laila Adel/.
 // 8. Lab import and publish
 await as('Ahmed Zaki'); await go('/import'); await p.getByRole('button', { name: 'Use a sample file' }).click(); t = await main(); ok(/A360-0999/.test(t), 'unknown ID flagged');
 await p.getByRole('button', { name: /^Import/ }).click(); await p.waitForTimeout(100); ok(/2 test sessions created/.test(await main()), 'two sessions imported, unknown skipped');
-await go('/results'); await p.getByRole('button', { name: 'Review' }).first().click(); await p.locator('.modal').getByRole('button', { name: 'Publish to passport' }).click(); await p.waitForTimeout(100);
+await go('/results'); await p.getByRole('button', { name: 'Review' }).first().click(); await p.locator('.modal').getByRole('button', { name: /^Publish and tell/ }).click(); await p.waitForTimeout(100);
 // 9. Researcher cannot open a passport, coordinator identity reveal is logged
 await as('Dr. Aya Mansour'); await go('/participants'); t = await main(); ok(!/Youssef/.test(t), 'researcher sees codes only'); ok(!/Show identities/.test(t), 'researcher has no identity reveal');
 // 10. Reception sees no clinical records

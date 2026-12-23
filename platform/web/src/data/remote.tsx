@@ -103,7 +103,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       return msg;
     };
     /** Calls a database action, reloads, and shows any refusal. Returns the function's result or null. */
-    async function call<T = unknown>(fn: string, args: Record<string, unknown> = {}, opts: { reload?: boolean } = {}): Promise<T | null> {
+    async function call<T = unknown>(fn: string, args: Record<string, unknown> = {}, opts: { reload?: boolean; onDone?: () => void } = {}): Promise<T | null> {
       setBusy(true);
       const { data, error } = await sb.rpc(fn, args);
       if (error) {
@@ -112,6 +112,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         setBusy(false);
         return null;
       }
+      opts.onDone?.();
       if (opts.reload !== false) await reload(); else setBusy(false);
       return data as T;
     }
@@ -162,7 +163,17 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         if (!id) setToast(tr('Not allowed: no active grant for this action.', 'غير مسموح: لا يوجد تصريح ساري لهذا الإجراء.'));
         return id ?? null;
       },
-      publishRecord(r) { void call('publish_record', { p_record: r }); },
+      async publishRecord(r) {
+        const test = db.records.find((x) => x.id === r)?.type === 'test_result';
+        let done = false;
+        await call('publish_record', { p_record: r }, { onDone: () => { done = true; } });
+        if (!done) return 'failed';
+        if (!test) return 'none';
+        // The message is already queued by the database; this asks the server to send it now.
+        const sent = await sb.functions.invoke<{ status: string }>('results-ready', { body: { recordId: r } });
+        // 'none' = this athlete was told a few minutes ago about another session.
+        return sent.error ? 'waiting' : sent.data?.status === 'sent' ? 'sent' : sent.data?.status === 'none' ? 'none' : 'waiting';
+      },
       openEpisode(a, t) { void call('open_episode', { p_athlete: a, p_title: t }); },
       closeEpisode(e, end) { void call('close_episode', { p_episode: e, p_end_grant: end }); },
       async importResults(rows: ImportRow[], file: string) {
@@ -179,12 +190,6 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       setStudyStatus(st, status) { void call('set_study_status', { p_study: st, p_status: status }); },
       setConsent(a, p, on) { void call('set_consent', { p_athlete: a, p_purpose: p, p_on: on }); },
       markRead() { void call('mark_read', {}); },
-      async sendReport({ athleteId, pdf }) {
-        const body = new FormData();
-        body.append('athleteId', athleteId); body.append('lang', lang); body.append('pdf', pdf);
-        const { error } = await sb.functions.invoke('send-report', { body });
-        return { ok: !error };
-      },
       log(e) {
         if (['view', 'download', 'export', 'deny'].includes(e.action))
           void sb.rpc('log_event', { p_action: e.action, p_type: e.targetType, p_target: e.targetId, p_athlete: e.athleteId ?? null, p_reason: e.reason ?? null, p_outcome: e.outcome ?? 'ok' });

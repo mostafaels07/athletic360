@@ -70,7 +70,8 @@ export interface Store {
   checkIn(bookingId: string): void;
   // records
   addRecord(input: Partial<PassportRecord> & { athleteId: string; type: PassportRecord['type']; title: string }): Promise<string | null>;
-  publishRecord(recordId: string): void;
+  /** Publishing a lab test also tells its owner on WhatsApp: the athlete, or the parent of a child. */
+  publishRecord(recordId: string): Promise<MessageState>;
   closeEpisode(episodeId: string, endGrant: boolean): void;
   openEpisode(athleteId: string, title: string): void;
   importResults(rows: ImportRow[], fileName: string): Promise<{ created: number; unmatched: string[] }>;
@@ -87,14 +88,14 @@ export interface Store {
   // consents, notifications
   setConsent(athleteId: string, purpose: 'testing' | 'data_processing' | 'research_contact' | 'marketing' | 'photos', on: boolean): void;
   markRead(): void;
-  /** Send the report PDF to the person who owns it (the athlete, or the parent of a child). Nobody picks a
-   *  contact and staff never see the number. Demo mode sends nothing outside the app. */
-  sendReport(input: { athleteId: string; pdf: File }): Promise<{ ok: boolean; simulated?: boolean }>;
   log(e: Omit<AuditEvent, 'id' | 'at' | 'actorAccountId' | 'workspaceId' | 'outcome'> & { outcome?: 'ok' | 'denied' }): void;
   reset(): void;
   // convenience
   read(r: PassportRecord): ReturnType<typeof canRead>;
 }
+
+/** The WhatsApp message after publishing: `simulated` in demo mode, `none` when there is nothing to tell. */
+export type MessageState = 'simulated' | 'sent' | 'waiting' | 'none' | 'failed';
 
 export const Ctx = createContext<Store | null>(null);
 
@@ -323,14 +324,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
         return Promise.resolve(r.id);
       },
-      publishRecord(recordId) {
+      async publishRecord(recordId) {
+        const rec = db.records.find((x) => x.id === recordId);
+        if (!rec || rec.authorAccountId !== session!.accountId) return 'failed';
+        const tell = rec.type === 'test_result' && reportRecipients(db, rec.athleteId).length > 0;
         mutate((d) => {
           const r = d.records.find((x) => x.id === recordId);
           if (!r || r.authorAccountId !== session!.accountId) return;
           r.visibility = 'published'; r.publishedAt = day();
-          d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `New on your passport: ${r.title}.`, `جديد في جوازك: ${r.title}.`, '/passport'));
+          d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `New on your passport: ${r.title}.`, `جديد في جوازك: ${r.title}.`, r.type === 'test_result' ? `/report/${r.athleteId}` : '/passport'));
           audit(d, { action: 'publish', targetType: 'record', targetId: recordId, athleteId: r.athleteId });
+          if (tell) audit(d, { action: 'send', targetType: 'record', targetId: recordId, athleteId: r.athleteId, reason: 'WhatsApp message (simulated in the preview)' });
         });
+        return tell ? 'simulated' : 'none';
       },
       openEpisode(athleteId, title) {
         const mm = m();
@@ -420,15 +426,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
       },
       markRead() { mutate((d) => d.notifications.forEach((n) => { if (n.accountId === session?.accountId) n.read = true; })); },
-      async sendReport({ athleteId }) {
-        const to = reportRecipients(db, athleteId);
-        if (!to.length) return { ok: false };
-        mutate((d) => {
-          to.filter((id) => id !== session?.accountId).forEach((id) => notify(d, id, `The lab sent ${athleteName(athleteId)}'s report PDF. (Preview: no WhatsApp message was sent.)`, `المعمل بعت تقرير ${athleteName(athleteId)} PDF. (تجربة: مفيش رسالة واتساب اتبعتت.)`, `/report/${athleteId}`));
-          audit(d, { action: 'send', targetType: 'report', targetId: athleteId, athleteId, reason: 'Preview: simulated' });
-        });
-        return { ok: true, simulated: true };
-      },
       log(e) { mutate((d) => audit(d, e)); },
       reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); location.hash = '#/'; },
       read: (r: PassportRecord) => canRead(db, session, r),
