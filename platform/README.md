@@ -46,6 +46,7 @@ supabase/
     ..._actions.sql      every change the apps can make, one checked function per store action
     ..._defaults.sql     the lab workspace, a starting TecnoBody column map, staff bootstrap
     ..._names.sql        whose name a person can read (replaces the open accounts and workspaces rules)
+    ..._growth.sql       indexes and a quicker athlete rule for a busy lab
     ..._phones.sql       one way to write a phone number (+20...), whatever Supabase or a person sends
   functions/
     import-results/      edge function: import an export file with a saved column map
@@ -57,7 +58,10 @@ services/report-pdf/     optional: Node + Playwright service that prints the sam
 ```
 
 How it fits together
-- **Reading:** the app loads everything the person may see; the database filters every row.
+- **Reading:** the app loads what the person may see; the database filters every row. Lists are read 1,000 rows
+  at a time until complete (`web/src/data/load.ts`), because Supabase sends at most 1,000 per request: never set
+  its *Max rows* lower. Lab staff start with drafts and the last 120 days of results; opening an athlete reads the rest.
+  After an action only the tables it changed are read again (`ACTION_TABLES`); an action not listed there reads everything.
   Phone numbers are never readable by others. Research roles see coded study data only.
   Names are readable only for yourself, the professional directory (coaches, clinicians, organisation
   admins) and people you deal with (your staff list, your passport, your invitations).
@@ -101,6 +105,9 @@ Tests (local, no real data)
 - `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
 - `node web/checks/schedule.cjs OUTDIR` checks the schedule, team and booking screens.
 - `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
+- `supabase/tests/growth-ui.cjs` does the same with 2,500 made-up athletes and Supabase's 1,000-row limit.
+- `python3 web/checks/load-tables.py` checks that the app reads again everything each action changes. Run it after
+  changing a database function or `ACTION_TABLES`.
 
 ## Go 3: what is needed from the hosting
 

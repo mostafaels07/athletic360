@@ -8,9 +8,10 @@ import { Av, Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtDay, fmtTime, fm
 /* ---------------- Check-in ---------------- */
 export function CheckIn() {
   const s = useStore();
+  const slots = new Map(s.db.slots.map((x) => [x.id, x])), athletes = new Map(s.db.athletes.map((x) => [x.id, x]));
   const upcoming = s.db.bookings
     .filter((b) => b.status === 'confirmed' || b.status === 'checked_in')
-    .map((b) => ({ b, sl: s.db.slots.find((x) => x.id === b.slotId)!, a: s.db.athletes.find((x) => x.id === b.athleteId)! }))
+    .map((b) => ({ b, sl: slots.get(b.slotId)!, a: athletes.get(b.athleteId)! }))
     .filter((x) => x.sl && x.a)
     .sort((x, y) => (x.sl.start < y.sl.start ? -1 : 1));
   const drafts = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'private').length;
@@ -125,12 +126,15 @@ export function Import() {
 /* ---------------- Review and publish ---------------- */
 export function Results() {
   const s = useStore();
-  const drafts = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'private');
-  const published = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && r.visibility === 'published').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
+  const byId = new Map(s.db.athletes.map((a) => [a.id, a]));
+  // A result whose athlete is not loaded yet appears as soon as the athlete does.
+  const mine = s.db.records.filter((r) => r.workspaceId === 'ws_lab' && byId.has(r.athleteId));
+  const drafts = mine.filter((r) => r.visibility === 'private');
+  const published = mine.filter((r) => r.visibility === 'published').sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 10);
   const [open, setOpen] = useState<string | null>(null);
   const r = drafts.find((x) => x.id === open);
   const [told, setTold] = useState<{ athleteId: string; state: 'sending' | MessageState } | null>(null);
-  const who = (id: string) => { const a = s.db.athletes.find((x) => x.id === id)!; const n = s.lang === 'ar' && a.firstNameAr ? a.firstNameAr : a.firstName; return { n, to: isMinor(a) ? s.tr(`${n}’s parent`, `ولي أمر ${n}`) : n }; };
+  const who = (id: string) => { const a = byId.get(id)!; const n = s.lang === 'ar' && a.firstNameAr ? a.firstNameAr : a.firstName; return { n, to: isMinor(a) ? s.tr(`${n}’s parent`, `ولي أمر ${n}`) : n }; };
   const publish = async (rec: PassportRecord) => {
     setOpen(null);
     if (rec.type !== 'test_result') { await s.publishRecord(rec.id); return; }
@@ -145,14 +149,14 @@ export function Results() {
       {told && <Told to={who(told.athleteId).to} name={who(told.athleteId).n} state={told.state} />}
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{s.tr('Drafts', 'مسودات')} <span className="num mu">{drafts.length}</span></h3>
-        {drafts.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return (
+        {drafts.map((d) => { const a = byId.get(d.athleteId)!; return (
           <div key={d.id} className="li"><Av name={`${a.firstName} ${a.lastName}`} /><div className="grow"><div>{aName(a, s.lang)} · {d.label}</div><div className="xs mu">{fmtDate(d.date, s.lang)} · {d.values?.length} {s.tr('values', 'قيم')} · {d.device}</div></div><button className="btn sm" onClick={() => setOpen(d.id)}>{s.tr('Review', 'راجع')}</button></div>
         ); })}
         {!drafts.length && <Empty>{s.tr('Nothing waiting. Import a file to add results.', 'مفيش حاجة مستنية. استورد ملف علشان تضيف نتايج.')}</Empty>}
       </div>
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{s.tr('Recently published', 'اتنشر مؤخراً')}</h3>
-        {published.map((d) => { const a = s.db.athletes.find((x) => x.id === d.athleteId)!; return <a key={d.id} className="li click" href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div><Pill k="ok">✓</Pill></a>; })}
+        {published.map((d) => { const a = byId.get(d.athleteId)!; return <a key={d.id} className="li click" href={`#/athlete/${a.id}`}><span className="num" style={{ width: 30 }}>{d.label}</span><div className="grow"><div>{aName(a, s.lang)} · {d.title}</div><div className="xs mu">{fmtDate(d.publishedAt, s.lang)}</div></div><Pill k="ok">✓</Pill></a>; })}
       </div>
       <Modal open={!!r} onClose={() => setOpen(null)} title={r ? `${aName(s.db.athletes.find((x) => x.id === r.athleteId), s.lang)} · ${r.label}` : ''}>
         {r && <>

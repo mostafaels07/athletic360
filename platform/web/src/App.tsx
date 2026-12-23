@@ -10,6 +10,7 @@ import * as Research from './screens/Research';
 import * as Lab from './screens/Lab';
 import * as Sched from './screens/Schedule';
 import * as Common from './screens/Common';
+import { ErrorBoundary } from './ui/ErrorBoundary';
 
 type NavItem = { to: string; icon: string; en: string; ar: string; sEn?: string; sAr?: string };
 
@@ -219,7 +220,7 @@ export function App() {
           </a>
           <button className="btn ghost sm mobile-only" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}>{s.lang === 'en' ? 'ع' : 'EN'}</button>
         </div>
-        <Screen kind={ws.kind} role={m.role} r={r} />
+        <ErrorBoundary key={r.join('/')} tr={s.tr}><Screen kind={ws.kind} role={m.role} r={r} /></ErrorBoundary>
       </main>
       <nav className="tabs">
         {(nav.length > 6 ? [...nav.slice(0, 5), nav[nav.length - 1]] : nav).map((n) => (

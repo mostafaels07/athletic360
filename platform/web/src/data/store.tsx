@@ -104,6 +104,8 @@ export interface Store {
   markRead(): void;
   log(e: Omit<AuditEvent, 'id' | 'at' | 'actorAccountId' | 'workspaceId' | 'outcome'> & { outcome?: 'ok' | 'denied' }): void;
   reset(): void;
+  /** The lab holds only recent results; opening an athlete reads their older ones. */
+  openAthlete(athleteId: string): void;
   // convenience
   read(r: PassportRecord): ReturnType<typeof canRead>;
 }
@@ -549,6 +551,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       markRead() { mutate((d) => d.notifications.forEach((n) => { if (n.accountId === session?.accountId) n.read = true; })); },
       log(e) { mutate((d) => audit(d, e)); },
+      openAthlete() { /* the preview already holds everything */ },
       reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); location.hash = '#/'; },
       read: (r: PassportRecord) => canRead(db, session, r),
     };

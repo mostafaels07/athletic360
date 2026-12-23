@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, canDo, grantIsLive, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
 import type { GrantAction, PassportRecord } from '../data/types';
@@ -50,6 +50,8 @@ export function AthleteView({ id }: { id?: string }) {
   const [req, setReq] = useState(false);
   const [write, setWrite] = useState<null | 'goal' | 'training_note' | 'progress_update'>(null);
   const [epOpen, setEpOpen] = useState(false);
+  const { openAthlete } = s;
+  useEffect(() => { if (a) openAthlete(a.id); }, [a?.id, openAthlete]);
   if (!a) return <Empty>{s.tr('Athlete not found.', 'اللاعب مش موجود.')}</Empty>;
   const inRoster = rosterFor(s.db, s.session).some((r) => r.athlete.id === a.id) || m.role === 'tester' || m.role === 'lab_admin';
   if (!inRoster) return <div className="col"><Back to="/" /><div className="banner ac"><Icon n="lock" />{s.tr('This athlete is not linked to your workspace.', 'اللاعب ده مش مربوط بمساحة العمل بتاعتك.')}</div></div>;

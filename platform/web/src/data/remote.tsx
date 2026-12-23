@@ -1,68 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ctx, type ImportRow, type Lang, type Store } from './store';
 import { supabase } from './backend';
+import { ACTION_TABLES, ALL_TABLES, emptyDb, loadMe, loadTables, missingAthlete, toCamel, type Table } from './load';
 import type { DB, PassportRecord } from './types';
 import type { Session } from './access';
 import { canRead } from './access';
 import { cairoToUtc } from './schedule';
 
 // Live store: same Store interface as the demo, backed by the database.
-// Reading: one snapshot of everything the database rules let this person see.
-// Writing: each action calls the database function of the same name, then reloads.
+// Reading: what the database rules let this person see (load.ts). Everything is read at sign-in, on a
+// change of role, and when the person comes back after a while.
+// Writing: each action calls the database function of the same name, then reads again only what it changed.
 // The database decides; the checks in access.ts only shape the screens.
 
-const camel = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
-function toCamel<T>(row: Record<string, unknown>): T {
-  const o: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(row)) if (v !== null) o[camel(k)] = v;
-  return o as T;
-}
-
-const TABLES: [keyof DB, string, string][] = [
-  ['accounts', 'accounts', 'id,name,locale,verified_at'],
-  ['workspaces', 'workspaces', '*'], ['memberships', 'memberships', '*'], ['athletes', 'athletes', '*'],
-  ['authorities', 'authorities', '*'], ['invitations', 'invitations', '*'], ['teams', 'teams', '*'],
-  ['affiliations', 'affiliations', '*'], ['grants', 'grants', '*'], ['records', 'records', '*'],
-  ['episodes', 'episodes', '*'], ['locations', 'locations', '*'], ['packages', 'packages', '*'],
-  ['slots', 'slots', '*'], ['bookings', 'bookings', '*'],
-  ['scheduleRules', 'schedule_rules', '*'], ['scheduleBlocks', 'schedule_blocks', '*'], ['scheduleManagers', 'schedule_managers', '*'], ['testingDays', 'testing_days', '*'],
-  ['studies', 'studies', '*'], ['enrollments', 'enrollments', '*'], ['identityLinks', 'identity_links', '*'],
-  ['observations', 'observations', '*'], ['consents', 'consents', '*'], ['audit', 'audit', '*'],
-  ['notifications', 'notifications', '*'],
-];
-
-const empty = (): DB => ({ accounts: [], workspaces: [], memberships: [], athletes: [], authorities: [], invitations: [], teams: [], affiliations: [], grants: [], records: [], episodes: [], locations: [], packages: [], slots: [], scheduleRules: [], scheduleBlocks: [], scheduleManagers: [], bookings: [], testingDays: [], studies: [], enrollments: [], identityLinks: [], observations: [], consents: [], audit: [], notifications: [], seq: 0 });
-
-export async function loadSnapshot(): Promise<{ db: DB; session: Session | null }> {
-  const sb = supabase();
-  const { data: me } = await sb.rpc('my_account');
-  const db = empty();
-  await sb.rpc('fill_schedule'); // keeps the coming weeks open for booking
-  const results = await Promise.all(TABLES.map(([, t, cols]) => {
-    let q = sb.from(t).select(cols).limit(5000);
-    if (t === 'slots') q = q.gte('start', new Date(Date.now() - 60 * 864e5).toISOString()).order('start');
-    if (t === 'audit' || t === 'notifications') q = q.order('at', { ascending: false }).limit(300);
-    return q;
-  }));
-  results.forEach((r, i) => {
-    if (r.error) throw r.error;
-    (db as unknown as Record<string, unknown[]>)[TABLES[i][0]] = (r.data ?? []).map((x) => toCamel(x as unknown as Record<string, unknown>));
-  });
-  const meRow = me as Record<string, unknown> | null;
-  if (meRow?.id) {
-    const self = toCamel<DB['accounts'][number]>(meRow);
-    db.accounts = [...db.accounts.filter((a) => a.id !== self.id), self];
-  }
-  const session: Session | null = meRow?.id && meRow.active_membership_id
-    ? { accountId: String(meRow.id), membershipId: String(meRow.active_membership_id), activeAthleteId: (meRow.active_athlete_id as string) ?? undefined }
-    : null;
-  return { db, session };
-}
-
 const LANG_KEY = 'a360-platform-lang';
+/** Coming back to the app reads everything again only after this long. */
+const REFRESH_AFTER = 2 * 60e3;
 
 export function RemoteStoreProvider({ children }: { children: ReactNode }) {
-  const [db, setDb] = useState<DB>(empty);
+  const [db, setDb] = useState<DB>(emptyDb);
   const [session, setSession] = useState<Session | null>(null);
   const [lang, setLangState] = useState<Lang>(() => {
     const p = window.__A360_PRINT__?.lang; if (p) return p;
@@ -71,18 +27,45 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [authed, setAuthed] = useState(false);
-  const loading = useRef(0);
+  /** The newest request for each table: a slow older answer never replaces a newer one. */
+  const newest = useRef<Partial<Record<Table, number>>>({});
+  const requests = useRef(0);
+  const lastFull = useRef(0);
+  /** Lab only: athletes whose older results were opened in this visit. */
+  const opened = useRef(new Set<string>());
 
   const tr = useCallback((en: string, ar: string) => (lang === 'ar' ? ar : en), [lang]);
 
-  const reload = useCallback(async () => {
-    const n = ++loading.current;
-    try {
-      const snap = await loadSnapshot();
-      if (n === loading.current) { setDb(snap.db); setSession(snap.session); }
-    } catch (e) { setToast(String((e as Error).message ?? e)); }
-    finally { if (n === loading.current) setBusy(false); }
+  const clear = useCallback(() => {
+    newest.current = {}; opened.current.clear(); lastFull.current = 0; requests.current++;
+    setDb(emptyDb()); setSession(null); setBusy(false);
   }, []);
+
+  const reload = useCallback(async (tables: readonly Table[] = ALL_TABLES) => {
+    const n = ++requests.current;
+    const full = tables === ALL_TABLES;
+    if (full) lastFull.current = Date.now();
+    tables.forEach((t) => { newest.current[t] = n; });
+    try {
+      const me = await loadMe();
+      const part = await loadTables(tables, me, opened.current);
+      const fresh = tables.filter((t) => newest.current[t] === n);
+      if (!fresh.length) return;
+      const use = Object.fromEntries(fresh.map((t) => [t, part[t]])) as Partial<DB>;
+      setDb((d) => ({ ...d, ...use }));
+      if (full) setSession(me.session);
+    } catch (e) {
+      if (full && lastFull.current) lastFull.current = 1; // long ago: try again when the person comes back
+      setToast(String((e as Error).message ?? e));
+    } finally { if (n === requests.current) setBusy(false); }
+  }, []);
+
+  // Someone registered since the last full read and already has a booking or result: read everything once more.
+  const lookedFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const id = missingAthlete(db);
+    if (id && id !== lookedFor.current) { lookedFor.current = id; void reload(); }
+  }, [db, reload]);
 
   useEffect(() => {
     try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch { /* ignore */ }
@@ -94,11 +77,11 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
     if (window.__A360_PRINT__) { setAuthed(true); void reload(); return; }
     const sb = supabase();
     void sb.auth.getSession().then(({ data }) => { setAuthed(!!data.session); if (data.session) void reload(); else setBusy(false); });
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { setAuthed(!!s); if (!s) { setDb(empty()); setSession(null); } });
-    const onFocus = () => { if (document.visibilityState === 'visible') void reload(); };
+    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { setAuthed(!!s); if (!s) clear(); });
+    const onFocus = () => { if (document.visibilityState === 'visible' && lastFull.current && Date.now() - lastFull.current > REFRESH_AFTER) void reload(); };
     document.addEventListener('visibilitychange', onFocus);
     return () => { sub.subscription.unsubscribe(); document.removeEventListener('visibilitychange', onFocus); };
-  }, [reload]);
+  }, [reload, clear]);
 
   const store = useMemo<Store>(() => {
     const sb = supabase();
@@ -106,8 +89,8 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       if (msg.startsWith('not_allowed:')) return tr('Not allowed: ', 'غير مسموح: ') + msg.slice(12).trim();
       return msg;
     };
-    /** Calls a database action, reloads, and shows any refusal. Returns the function's result or null. */
-    async function call<T = unknown>(fn: string, args: Record<string, unknown> = {}, opts: { reload?: boolean; onDone?: () => void } = {}): Promise<T | null> {
+    /** Calls a database action, reads again what it changed, and shows any refusal. Returns the function's result or null. */
+    async function call<T = unknown>(fn: string, args: Record<string, unknown> = {}, opts: { onDone?: () => void } = {}): Promise<T | null> {
       setBusy(true);
       const { data, error } = await sb.rpc(fn, args);
       if (error) {
@@ -117,7 +100,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         return null;
       }
       opts.onDone?.();
-      if (opts.reload !== false) await reload(); else setBusy(false);
+      await reload(ACTION_TABLES[fn]);
       return data as T;
     }
     /** For actions with no result: true when the database accepted it. */
@@ -145,7 +128,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         return 'signed_in';
       },
       signIn() { void call('sign_in').then(goHome); },
-      async signOut() { await sb.auth.signOut(); setDb(empty()); setSession(null); goHome(); },
+      async signOut() { await sb.auth.signOut(); clear(); goHome(); },
       createAccount(input) { void call('create_account', { p_name: input.name, p_kind: input.kind, p_locale: lang }).then(() => { location.hash = '#/onboard'; }); },
       switchMembership(id) { void call('switch_membership', { p_membership: id }).then(goHome); },
       setActiveAthlete(id) { void call('set_active_athlete', { p_athlete: id }).then(goHome); },
@@ -210,9 +193,14 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
           void sb.rpc('log_event', { p_action: e.action, p_type: e.targetType, p_target: e.targetId, p_athlete: e.athleteId ?? null, p_reason: e.reason ?? null, p_outcome: e.outcome ?? 'ok' });
       },
       reset() { void sb.auth.signOut(); goHome(); },
+      openAthlete(id) {
+        if (!['tester', 'lab_admin'].includes(db.memberships.find((m) => m.id === session?.membershipId)?.role ?? '') || opened.current.has(id)) return;
+        opened.current.add(id);
+        void reload(['records']);
+      },
       read: (r: PassportRecord) => canRead(db, session, r),
     };
-  }, [db, session, lang, tr, toast, busy, reload]);
+  }, [db, session, lang, tr, toast, busy, reload, clear]);
 
   // Signed in with a phone code but no account row yet: the sign-in screen shows "create account".
   void authed;
