@@ -5,11 +5,8 @@
 // Secrets: TWILIO_ACCOUNT_SID, TWILIO_API_KEY, TWILIO_API_SECRET, WHATSAPP_FROM, and one template id
 //          per message and language: WHATSAPP_RESULTS_EN/_AR, WHATSAPP_MOVED_EN/_AR, WHATSAPP_CANCELLED_EN/_AR
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { cors, env, json } from '../_shared/http.ts';
 import { message, type Target, type Templates } from '../_shared/whatsapp.ts';
-
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
-const env = (k: string) => Deno.env.get(k) ?? '';
 
 const KINDS = ['WHATSAPP_RESULTS_EN', 'WHATSAPP_RESULTS_AR', 'WHATSAPP_MOVED_EN', 'WHATSAPP_MOVED_AR', 'WHATSAPP_CANCELLED_EN', 'WHATSAPP_CANCELLED_AR'];
 
