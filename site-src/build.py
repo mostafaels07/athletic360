@@ -673,6 +673,7 @@ def head(c):
     path = lambda lg: BASE + ('ar/' if lg == 'ar' else '') + (c.key + '/' if c.key else '')
     h = h.replace('<meta name="robots" content="noindex">', '<meta name="robots" content="noindex">\n<link rel="alternate" hreflang="en" href="%s">\n<link rel="alternate" hreflang="ar" href="%s">\n<link rel="alternate" hreflang="x-default" href="%s">' % (path('en'), path('ar'), path('en')), 1)
     pre = c.P if c.P != './' else ''
+    h = sub1(h, 'href="fonts/fonts.css"', 'href="%sfonts/fonts.css"' % pre)
     h = h.replace('href="apple-touch-icon.png"', 'href="%sapple-touch-icon.png"' % pre).replace('content="thumb.png"', 'content="%sthumb.png"' % (BASE))
     h = re.sub(r'<meta name="claude:search" content="[^"]*">', '', h)
     h = sub1(h, '</style>', CSS + '</style>')
