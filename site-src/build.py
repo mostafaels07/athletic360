@@ -74,6 +74,7 @@ PAGES = [
      'Athlete 360° شركة مصرية لقياس الأداء الرياضي، شريكها التكنولوجي TecnoBody الإيطالية وشريك البيانات OnCourt.'),
     ('privacy', 'Privacy', 'الخصوصية', 'Privacy', 'الخصوصية', 'How Athlete 360° handles personal data.', 'كيف تتعامل Athlete 360° مع البيانات الشخصية.'),
     ('terms', 'Terms', 'الشروط', 'Terms of use', 'شروط الاستخدام', 'Terms of use of the Athlete 360° website and platform.', 'شروط استخدام موقع ومنصة Athlete 360°.'),
+    ('delete-account', 'Delete my account', 'امسح حسابي', 'Delete your account', 'امسح حسابك', 'How to delete your Athlete 360° account: the steps, what is deleted, what is kept and for how long.', 'كيف تمسح حسابك في Athlete 360°: الخطوات، وما الذي يُمسح، وما الذي يبقى ولأي مدة.'),
 ]
 PG = {p[0]: p for p in PAGES}
 
@@ -128,7 +129,7 @@ def footer(c):
             ('organisations', 'Clubs, academies and schools', 'الأندية والأكاديميات والمدارس'), ('age-groups', 'Age groups', 'الفئات العمرية'), ('tests', 'Tests', 'الاختبارات'),
             ('sample-report', 'Sample report', 'نموذج التقرير'), ('prices', 'Prices', 'الأسعار')]
     col2 = [('locations', 'Testing days and branches', 'أيام القياس والفروع'), ('book', 'Book a test', 'احجز قياسك'), ('faq', 'FAQ', 'أسئلة شائعة'),
-            ('about', 'About', 'من نحن'), ('privacy', 'Privacy', 'الخصوصية'), ('terms', 'Terms', 'الشروط')]
+            ('about', 'About', 'من نحن'), ('privacy', 'Privacy', 'الخصوصية'), ('terms', 'Terms', 'الشروط'), ('delete-account', 'Delete my account', 'امسح حسابي')]
     li = lambda arr: ''.join('<li><a href="%s" data-ar="%s">%s</a></li>' % (c.u(k), ar, en) for k, en, ar in arr)
     return ('<footer class="band"><div class="in fgrid fgrid5">\n'
             ' <div><a class="logo" href="%s" aria-label="Athlete 360°"><svg class="lw" viewBox="0 0 738.4 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
@@ -445,9 +446,31 @@ def legal(c, which):
                   'The full text is being prepared and will be published here before launch.', 'النص الكامل قيد الإعداد وسيُنشر هنا قبل الافتتاح.')
             + band(lead('Questions in the meantime? Contact us using the details below.', 'لأي سؤال حتى ذلك الحين، تواصل معنا عبر البيانات بالأسفل.')))
 
+def delete_account(c):
+    # The address that Google Play asks for. Keep it in step with platform/supabase/migrations/..._delete_account.sql.
+    here = (c.platform + '#/delete-account', 'Delete my account', 'امسح حسابي')
+    return (phero(c, 'Delete my account', 'امسح حسابي', 'Delete your <em>account</em>', 'امسح <em>حسابك</em>',
+                  'You can delete your Athlete 360° account yourself, at any time, in the app or from this page. It is deleted at once.',
+                  'تقدر تمسح حسابك في Athlete 360° بنفسك وفي أي وقت، من التطبيق أو من هذه الصفحة. والمسح يتم فوراً.', btn(*here))
+            + band(h2('How to do it', 'الخطوات') + steps([
+                ('Sign in', 'ادخل لحسابك', 'Tap the button above, or open the app. You sign in with your mobile number and a code, so that nobody else can delete your account.', 'اضغط الزر بالأعلى أو افتح التطبيق. الدخول برقم موبايلك وكود، حتى لا يستطيع غيرك مسح حسابك.'),
+                ('Choose Delete my account', 'اختر امسح حسابي', 'In the app it is at the bottom of the Account page. The button above takes you straight there.', 'في التطبيق تجده في آخر صفحة الحساب. والزر بالأعلى يأخذك إليه مباشرة.'),
+                ('Read what goes and what stays', 'اقرأ ما سيُمسح وما سيبقى', 'The list is made for your account. To keep your reports, save them as PDF on the same page first.', 'القائمة خاصة بحسابك. وللاحتفاظ بتقاريرك، احفظها PDF من نفس الصفحة أولاً.'),
+                ('Type DELETE', 'اكتب كلمة امسح', 'Then tap Delete my account. Everything on the list is gone at once and you are signed out.', 'ثم اضغط امسح حسابي. كل ما في القائمة يُمسح فوراً وتخرج من الحساب.')]))
+            + band(h2('What is deleted', 'ما الذي يُمسح') + tiles([
+                ('Your account', 'حسابك', 'Your name, mobile number, sign-in, settings, notifications, and the phones that receive them.', 'اسمك ورقم موبايلك وتسجيل الدخول والإعدادات والإشعارات والأجهزة التي تستقبلها.'),
+                ('Your passport', 'جوازك', 'All results, reports, goals, notes, bookings and consents in it. For a parent, also the passports of the children that only they control.', 'كل ما فيه من نتائج وتقارير وأهداف وملاحظات وحجوزات وموافقات. ولولي الأمر، أيضاً جوازات الأطفال التي يتحكم فيها وحده.'),
+                ('What you shared', 'ما شاركته', 'Coaches, clubs, schools and physios no longer see anything. Coming sessions are cancelled.', 'المدربون والأندية والمدارس وأخصائيو العلاج لا يرون أي شيء بعدها. والجلسات القادمة تُلغى.')]), 'band', 'background:var(--p1)')
+            + band(h2('What is kept, and for how long', 'ما الذي يبقى، ولأي مدة') + lead('Copies in our backups are gone within 30 days. After that, only this stays:', 'النسخ الموجودة في نسخنا الاحتياطية تختفي خلال ٣٠ يوماً. وبعدها لا يبقى إلا هذا:') + tiles([
+                ('A passport someone else controls too', 'جواز يتحكم فيه شخص آخر أيضاً', 'When another parent or guardian also controls your child\'s passport, it stays with them.', 'عندما يتحكم ولي أمر آخر أيضاً في جواز طفلك، يبقى الجواز معه.'),
+                ('What you wrote for others', 'ما كتبته لغيرك', 'Results and notes that a coach, physio or tester wrote in someone else\'s passport belong to that person. They stay, without your name.', 'النتائج والملاحظات التي كتبها مدرب أو أخصائي أو مختبِر في جواز شخص آخر ملك لهذا الشخص. تبقى عنده بدون اسمك.'),
+                ('Numbers in a study', 'أرقام في دراسة', 'Measurements already collected in a study you joined stay there under a code. The link to you is deleted.', 'القياسات التي جُمعت بالفعل في دراسة شاركت فيها تبقى تحت كود. والرابط بينها وبينك يُمسح.')]))
+            + band(h2('Or keep the account', 'أو احتفظ بالحساب') + lead('In the app you can also end one person\'s access, withdraw a consent, cancel a session or switch off notifications, and keep the rest.', 'من التطبيق تقدر أيضاً تنهي صلاحية شخص، أو تسحب موافقة، أو تلغي جلسة، أو توقف الإشعارات، وتحتفظ بالباقي.'), 'band', 'background:var(--p1)')
+            + cta_band(c, 'No longer have that mobile number?', 'رقم الموبايل لم يعد معك؟', 'Message us on WhatsApp. We check that the account is yours, then delete it.', 'راسلنا على واتساب. نتأكد أن الحساب حسابك ثم نمسحه.', here))
+
 BODY = {'': home, 'athletes': athletes, 'parents': parents, 'professionals': professionals, 'organisations': organisations,
         'tests': tests, 'sample-report': sample_report, 'prices': prices, 'locations': locations, 'book': book, 'faq': faq,
-        'about': about, 'age-groups': age_groups, 'privacy': lambda c: legal(c, 'privacy'), 'terms': lambda c: legal(c, 'terms')}
+        'about': about, 'age-groups': age_groups, 'privacy': lambda c: legal(c, 'privacy'), 'terms': lambda c: legal(c, 'terms'), 'delete-account': delete_account}
 
 # ---------------------------------------------------------------- extra CSS
 CSS = '''

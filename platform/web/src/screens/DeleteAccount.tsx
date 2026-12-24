@@ -60,7 +60,7 @@ function Plan() {
     s.tr('Copies in our backups, until they are replaced: at most 30 days', 'نسخ في النسخ الاحتياطية بتاعتنا لحد ما تتبدل: 30 يوم بالكتير'),
   ].filter(Boolean);
   const reports = p.passports.map((x) => s.db.athletes.find((a) => a.id === x.id)).filter((a) => a && s.db.records.some((r) => r.athleteId === a.id && r.type === 'test_result' && r.visibility === 'published'));
-  const sure = word.trim().toUpperCase().replace(/[أإآ]/g, 'ا') === s.tr('DELETE', 'احذف');
+  const sure = word.trim().toUpperCase().replace(/[أإآ]/g, 'ا') === s.tr('DELETE', 'امسح');
   const erase = async () => { setBusy(true); if (await s.deleteAccount()) go('/delete-account/done'); else setBusy(false); };
   const lines = (of: string[], icon: string) => of.map((x) => <div key={x} className="li" style={{ alignItems: 'flex-start' }}><Icon n={icon} /><div className="grow sm">{x}</div></div>);
 
@@ -75,7 +75,7 @@ function Plan() {
         <div className="card" style={{ padding: '4px 14px' }}><h3 style={{ marginTop: 10 }}>{s.tr('What stays', 'اللي هيفضل')}</h3>{lines(stays, 'check')}</div>
         {reports.length > 0 && <div className="card col"><h3 style={{ margin: 0 }}>{s.tr('Keep a copy of the reports first', 'احتفظ بنسخة من التقارير الأول')}</h3>{reports.map((a) => <div key={a!.id} className="row sb wrap"><span>{aName(a, s.lang)}</span><ReportActions a={a!} small save /></div>)}</div>}
         <div className="card col">
-          <label className="f">{s.tr('To confirm, type DELETE', 'علشان تأكد، اكتب احذف')}<input className="in" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>
+          <label className="f">{s.tr('To confirm, type DELETE', 'علشان تأكد، اكتب امسح')}<input className="in" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>
           <div className="row wrap"><button className="btn pri" disabled={!sure || busy} onClick={() => void erase()}><Icon n="trash" s={16} />{busy ? s.tr('Deleting…', 'بيتمسح…') : s.tr('Delete my account', 'امسح حسابي')}</button><a className="btn ghost" href="#/account">{s.tr('Keep my account', 'خلي حسابي')}</a></div>
         </div>
       </>}

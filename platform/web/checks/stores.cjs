@@ -66,7 +66,7 @@ const serve = () => new Promise((done) => {
     await t.as('acc_mona', '/account'); await t.click('Unblock', 'فك الحظر'); say(!await p.locator('[data-blocked]').count(), 'unblocked');
 
     // delete: from the link that the stores show, with a sign-in on the way
-    const erase = async () => { await p.locator('[data-plan] input').fill(T('delete', 'إحذف')); await p.locator('[data-plan] .btn.pri').last().click(); await p.waitForTimeout(250); };
+    const erase = async () => { await p.locator('[data-plan] input').fill(T('delete', 'إمسح')); await p.locator('[data-plan] .btn.pri').last().click(); await p.waitForTimeout(250); };
     const walk = async (ids) => { for (const id of ids) { await t.as(id); for (const h of await p.$$eval('nav.tabs a', (x) => x.map((a) => a.getAttribute('href').slice(1)))) { await t.go(h); if (await p.locator('[data-screen-error]').count() || !await p.locator('main').count()) return `${id} ${h}`; } } return ''; };
     await t.out(); await t.go('/delete-account'); await t.shot('delete-start'); await t.click('Sign in to continue', 'ادخل علشان تكمل');
     await p.locator('button.persona', { hasText: 'Mona' }).click(); await p.waitForTimeout(150);

@@ -2,7 +2,7 @@
 // Usage: node site-src/check.cjs http://localhost:8099/athletic360/ [shotsDir]
 const {chromium}=require('playwright');
 const base=process.argv[2],shots=process.argv[3];
-const pages=['','athletes/','parents/','professionals/','organisations/','tests/','sample-report/','prices/','locations/','book/','faq/','about/','age-groups/','privacy/','terms/'];
+const pages=['','athletes/','parents/','professionals/','organisations/','tests/','sample-report/','prices/','locations/','book/','faq/','about/','age-groups/','privacy/','terms/','delete-account/'];
 (async()=>{
  const b=await chromium.launch();let bad=0;const links=new Set();
  for(const vp of [{n:'phone',w:390,h:844},{n:'desk',w:1440,h:900}]){

@@ -1,54 +1,37 @@
-// LOCAL TESTS ONLY. Drives the real platform build in "live" mode against a local Postgres
-// served by PostgREST (the same API Supabase uses), signing in as demo personas with locally
-// minted tokens. Usage: node supabase/tests/live-ui.cjs  (PostgREST on :3001, see README)
-const { chromium } = require('playwright');
-const http = require('http'); const crypto = require('crypto'); const fs = require('fs'); const path = require('path');
-const { execSync } = require('child_process');
-const SECRET = 'local-test-secret-local-test-secret-123';
-const personas = require('./personas.json');
-const html = fs.readFileSync(path.join(__dirname, '../../web/dist/index.html'), 'utf8');
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const jwt = (claims) => { const h = b64({ alg: 'HS256', typ: 'JWT' }), p = b64(claims); return `${h}.${p}.${crypto.createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url')}`; };
-const ANON = jwt({ role: 'anon', iss: 'local', exp: 4102444800 });
-const sql = (q) => execSync(`psql -q -At -h /tmp/pg -p 5433 -U postgres -d live -c "${q.replace(/"/g, '\\"')}"`).toString().trim();
+// LOCAL TESTS ONLY. Drives the real platform build in "live" mode against a local Postgres served by PostgREST
+// (the same API Supabase uses), signed in as demo personas. Run by live.sh: node live-ui.cjs DB PGRST_PORT SEND_PUSH_PORT
+const crypto = require('crypto'), http = require('http'), path = require('path'), { execFileSync, spawn } = require('child_process');
+const [DB, PGRST, PUSH] = process.argv.slice(2);
 
-// Tiny stand-in for the Supabase gateway: /rest/v1 -> PostgREST.
-const server = http.createServer((req, res) => {
-  if (req.url === '/' || req.url.startsWith('/index.html')) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(html); }
-  const m = req.url.match(/^\/rest\/v1(\/.*)$/);
-  if (!m) { res.writeHead(404); return res.end(); }
-  const p = http.request({ host: 'localhost', port: 3001, path: m[1], method: req.method, headers: { ...req.headers, host: 'localhost:3001' } }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
-  req.pipe(p);
-});
+// A made-up phone: its keys, the messages that reach it, and how it reads them (RFC 8291, written apart from webpush.ts).
+const ecdh = crypto.createECDH('prime256v1'); ecdh.generateKeys(); const auth = crypto.randomBytes(16), received = [];
+const phone = { endpoint: 'https://fcm.googleapis.com/fcm/send/test-phone', keys: { p256dh: ecdh.getPublicKey('base64url'), auth: auth.toString('base64url') } };
+const read = (m) => {
+  const ours = m.subarray(21, 21 + m[20]), sealed = m.subarray(21 + m[20]), hkdf = (from, salt, info, n) => Buffer.from(crypto.hkdfSync('sha256', from, salt, info, n));
+  const start = hkdf(ecdh.computeSecret(ours), auth, Buffer.concat([Buffer.from('WebPush: info\0'), ecdh.getPublicKey(), ours]), 32);
+  const d = crypto.createDecipheriv('aes-128-gcm', hkdf(start, m.subarray(0, 16), 'Content-Encoding: aes128gcm\0', 16), hkdf(start, m.subarray(0, 16), 'Content-Encoding: nonce\0', 12));
+  d.setAuthTag(sealed.subarray(-16)); const t = Buffer.concat([d.update(sealed.subarray(0, -16)), d.final()]);
+  return JSON.parse(t.subarray(0, t.lastIndexOf(2)));
+};
 
 (async () => {
-  await new Promise((r) => server.listen(54321, r));
-  const base = 'http://localhost:54321/';
-  const b = await chromium.launch();
+  const { base, sql, errors, as: signIn, settle, text, jwt, stop } = await require('./live-server.cjs')(DB, PGRST, (req, res) => {
+    const f = req.url.match(/^\/functions\/v1\/(.+)$/)?.[1];
+    if (f === 'send-push') req.pipe(http.request({ host: 'localhost', port: PUSH, path: '/', method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); }));
+    else if (f) { res.writeHead(503); res.end('{}'); } // WhatsApp is not connected
+    else if (req.url === '/phone') { const parts = []; req.on('data', (d) => parts.push(d)).on('end', () => { received.push(read(Buffer.concat(parts)).notification); res.writeHead(201); res.end(); }); } else return false;
+    return true;
+  });
   let pass = 0, fail = 0; const t = (name, ok, extra = '') => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra && !ok ? '  [' + extra + ']' : '')); };
-  const errors = [];
-  async function as(account, membership, lang = 'en') {
-    sql(`update accounts set active_membership_id = '${membership}' where id = '${account}'`);
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } });
-    const sub = personas[account];
-    const token = jwt({ sub, role: 'authenticated', aud: 'authenticated', iss: 'local', exp: 4102444800 });
-    await ctx.addInitScript(([anon, token, sub, lang]) => {
-      window.A360_CONFIG = { supabaseUrl: 'http://localhost:54321', supabaseAnonKey: anon };
-      localStorage.setItem('a360-auth', JSON.stringify({ access_token: token, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user: { id: sub, aud: 'authenticated', role: 'authenticated' } }));
-      localStorage.setItem('a360-platform-lang', JSON.stringify(lang));
-    }, [ANON, token, sub, lang]);
-    const p = await ctx.newPage();
-    p.on('pageerror', (e) => errors.push(account + ': ' + e.message));
-    p.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push(account + ' console: ' + m.text()); });
-    await p.goto(base); await p.waitForTimeout(1200);
-    return { p, ctx };
-  }
-  const text = (p) => p.evaluate(() => document.body.innerText);
+  const as = async (account, membership, options) => { const x = await signIn(account, membership, options); await x.p.goto(base); await settle(x.p); return x; };
+  const keys = Object.fromEntries(execFileSync('node', [path.join(__dirname, '../scripts/make-push-keys.mjs')]).toString().trim().split('\n').map((l) => l.split(/=(.*)/)));
+  const sender = spawn(process.env.DENO || 'deno', ['run', '--allow-net', '--allow-env', path.join(__dirname, 'send-push-server.ts')], { stdio: ['ignore', 'ignore', 'inherit'],
+    env: { ...process.env, ...keys, DENO_NO_UPDATE_CHECK: '1', VAPID_SUBJECT: 'https://example.org', APP_URL: base, PHONE: `${base}phone`, SUPABASE_URL: base.slice(0, -1), SUPABASE_ANON_KEY: jwt({ role: 'anon' }), SUPABASE_SERVICE_ROLE_KEY: jwt({ role: 'service_role' }), DENO_SERVE_ADDRESS: `tcp:127.0.0.1:${PUSH}` } });
 
   // Salma: her passport and the 2-page report come from the database.
   let { p, ctx } = await as('acc_salma', 'm1');
   t('live: Salma is signed in from the database', /Salma/.test(await text(p)));
-  await p.goto(base + '#/report/ath_salma'); await p.waitForTimeout(1200);
+  await p.goto(base + '#/report/ath_salma'); await p.waitForTimeout(500);
   const rows = await p.evaluate(() => ({ a: [...document.querySelectorAll('.rp1 tr[data-k]')].map((r) => r.dataset.k + r.dataset.ch).join(), b: [...document.querySelectorAll('.rp2 tr[data-k]')].map((r) => r.dataset.k + r.dataset.ch).join() }));
   t('live: report has both pages and they agree', rows.a.length > 0 && rows.a === rows.b, JSON.stringify(rows));
   t('live: the private clinical note is not sent to Salma at all', !(await p.evaluate(() => document.body.innerText)).includes('Week 6 note') && sql("select count(*) from records where id='r_s_n1'") === '1');
@@ -69,7 +52,7 @@ const server = http.createServer((req, res) => {
 
   // Reception: no passports reach the browser.
   ({ p, ctx } = await as('acc_dina', 'm11'));
-  const recCount = await p.evaluate(async () => { const r = await fetch('http://localhost:54321/rest/v1/records?select=id', { headers: { apikey: window.A360_CONFIG.supabaseAnonKey, Authorization: 'Bearer ' + JSON.parse(localStorage.getItem('a360-auth')).access_token } }); return (await r.json()).length; });
+  const recCount = await p.evaluate(async () => { const r = await fetch('/rest/v1/records?select=id', { headers: { apikey: window.A360_CONFIG.supabaseAnonKey, Authorization: 'Bearer ' + JSON.parse(localStorage.getItem('a360-auth')).access_token } }); return (await r.json()).length; });
   t('live: reception gets zero records from the API', recCount === 0, String(recCount));
   await ctx.close();
 
@@ -101,12 +84,78 @@ const server = http.createServer((req, res) => {
   await ctx.close();
 
   // Arabic, as a guardian.
-  ({ p, ctx } = await as('acc_mona', 'm2', 'ar'));
+  ({ p, ctx } = await as('acc_mona', 'm2', { lang: 'ar' }));
   t('live: Arabic guardian view loads', (await p.evaluate(() => document.documentElement.dir)) === 'rtl' && /يوسف|ليلى/.test(await text(p)));
+  await ctx.close();
+
+  // Notifications: from the tap, through the real sender, to what the phone can read.
+  const config = { vapidPublicKey: keys.VAPID_PUBLIC_KEY };
+  const withPhone = async (ctx) => {
+    await ctx.grantPermissions(['notifications'], { origin: base.slice(0, -1) });
+    await ctx.addInitScript(([phone, key]) => { // the browser's own push service cannot be reached from a test
+      let on = false; const address = { ...phone, toJSON: () => phone, unsubscribe: async () => { on = false; return true; } };
+      PushManager.prototype.getSubscription = async () => (on ? address : null);
+      PushManager.prototype.subscribe = async (o) => { if (o.applicationServerKey !== key || !o.userVisibleOnly) throw new Error('wrong key'); on = true; return address; };
+    }, [phone, keys.VAPID_PUBLIC_KEY]);
+  };
+  const mona = await as('acc_mona', 'm2', { config, before: withPhone });
+  await mona.p.goto(base + '#/account'); await mona.p.getByRole('button', { name: 'Turn on' }).click(); await mona.p.waitForSelector('[data-phone=on]');
+  t('live: one tap puts this phone on the list', sql("select account_id || lang from push_subscriptions") === 'acc_monaen');
+  sql(`insert into records(label, athlete_id, type, title, author_account_id, workspace_id, visibility, date, source, "values")
+       select 'T8', athlete_id, type, title, 'acc_ahmed', 'ws_lab', 'private', current_date, 'lab', "values" from records where athlete_id = 'ath_youssef' and type = 'test_result' limit 1`);
+  ({ p, ctx } = await as('acc_ahmed', 'm16', { config }));
+  await p.goto(base + '#/results'); await p.locator('.li', { hasText: 'Youssef' }).locator('button', { hasText: 'Review' }).first().click();
+  await p.locator('.modal .btn.pri').click(); for (let i = 0; i < 40 && !received.length; i++) await p.waitForTimeout(250);
+  const news = received[0] ?? {};
+  t('live: the parent\'s phone gets it, unlocked only by that phone, with no name or result', received.length === 1 && news.title === 'New in the passport' && news.navigate.startsWith(`${base}?n=`) && news.navigate.endsWith('#/report/ath_youssef') && !/Youssef|T8/.test(news.title + news.body), JSON.stringify(received));
+  t('live: the number on the icon is the number of unread notifications', news.app_badge === sql("select count(*) from notifications where account_id = 'acc_mona' and not read"), news.app_badge);
+  t('live: each notification is sent once', sql("select count(*) from notifications where account_id = 'acc_mona' and link = '/report/ath_youssef' and pushed_at is not null and push_tries = 1") === '1');
+  await ctx.close();
+
+  // Report a problem; head office takes it down. Block someone. Ask for a testing day.
+  ({ p, ctx } = await as('acc_salma', 'm1'));
+  await p.goto(base + '#/record/r_s_s3'); await p.getByRole('button', { name: 'Report a problem' }).click(); await p.locator('.modal .chk').first().click(); await p.locator('.modal textarea').fill('Not my knee');
+  await p.getByRole('button', { name: 'Send report' }).click(); await p.getByText('Sent. We tell you').waitFor();
+  t('live: a report reaches the database', sql("select reason || note from content_reports where target_id = 'r_s_s3' and closed_at is null") === 'wrongNot my knee');
+  await ctx.close();
+  ({ p, ctx } = await as('acc_nadia', 'm17'));
+  await p.goto(base + '#/team'); await p.locator('[data-reports] button', { hasText: 'Take it down' }).click(); await p.locator('.modal button', { hasText: 'Take it down' }).click(); await settle(p);
+  t('live: head office takes it down and the person who reported it is told', sql("select count(*) from records where id = 'r_s_s3'") === '0' && sql("select count(*) from notifications where account_id = 'acc_salma' and text like '%item was removed%'") === '1' && !await p.locator('[data-reports]').count());
+  await p.goto(base + '#/delete-account'); await p.locator('[data-plan]').waitFor();
+  t('live: the only person in head office has to hand over first', /only person in head office/.test(await text(p)) && !await p.locator('[data-plan] input').count());
+  await ctx.close();
+  await mona.p.goto(base + '#/inbox'); await mona.p.getByRole('button', { name: 'Report a problem' }).first().click(); await mona.p.locator('.modal .btn.danger').click(); await settle(mona.p);
+  t('live: a blocked person disappears from the inbox', sql("select blocked_account_id from account_blocks where account_id = 'acc_mona'") === 'acc_rania' && !/Rania/.test(await mona.p.locator('main').innerText()));
+  ({ p, ctx } = await as('acc_rania', 'm9'));
+  await p.goto(base + '#/days'); await p.getByRole('button', { name: 'Request a new testing day' }).click(); await p.locator('.modal textarea').fill('March, 40 pupils'); await p.getByRole('button', { name: 'Send request' }).click(); await settle(p);
+  t('live: a request for a testing day reaches head office', sql("select count(*) from notifications where account_id = 'acc_nadia' and text like '%March, 40 pupils%'") === '1');
+  await ctx.close();
+
+  // No connection: it says so, changes nothing, opens anyway, and comes back by itself.
+  ({ p, ctx } = await as('acc_salma', 'm1')); const before = sql("select count(*) from grants where status = 'active'");
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await settle(p); await ctx.setOffline(true);
+  await p.goto(base + '#/access'); await p.getByRole('button', { name: /Revoke|End/ }).first().click(); await p.waitForTimeout(200); if (await p.locator('.modal .btn.pri').count()) await p.locator('.modal .btn.pri').click();
+  await p.getByText('Nothing was changed').waitFor({ timeout: 5000 }).catch(() => {});
+  t('live: without a connection nothing is changed, and it says so', /Nothing was changed/.test(await text(p)) && sql("select count(*) from grants where status = 'active'") === before);
+  await p.reload(); await p.locator('[data-offline]').waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: it opens without a connection', await p.locator('[data-offline]').count() === 1);
+  await ctx.setOffline(false); await p.getByText('Salma').first().waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: and continues when the connection is back', /Salma/.test(await text(p)));
+  await ctx.close();
+
+  // Delete my account, on the phone that gets the notifications.
+  const hers = sql("select json_build_array('acc_mona', name, substr(phone, 4), auth_user_id, 'ath_youssef', 'ath_laila') from accounts where id = 'acc_mona'").replace(/^\[|\]$/g, '').replace(/"/g, "'");
+  await mona.p.goto(base + '#/delete-account'); await mona.p.locator('[data-plan] input').fill('delete'); await mona.p.locator('[data-plan] .btn.pri').last().click(); await mona.p.getByText('Your account is deleted').waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: deleted, and signed out on this phone', /your account is deleted/i.test(await text(mona.p)) && !await mona.p.evaluate(() => localStorage.getItem('a360-auth')));
+  t('live: nothing about her or her children is left in any table, her sign-in included', sql(`select coalesce(test.traces(array[${hers}]::text[]), 'nothing')`) === 'nothing', sql(`select test.traces(array[${hers}]::text[])`));
+  t('live: her phone is off the list', sql('select count(*) from push_subscriptions') === '0');
+  await mona.ctx.close();
+  ({ p, ctx } = await as('acc_salma', 'm1')); await p.goto(base + '#/passport'); await settle(p);
+  t('live: everyone else carries on', /T9/.test(await text(p)));
   await ctx.close();
 
   console.log(errors.length ? 'ERRORS\n' + errors.join('\n') : 'no script errors');
   console.log(`${pass} passed, ${fail} failed`);
-  await b.close(); server.close();
+  sender.kill(); await stop();
   process.exit(fail || errors.length ? 1 : 0);
 })();
