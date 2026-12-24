@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes, sentTo } from '../data/access';
 import { metric } from '../data/metrics';
@@ -120,7 +120,7 @@ export function ReportPages({ a }: { a: Athlete }) {
           <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{prevLabel ? <>{s.tr('Compared with', 'مقارنة بـ')} {prevLabel} {fmtDate(tests[tests.length - 2].date, s.lang)} → {last.label}</> : s.tr('First test', 'أول قياس')}</span></div>
         </div>
         <div className="hr" />
-        <table className="tbl rp1-tbl">
+        <table className="tbl rp1-tbl stack" style={{ '--n': 3 } as CSSProperties}>
           <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Previous', 'السابق')}</th><th>{s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change since last test', 'التغيير منذ آخر قياس')}</th></tr></thead>
           <tbody>{rows.map((r) => { const m = metric(r.k); return (
             <tr key={r.k} data-k={r.k} data-ch={r.ch ?? ''} data-prev={r.prev ? r.prev.value : ''} data-cur={r.cur.value}><td>{mLabel(r.k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num mu" style={{ fontSize: 17 }}>{r.prev ? fmtVal(r.k, r.prev.value) : '—'}{r.prev && r.prev.label !== prevLabel ? <span className="xs mu"> ({r.prev.label})</span> : null}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(r.k, r.cur.value)}</td><td>{r.prev ? <Delta from={r.prev.value} to={r.cur.value} better={m.better} unit={m.unit} k={r.k} /> : <span className="xs mu">{s.tr('First test', 'أول قياس')}</span>}</td></tr>

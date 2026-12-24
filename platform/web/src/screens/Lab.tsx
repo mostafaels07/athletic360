@@ -26,9 +26,9 @@ export function CheckIn() {
       <div className="card" style={{ padding: '4px 14px' }}>
         {upcoming.map(({ b, sl, a }) => (
           <div key={b.id} className="li wrap">
-            <div style={{ width: 92 }}><div className="num" style={{ fontSize: 20 }}>{fmtTime(sl.start, s.lang)}</div><div className="xs mu">{fmtDay(sl.start, s.lang)}</div></div>
+            <div style={{ width: 84 }}><div className="num" style={{ fontSize: 20 }}>{fmtTime(sl.start, s.lang)}</div><div className="xs mu">{fmtDay(sl.start, s.lang)}</div></div>
             <Av name={`${a.firstName} ${a.lastName}`} />
-            <div className="grow" style={{ minWidth: 160 }}><div>{aName(a, s.lang)} <span className="xs mu">{a.code}</span></div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((p) => p.id === b.packageId)?.nameAr : s.db.packages.find((p) => p.id === b.packageId)?.name} · {(() => { const l = s.db.locations.find((x) => x.id === sl.locationId); return s.lang === 'ar' ? l?.areaAr : l?.area; })()}</div></div>
+            <div className="grow" style={{ minWidth: 130 }}><div>{aName(a, s.lang)} <span className="xs mu" style={{ display: 'inline-block' }}>{a.code}</span></div><div className="xs mu">{s.lang === 'ar' ? s.db.packages.find((p) => p.id === b.packageId)?.nameAr : s.db.packages.find((p) => p.id === b.packageId)?.name} · {(() => { const l = s.db.locations.find((x) => x.id === sl.locationId); return s.lang === 'ar' ? l?.areaAr : l?.area; })()}</div></div>
             {!b.safetyCheckDone && <Pill k="warn">{s.tr('safety check at desk', 'فحص الأمان عند المكتب')}</Pill>}
             {b.status === 'checked_in' ? <Pill k="ok">✓ {s.tr('checked in', 'حضر')}</Pill> : <button className="btn sm pri" onClick={() => { s.checkIn(b.id); s.say(s.tr('Checked in. Paper health questionnaire at the desk.', 'حضر. استبيان الصحة الورقي عند المكتب.')); }}>{s.tr('Check in', 'تسجيل حضور')}</button>}
           </div>
@@ -92,13 +92,14 @@ export function Import() {
       </div>
       {head.length > 0 && (
         <>
-          <div className="card scroll" style={{ padding: 6 }}>
+          <div className="card" style={{ padding: 6 }}>
             <div className="xs mu" style={{ padding: 6 }}>{file} · {body.length} {s.tr('rows', 'صف')}</div>
-            <table className="tbl">
-              <thead><tr>{head.map((h, i) => (
-                <th key={i} style={{ minWidth: 150 }}>
-                  <div style={{ marginBottom: 6 }}>{h}</div>
-                  <select className="in" style={{ minHeight: 34, padding: '4px 8px', fontSize: 12 }} value={maps[i]?.kind === 'metric' ? `m:${maps[i].metric}:${maps[i].side ?? ''}` : maps[i]?.kind ?? 'ignore'} onChange={(e) => {
+            <table className="tbl map">
+              <thead><tr><th>{s.tr('Column in the file', 'العمود في الملف')}</th><th>{s.tr('Goes to', 'هيتحط في')}</th></tr></thead>
+              <tbody>{head.map((h, i) => (
+                <tr key={i}>
+                  <td><b className="sm" dir="ltr">{h}</b><div className="xs mu" dir="ltr">{body.slice(0, 8).map((r, j) => <span key={j} style={{ color: maps[i]?.kind === 'code' && unknown.includes(r[i]) ? 'var(--ac2)' : undefined }}>{j > 0 && ', '}{r[i] || '—'}</span>)}</div></td>
+                  <td><select className="in" style={{ minHeight: 34, padding: '4px 8px', fontSize: 12 }} value={maps[i]?.kind === 'metric' ? `m:${maps[i].metric}:${maps[i].side ?? ''}` : maps[i]?.kind ?? 'ignore'} onChange={(e) => {
                     const v = e.target.value; const n = [...maps];
                     if (v.startsWith('m:')) { const [, mk, sd] = v.split(':'); n[i] = { kind: 'metric', metric: mk, side: (sd || undefined) as 'L' | 'R' | undefined }; } else n[i] = { kind: v as ColMap['kind'] };
                     setMaps(n);
@@ -108,10 +109,9 @@ export function Import() {
                     <option value="date">{s.tr('Test date', 'تاريخ الاختبار')}</option>
                     <option value="device">{s.tr('Device', 'الجهاز')}</option>
                     {METRICS.flatMap((m) => [<option key={m.key} value={`m:${m.key}:`}>{s.lang === 'ar' ? m.ar : m.en} ({m.unit})</option>, ...(m.group === 'strength' ? ['L', 'R'].map((sd) => <option key={m.key + sd} value={`m:${m.key}:${sd}`}>{s.lang === 'ar' ? m.ar : m.en} {sd}</option>) : [])])}
-                  </select>
-                </th>
-              ))}</tr></thead>
-              <tbody>{body.slice(0, 8).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className="sm" style={{ color: maps[j]?.kind === 'code' && unknown.includes(c) ? 'var(--ac2)' : undefined }}>{c || <span className="mu2">—</span>}</td>)}</tr>)}</tbody>
+                  </select></td>
+                </tr>
+              ))}</tbody>
             </table>
           </div>
           {unknown.length > 0 && <div className="banner ac"><Icon n="lock" s={16} />{s.tr('Unknown Athlete IDs will be skipped, never guessed:', 'أرقام الرياضيين غير المعروفة هتتساب، عمرنا ما بنخمن:')} <b dir="ltr">{unknown.join(', ')}</b></div>}

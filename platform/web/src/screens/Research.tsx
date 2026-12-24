@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, studyOpen } from '../data/access';
 import { metric } from '../data/metrics';
-import { Empty, Icon, Modal, Pill, Stat, aName, fmtDate, mLabel } from '../ui/ui';
+import { Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtShort, mLabel } from '../ui/ui';
 import { StudyInfo } from './Study';
 
 function useStudy() {
@@ -53,10 +53,10 @@ export function Participants() {
   return (
     <div className="col">
       <div className="row sb wrap"><h1>{s.tr('Participants', 'المشاركين')}</h1>{coordinator && <button className={`btn ${reveal ? 'pri' : ''}`} onClick={() => { if (!reveal) s.log({ action: 'view', targetType: 'identity_map', targetId: st.id, reason: 'Coordinator opened identity mapping' }); setReveal(!reveal); }}><Icon n="lock" s={16} />{reveal ? s.tr('Hide identities', 'اخفي الهويات') : s.tr('Show identities (logged)', 'اظهر الهويات (بيتسجل)')}</button>}</div>
-      <div className="card scroll" style={{ padding: 6 }}>
-        <table className="tbl">
+      <div className="card" style={{ padding: 6 }}>
+        <table className="tbl cards">
           <thead><tr><th>{s.tr('Code', 'الكود')}</th>{reveal && <th>{s.tr('Identity', 'الهوية')}</th>}<th>{s.tr('Consent', 'الموافقة')}</th><th>{s.tr('Status', 'الحالة')}</th><th></th></tr></thead>
-          <tbody>{en.map((e) => <tr key={e.id}><td className="num" style={{ fontSize: 18 }}>{e.participantCode}</td>{reveal && <td className="sm">{who(e.id)}</td>}<td className="sm">v{e.consentVersion}</td><td><Pill k={st2[e.status]} dot>{e.status}</Pill></td><td>{coordinator && e.status === 'enrolled' && <button className="btn sm ghost" onClick={() => setWd(e.id)}>{s.tr('Withdraw', 'انسحاب')}</button>}</td></tr>)}</tbody>
+          <tbody>{en.map((e) => <tr key={e.id}><td className="num" style={{ fontSize: 18 }}>{e.participantCode}</td>{reveal && <td data-l={s.tr('Identity', 'الهوية')} className="sm">{who(e.id)}</td>}<td data-l={s.tr('Consent', 'الموافقة')} className="sm">v{e.consentVersion}</td><td data-l={s.tr('Status', 'الحالة')}><Pill k={st2[e.status]} dot>{e.status}</Pill></td><td>{coordinator && e.status === 'enrolled' && <button className="btn sm ghost" onClick={() => setWd(e.id)}>{s.tr('Withdraw', 'انسحاب')}</button>}</td></tr>)}</tbody>
         </table>
       </div>
       {coordinator && (
@@ -88,14 +88,14 @@ export function Data() {
     <div className="col">
       <div className="row sb wrap"><h1>{s.tr('Data collection', 'جمع البيانات')}</h1><div className="seg">{Array.from({ length: st.visits }, (_, i) => i + 1).map((v) => <button key={v} className={visit === v ? 'on' : ''} onClick={() => setVisit(v)}>{s.tr('Visit', 'زيارة')} {v}</button>)}</div></div>
       <div className="row"><div className="bar grow"><i style={{ width: `${total ? (filled / total) * 100 : 0}%` }} /></div><span className="xs mu">{filled}/{total} {s.tr('complete', 'مكتمل')}</span></div>
-      <div className="card scroll" style={{ padding: 6 }}>
-        <table className="tbl">
+      <div className="card" style={{ padding: 6 }}>
+        <table className="tbl cards">
           <thead><tr><th>{s.tr('Code', 'الكود')}</th>{st.variables.map((v) => <th key={v}>{mLabel(v, s.lang)}<div className="xs">{metric(v).unit}</div></th>)}</tr></thead>
           <tbody>{en.map((e) => (
             <tr key={e.id} style={{ opacity: e.status === 'withdrawn' ? 0.45 : 1 }}>
               <td className="num" style={{ fontSize: 16 }}>{e.participantCode}{e.status === 'withdrawn' && <div className="xs mu">{s.tr('withdrawn', 'انسحب')}</div>}</td>
               {st.variables.map((v) => { const o = get(e.id, v); const miss = o && o.value === undefined; return (
-                <td key={v}>
+                <td key={v} data-l={`${mLabel(v, s.lang)} (${metric(v).unit})`}>
                   {e.status === 'withdrawn' ? <span className="mu2">—</span> : (
                     <button className="btn sm ghost" style={{ minWidth: 64, borderColor: miss ? 'rgba(255,194,75,.5)' : undefined, color: miss ? 'var(--warn)' : undefined }} onClick={() => { setEdit({ enr: e.id, metric: v }); setVal(o?.value?.toString() ?? ''); }}>
                       {o?.value !== undefined ? <span className="num">{o.value}</span> : miss ? s.tr('missing', 'ناقص') : '+'}
@@ -159,7 +159,7 @@ export function Portfolio() {
               <Stat v={en.filter((e) => e.status === 'enrolled').length} l={s.tr('Enrolled', 'مسجلين')} />
               <Stat v={en.filter((e) => e.status === 'withdrawn').length} l={s.tr('Withdrawn', 'منسحبين')} />
               <Stat v={obs.length ? `${Math.round(((obs.length - miss) / obs.length) * 100)}%` : '—'} l={s.tr('Data complete', 'اكتمال البيانات')} />
-              <Stat v={fmtDate(st.approvalTo, s.lang, false)} l={s.tr('Approval ends', 'الموافقة تنتهي')} />
+              <Stat v={fmtShort(st.approvalTo, s.lang)} l={s.tr('Approval ends', 'الموافقة تنتهي')} />
             </div>
           </div>
         );

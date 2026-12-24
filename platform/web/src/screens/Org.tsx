@@ -31,12 +31,12 @@ export function Overview() {
         <Stat v={`${coverage}%`} l={s.tr('Testing coverage this season', 'نسبة القياس الموسم ده')} />
         <Stat v={invites.length} l={s.tr('Invitations pending', 'دعوات مستنية')} />
       </div>
-      <div className="card scroll" style={{ padding: 6 }}>
+      <div className="card" style={{ padding: 6 }}>
         <h3 style={{ padding: '6px 6px 0' }}>{s.tr(school ? 'Participation by class' : 'Participation by squad', school ? 'المشاركة حسب الفصل' : 'المشاركة حسب الفريق')}</h3>
-        <table className="tbl">
+        <table className="tbl cards">
           <thead><tr><th>{s.tr('Group', 'المجموعة')}</th><th>{s.tr('Sport', 'الرياضة')}</th><th>{s.tr('Athletes', 'رياضيين')}</th><th>{s.tr('Tested', 'اتقاسوا')}</th><th>{s.tr('Coach', 'المدرب')}</th></tr></thead>
           <tbody>{teams.map((t) => { const ids = acc.filter((a) => a.teamId === t.id).map((a) => a.athleteId); const tested = ids.filter((i) => testedIds.has(i)).length; return (
-            <tr key={t.id}><td>{t.name}</td><td>{sport(t.sport, s.lang)}</td><td className="num" style={{ fontSize: 18 }}>{ids.length}</td><td><div className="row"><div className="bar grow" style={{ minWidth: 60 }}><i style={{ width: `${ids.length ? (tested / ids.length) * 100 : 0}%` }} /></div><span className="xs">{tested}/{ids.length}</span></div></td><td className="sm">{s.db.accounts.find((a) => a.id === t.coachAccountId)?.name ?? <span className="mu2">—</span>}</td></tr>
+            <tr key={t.id}><td>{t.name}</td><td data-l={s.tr('Sport', 'الرياضة')}>{sport(t.sport, s.lang)}</td><td data-l={s.tr('Athletes', 'رياضيين')} className="num" style={{ fontSize: 18 }}>{ids.length}</td><td data-l={s.tr('Tested', 'اتقاسوا')}><div className="row"><div className="bar grow" style={{ minWidth: 60 }}><i style={{ width: `${ids.length ? (tested / ids.length) * 100 : 0}%` }} /></div><span className="xs">{tested}/{ids.length}</span></div></td><td data-l={s.tr('Coach', 'المدرب')} className="sm">{s.db.accounts.find((a) => a.id === t.coachAccountId)?.name ?? <span className="mu2">—</span>}</td></tr>
           ); })}</tbody>
         </table>
       </div>
@@ -216,7 +216,7 @@ export function FamilyReport({ id }: { id?: string }) {
     <div className="col">
       <Back to="/" />
       <h1>{s.tr('Family report', 'تقرير للأسرة')} · {aName(a, s.lang)}</h1>
-      <div className="card scroll" style={{ padding: 6 }}><table className="tbl"><tbody>{last.values!.map((v) => { const p = first.values!.find((x) => x.metric === v.metric); return <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td className="num">{fmtVal(v.metric, v.value)} {metric(v.metric).unit}</td><td>{p && <Delta from={p.value} to={v.value} better={metric(v.metric).better} unit={metric(v.metric).unit} k={v.metric} />}</td></tr>; })}</tbody></table></div>
+      <div className="card" style={{ padding: 6 }}><table className="tbl"><tbody>{last.values!.map((v) => { const p = first.values!.find((x) => x.metric === v.metric); return <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td className="num">{fmtVal(v.metric, v.value)} {metric(v.metric).unit}</td><td>{p && <Delta from={p.value} to={v.value} better={metric(v.metric).better} unit={metric(v.metric).unit} k={v.metric} />}</td></tr>; })}</tbody></table></div>
     </div>
   );
 }

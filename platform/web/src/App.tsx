@@ -81,7 +81,7 @@ function navFor(kind: WorkspaceKind, role: Role): NavItem[] {
   return [
     { to: '/', icon: 'chart', en: 'Overview', ar: 'نظرة عامة' },
     { to: '/teams', icon: 'team', en: kind === 'school' ? 'Classes' : 'Squads', ar: kind === 'school' ? 'الفصول' : 'الفرق' },
-    { to: '/invites', icon: 'inbox', en: 'Invitations', ar: 'الدعوات' },
+    { to: '/invites', icon: 'inbox', en: 'Invitations', ar: 'الدعوات', sEn: 'Invites' },
     { to: '/days', icon: 'cal', en: 'Testing days', ar: 'أيام القياس' },
     { to: '/staff', icon: 'users', en: 'Staff', ar: 'الفريق' },
     acc,

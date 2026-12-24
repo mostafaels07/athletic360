@@ -133,6 +133,8 @@ Tests (local, no real data)
 - `deno test supabase/functions/_shared/` checks the file parser, the WhatsApp message and the push encryption.
 - `node web/checks/flow.cjs`, `walk.cjs` and `report.cjs` check the main flow, every screen of every role, and the 2-page report.
 - `node web/checks/stores.cjs OUTDIR` checks what the app stores ask for, in both languages, home screen and no connection included.
+- `node web/checks/overflow.cjs [OUTDIR]` opens every screen of every role at four phone widths in both languages, presses its buttons,
+  and fails if anything is wider than the phone, scrolls sideways, or splits a word. Run it after any screen change (about a minute).
 - `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
 - `node web/checks/schedule.cjs OUTDIR` checks the schedule, team and booking screens.
 - `PGHOST=... supabase/tests/live.sh` drives the real app in live mode against PostgREST (the API Supabase uses) and the

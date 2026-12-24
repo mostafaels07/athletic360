@@ -1,4 +1,5 @@
 // Page 2 of the assessment report: charts and graphs, in the style of the sample
+import type { CSSProperties } from 'react';
 // performance reports (radar profile, standard bars, trends, growth, left/right).
 import type { Athlete, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
@@ -169,7 +170,7 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
 
       <div className="rp-k" style={{ marginTop: 18 }}>{tr('Every test', 'كل الاختبارات')}</div>
       <h3 className="rp-h">{tr('Against the standard, and over time', 'مقارنة بالمعيار وعبر الوقت')}</h3>
-      <table className="tbl rp-tbl">
+      <table className="tbl rp-tbl stack" style={{ '--n': 3 } as CSSProperties}>
         <thead><tr><th>{tr('Test', 'الاختبار')}</th><th>{tr('Previous', 'السابق')}</th><th>{tr('Latest', 'الأحدث')}</th><th>{tr('Trend', 'الاتجاه')}</th><th>{tr('Standard', 'المعيار')}</th><th>{tr('Since last', 'منذ آخر قياس')}</th></tr></thead>
         <tbody>{info.map((x) => (
           <tr key={x.k} data-k={x.k} data-ch={x.ch ?? ''} data-prev={x.pr ? x.pr.value : ''} data-cur={x.cur.value}>
