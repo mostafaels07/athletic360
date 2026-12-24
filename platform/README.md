@@ -12,13 +12,16 @@ which it does not change.
 | --- | --- | --- |
 | Go 1 | Front end: every screen for all roles, English and Arabic, on sample data | Done (this folder) |
 | Go 2 | Back end: database, permission rules enforced in the database, TecnoBody import, PDF reports | Done (22 Dec 2026): `supabase/`, `services/report-pdf/`, live mode in `web/` |
+| App stores | What Apple and Google ask for that needs no store account yet | Done (24 Dec 2026), see "App stores" |
 | Go 3 | Connect to the production hosting account | Waiting |
 | Go 4 | Testing | Waiting |
 
 ## Front end (`web/`)
 
 React + TypeScript + Vite. `npm install`, then `npm run dev` to work on it or `npm run build`
-for a single-file `dist/index.html` that opens on any phone.
+for a single-file `dist/index.html` that opens on any phone. Publish everything in `dist/`: the small files
+beside it (icons, `manifest.webmanifest`, `sw.js`) put the platform on the home screen, open it without a
+connection and show the notifications.
 
 - `src/data/types.ts`: the data model (Account, Workspace, Membership, Athlete, Authority,
   Invitation, Affiliation, AccessGrant, Record, Episode, Booking, Study, Consent, AuditEvent...).
@@ -29,7 +32,8 @@ for a single-file `dist/index.html` that opens on any phone.
   API the back end will provide.
 - `src/data/seed.ts`: fictional sample people and organisations.
 - `src/screens/`: Person (athlete and guardian), Pro (coach, physio, rehab), Org (club, academy,
-  school), Research (study, university), Lab (check-in, TecnoBody import, publishing), Common.
+  school), Research and Study (study, university, taking part), Lab (check-in, TecnoBody import,
+  publishing), DeleteAccount, Safety (report, block), Phone (notifications, home screen), Common.
 
 Sign-in in the preview accepts any 6-digit code; the "Preview as…" list signs in as each sample role.
 
@@ -46,14 +50,21 @@ supabase/
     ..._actions.sql      every change the apps can make, one checked function per store action
     ..._defaults.sql     the lab workspace, a starting TecnoBody column map, staff bootstrap
     ..._names.sql        whose name a person can read (replaces the open accounts and workspaces rules)
-    ..._growth.sql       indexes and a quicker athlete rule for a busy lab
     ..._phones.sql       one way to write a phone number (+20...), whatever Supabase or a person sends
+    ..._whatsapp_queue.sql, ..._schedule.sql   results and session messages; opening hours, blocked times, the lab team
+    ..._growth.sql       indexes and a quicker athlete rule for a busy lab
+    ..._reports_and_blocks.sql   report a problem, block a person, ask for a testing day
+    ..._push.sql         which phones want which notifications, and what is waiting for them
+    ..._delete_account.sql       "Delete my account": the plan shown first, then the deletion
+    ..._consent.sql      results are stored only with consent; what people read and agree to in a study
   functions/
-    import-results/      edge function: import an export file with a saved column map
-    _shared/import.ts    the file parser (CSV/TSV, quotes, decimal commas, date formats) + Deno tests
+    import-results/      import an export file with a saved column map
+    send-messages/       send the waiting WhatsApp messages
+    send-push/           send the waiting phone notifications
+    _shared/             the file parser, WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
-  scripts/seed-from-preview.mjs
-  tests/                 database tests (123 role checks) and a live-mode browser test
+  scripts/               seed-from-preview.mjs, make-push-keys.mjs
+  tests/                 database tests (211 role checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -91,6 +102,22 @@ How it fits together
   block times, and move or cancel bookings there. People already booked in a blocked time stay until
   someone moves or cancels them, and are told in the app and on WhatsApp. Staff join by invitation to
   their mobile number (`invite_staff`, `respond_staff`).
+- **Delete my account:** under Account, and at `#/delete-account` for people who come from the website or a store.
+  The person first sees what goes and what stays, then types DELETE (`my_deletion_plan`, `delete_my_account`;
+  the same rules for the preview in `web/src/data/deletion.ts`). Their passport goes with everything in it, and
+  so do the passports of children nobody else controls. What they wrote for others stays, signed "Deleted
+  account". The only person in head office has to hand over first.
+- **Phone notifications:** web push, on Android and on iPhones once the platform is on the home screen. Off until
+  the person taps *Turn on*; four kinds with a switch each. The database queues them with the notification in the
+  app, the app calls `send-push`, and each is encrypted for one phone. The lock screen never shows a name or a result.
+- **Report and block:** on notes, results, requests and invitations that someone else wrote. Reports go to head
+  office on the Team page, who can take the item down. A blocked person loses access, cannot reach the person
+  again, and is not told.
+- **Consent:** a passport is made after a tick to agree. Switching off storing results stops everybody else from
+  adding any (an import skips that athlete and says so). For a study, the coordinator writes what participants
+  read (purpose, steps, risks, benefits, data, contact, ethics approval) before anyone can be invited. The athlete,
+  or the parent of a child, reads it in the inbox, agrees, and can leave under Consents. The version agreed to is
+  kept, and a changed text needs a new version. Researchers see codes, never who was invited.
 - `services/report-pdf` is no longer needed. It stays as an option for making PDFs with nobody present.
 
 Front end: with no database configured the app runs in **demo mode** (sample data in the browser,
@@ -100,14 +127,40 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 123 allowed/refused cases across all roles.
-- `deno test supabase/functions/_shared/` checks the file parser and the WhatsApp message.
+  and checks 211 allowed/refused cases across all roles.
+- `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
+  and compares what is left, table by table.
+- `deno test supabase/functions/_shared/` checks the file parser, the WhatsApp message and the push encryption.
+- `node web/checks/flow.cjs`, `walk.cjs` and `report.cjs` check the main flow, every screen of every role, and the 2-page report.
+- `node web/checks/stores.cjs OUTDIR` checks what the app stores ask for, in both languages, home screen and no connection included.
 - `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
 - `node web/checks/schedule.cjs OUTDIR` checks the schedule, team and booking screens.
-- `supabase/tests/live-ui.cjs` drives the real app in live mode against PostgREST (the API Supabase uses).
-- `supabase/tests/growth-ui.cjs` does the same with 2,500 made-up athletes and Supabase's 1,000-row limit.
+- `PGHOST=... supabase/tests/live.sh` drives the real app in live mode against PostgREST (the API Supabase uses) and the
+  real `send-push` function, down to the message a phone decrypts (`live-ui.cjs`), and again with 2,500 made-up
+  athletes and Supabase's 1,000-row limit (`growth-ui.cjs`).
 - `python3 web/checks/load-tables.py` checks that the app reads again everything each action changes. Run it after
   changing a database function or `ACTION_TABLES`.
+
+## App stores
+
+Built now, because it has to be inside the platform:
+
+| What they ask for | Where it is |
+| --- | --- |
+| Delete the account in the app (Apple 5.1.1(v), Google User Data) | Account > Delete my account |
+| A web page about it that opens without the app (Google) | `/delete-account/` and `/ar/delete-account/` on the website, from `site-src/build.py` |
+| Privacy, terms and a way to reach us inside the app (Apple 5.1.1(i), 1.5) | Sign-in page and Account |
+| Report, block and removal for what people write (Apple 1.2, Google user content) | *Report a problem* on each item, the Team page |
+| Notifications only when wanted, nothing private in them (Apple 4.5.4) | Account > On this phone |
+| "Not a medical device, ask a doctor" (Apple 1.4.1, Google health) | Account, and the report |
+| A clear yes before health data is kept, and a way back (Apple 5.1.1(ii), Google User Data) | Last step of a new passport; Account > Consents |
+| Agreement to research after reading what it is, with ethics approval (Apple 5.1.3, Google health research) | Inbox; the study page |
+| Accounts for adults; a parent adds a child | Sign-up |
+
+Later, with the store accounts: the Android app opens the live address full screen (Trusted Web Activity, needs
+`/.well-known/assetlinks.json` on that domain); the iPhone app is built with Capacitor, which also needs
+`/.well-known/apple-app-site-association` and Apple's own push service. Both stores want a test sign-in for their
+reviewers: a test number with a fixed code in Supabase Auth, on a made-up account.
 
 ## Go 3: what is needed from the hosting
 
@@ -122,7 +175,11 @@ Tests (local, no real data)
    Set the secrets listed at the top of `functions/send-messages/index.ts`. No PDF server is needed.
 4. The domain names for the platform (e.g. app.athlete360...) if not staying on github.io.
 5. The TecnoBody export sample, to fix the import column map.
+6. For phone notifications: run `supabase/scripts/make-push-keys.mjs` once. The public key goes into the page
+   (`vapidPublicKey` in `A360_CONFIG`) and, with the private key, `VAPID_SUBJECT` and `APP_URL`, into the function's secrets.
 
-Then: `supabase db push`, deploy the `import-results` and `send-messages` functions, create the `reports` bucket (the
-migration does it), set the app's config, and add the first head office account with
-`select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.
+Then: `supabase db push`, deploy the `import-results`, `send-messages` and `send-push` functions, create the `reports`
+bucket (the migration does it), set the app's config (`siteUrl` too, once the website has its own domain), and add the
+first head office account with `select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.
+Check on the real project that *Delete my account* also removes the sign-in (`auth.users`), and keep backups no longer
+than the 30 days that the app and the website promise.

@@ -42,7 +42,7 @@ export function OnThisPhone() {
     off: s.tr('When something new is waiting for you. The lock screen never shows a name or a result.', 'لما يكون فيه حاجة جديدة مستنياك. شاشة القفل عمرها ما بتبين اسم ولا نتيجة.'),
     refused: s.tr('Blocked in this phone’s settings. Allow notifications for this page there, then come back.', 'مقفولة من إعدادات الموبايل. اسمح بالإشعارات للصفحة دي من هناك وارجع.'),
     home: s.tr('An iPhone gives them only to apps on the home screen. Add it first, then open it from there.', 'الآيفون بيدي الإشعارات بس للتطبيقات اللي على الشاشة الرئيسية. ضيفه الأول، وبعدها افتحه من هناك.'),
-    unsupported: s.tr('This browser cannot show them.', 'المتصفح ده مش بيعرف يظهرها.'),
+    unsupported: window.top !== window.self ? s.tr('Not inside a preview like this. Open the platform at its own address.', 'مش جوه معاينة زي دي. افتح المنصة من عنوانها.') : s.tr('This browser cannot show them.', 'المتصفح ده مش بيعرف يظهرها.'),
   };
   if (!how && (!state || (state === 'unsupported' && s.mode === 'live'))) return null;
   return (
