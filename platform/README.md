@@ -64,7 +64,7 @@ supabase/
     _shared/             the file parser, WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/               seed-from-preview.mjs, make-push-keys.mjs
-  tests/                 database tests (212 role checks), deletion tests and live-mode browser tests
+  tests/                 database tests (212 role checks, 44 attack checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -127,7 +127,7 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 212 allowed/refused cases across all roles.
+  and checks 212 allowed/refused cases across all roles, then 44 attacks.
 - `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
   and compares what is left, table by table.
 - `deno test supabase/functions/_shared/` checks the file parser, the WhatsApp message and the push encryption.
@@ -180,8 +180,31 @@ reviewers: a test number with a fixed code in Supabase Auth, on a made-up accoun
 6. For phone notifications: run `supabase/scripts/make-push-keys.mjs` once. The public key goes into the page
    (`vapidPublicKey` in `A360_CONFIG`) and, with the private key, `VAPID_SUBJECT` and `APP_URL`, into the function's secrets.
 
+7. Sign-in settings, under Authentication in the Supabase dashboard (names in brackets are the API fields), so that nobody can
+   guess a code or run up the message bill:
+   - Phone sign-in only: email and anonymous sign-ins **off** (`external_email_enabled`, `external_anonymous_users_enabled`).
+     The database also refuses an account without a confirmed number.
+   - Confirm phone **on** (`sms_autoconfirm` false). Code of 6 digits (`sms_otp_length`) that ends after 5 minutes (`sms_otp_exp` 300),
+     and 60 seconds between two codes to one number (`sms_max_frequency` 60).
+   - Tries: [30 per 5 minutes from one address](https://supabase.com/docs/guides/auth/rate-limits) is the default for asking
+     (`rate_limit_otp`) and checking (`rate_limit_verify`). Lower checking to 10. Keep a ceiling on messages per hour (`rate_limit_sms_sent`).
+   - Captcha (`security_captcha_enabled`, Cloudflare Turnstile): the sign-in page must send its token first, so add that before switching it on.
+   - In Twilio, allow messages to Egypt and the countries really used, nothing else.
+   - Test numbers with a fixed code only for the stores' reviewers, on a made-up account.
+
 Then: `supabase db push`, deploy the `import-results`, `send-messages` and `send-push` functions, create the `reports`
 bucket (the migration does it), set the app's config (`siteUrl` too, once the website has its own domain), and add the
 first head office account with `select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.
 Check on the real project that *Delete my account* also removes the sign-in (`auth.users`), and keep backups no longer
 than the 30 days that the app and the website promise.
+
+## Security
+
+`supabase/tests/03_attacks.sql` tries the common attacks on the database (other people's ids, approving your own request, booking
+again and again, impossible values, making yourself head office, scripts in names, tables left open) and
+`web/checks/security.cjs` tries them in the app. Both must pass after any change. Rules for new code:
+
+- A new table: `enable row level security`, revoke direct writes. A new action: `security definer`, `app.require(...)` first, and never
+  trust an id, a price or a role that comes from the browser. The tests run with Supabase's open defaults, so a forgotten revoke fails.
+- Limits: 3 sessions ahead per athlete (the lab can book more), 10 athletes per account, 50 new items a day per athlete from one person, 5 MB per import file.
+- Only the public (anon or publishable) key goes into the page; the app refuses to start with the secret one. Secrets live in Supabase, never in this repository.

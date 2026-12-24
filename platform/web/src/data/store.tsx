@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { seed } from './seed';
 import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
-import { applyRule, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
+import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
 import { activeMembership, controls, canRead, canDo, mayPublish, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
 import { showDemoNews } from './push';
@@ -285,7 +285,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       acceptOffer(grantId) {
         mutate((d) => {
           const g = d.grants.find((x) => x.id === grantId);
-          if (!g || g.recipientAccountId !== session!.accountId) return;
+          if (!g || g.recipientAccountId !== session!.accountId || g.status !== 'pending' || !g.approvedBy || !controls(d, g.approvedBy, g.athleteId)) return; // an offer from the owner, never one's own request
           g.status = 'active';
           d.invitations.filter((i) => i.grantId === grantId).forEach((i) => { i.status = 'accepted'; i.usedAt = today(); });
           d.authorities.filter((a) => a.athleteId === g.athleteId).forEach((a) => notify(d, a.controllerAccountId, `${name(g.recipientAccountId)} accepted your shared items.`, `${name(g.recipientAccountId)} قبل العناصر اللي شاركتها.`, undefined, g.athleteId));
@@ -347,7 +347,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const b: Booking = { id: uid('bk'), athleteId: input.athleteId, bookedBy: session!.accountId, slotId: input.slotId, packageId: input.packageId, status: 'confirmed', createdAt: day(), payment: 'pay_at_lab', safetyCheckDone: input.safetyCheckDone };
         mutate((d) => {
           const sl = d.slots.find((x) => x.id === input.slotId);
-          if (!sl || sl.blocked || sl.booked >= sl.capacity || Date.parse(sl.start) <= Date.now()) return;
+          if (!sl || sl.blocked || sl.booked >= sl.capacity || Date.parse(sl.start) <= Date.now() || bookingProblem(d, input.athleteId, input.slotId)) return;
           sl.booked += 1;
           d.bookings.push(b);
           audit(d, { action: 'create', targetType: 'booking', targetId: b.id, athleteId: input.athleteId });
@@ -522,7 +522,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       closeEpisode(episodeId, endGrant) {
         mutate((d) => {
           const ep = d.episodes.find((e) => e.id === episodeId);
-          if (!ep || ep.clinicianAccountId !== session!.accountId) return;
+          if (!ep || ep.clinicianAccountId !== session!.accountId || ep.workspaceId !== m()?.workspaceId) return;
           ep.status = 'closed'; ep.closedAt = day();
           if (endGrant) d.grants.filter((g) => g.episodeId === episodeId && g.status === 'active').forEach((g) => { g.status = 'revoked'; g.revokedAt = today(); });
           audit(d, { action: 'update', targetType: 'episode', targetId: episodeId, athleteId: ep.athleteId, reason: endGrant ? 'Closed and clinical grant ended' : 'Closed' });

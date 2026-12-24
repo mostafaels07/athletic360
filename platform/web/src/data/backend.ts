@@ -24,8 +24,15 @@ const env = import.meta.env;
 const built: Settings = { supabaseUrl: env.VITE_SUPABASE_URL, supabaseAnonKey: env.VITE_SUPABASE_ANON_KEY, vapidPublicKey: env.VITE_VAPID_PUBLIC_KEY, siteUrl: env.VITE_SITE_URL };
 export const setting = (k: keyof Settings): string => window.A360_CONFIG?.[k] || built[k] || '';
 
+/** The server key opens the whole database. If someone pastes it here by mistake, the app refuses to start with it. */
+export function isServerKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true;
+  try { return JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch { return false; }
+}
+
 export function backendConfig(): { url: string; anonKey: string } | null {
   const url = setting('supabaseUrl'), anonKey = setting('supabaseAnonKey');
+  if (isServerKey(anonKey)) throw new Error('This is the secret server key. Use the public (anon or publishable) key here, and replace the secret one in Supabase now.');
   return url && anonKey ? { url, anonKey } : null;
 }
 

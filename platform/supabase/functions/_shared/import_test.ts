@@ -43,3 +43,10 @@ Deno.test('missing columns are reported, not guessed', () => {
   assertEquals(rows, []);
   assertEquals(skipped[0].reason, 'Athlete code column not found');
 });
+
+Deno.test('impossible values and dates are reported and left out', () => {
+  const { rows, skipped } = mapRows(parseDelimited('athlete_id,test_date,x\nA360-0125,2026-12-20,-5\nA360-0125,2099-01-01,30\nA360-0125,2026-12-20,31'),
+    { code_column: 'athlete_id', date_column: 'test_date', date_format: 'YYYY-MM-DD', columns: { x: { metric: 'cmj' } } }, ['cmj']);
+  assertEquals(rows.map((r) => r.value), [31]);
+  assertEquals(skipped.map((s) => s.line), [2, 3]);
+});

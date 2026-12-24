@@ -194,8 +194,8 @@ export function Onboard() {
         <>
           <h1>{guardian ? s.tr('Your child', 'ابنك أو بنتك') : s.tr('About you', 'عنك')}</h1>
           <div className="grid g2">
-            <label className="f">{s.tr('First name', 'الاسم الأول')}<input className="in" value={first} onChange={(e) => setFirst(e.target.value)} /></label>
-            <label className="f">{s.tr('Family name', 'اسم العائلة')}<input className="in" value={last} onChange={(e) => setLast(e.target.value)} /></label>
+            <label className="f">{s.tr('First name', 'الاسم الأول')}<input className="in" maxLength={40} value={first} onChange={(e) => setFirst(e.target.value)} /></label>
+            <label className="f">{s.tr('Family name', 'اسم العائلة')}<input className="in" maxLength={40} value={last} onChange={(e) => setLast(e.target.value)} /></label>
             <label className="f">{s.tr('Date of birth', 'تاريخ الميلاد')}<input className="in" type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></label>
             <label className="f">{s.tr('Sex', 'النوع')}<select className="in" value={sex} onChange={(e) => setSex(e.target.value as 'F' | 'M')}><option value="F">{s.tr('Female', 'أنثى')}</option><option value="M">{s.tr('Male', 'ذكر')}</option></select></label>
             <label className="f" style={{ gridColumn: '1/-1' }}>{s.tr('Main sport', 'الرياضة الأساسية')}<select className="in" value={sp} onChange={(e) => setSp(e.target.value)}>{Object.entries(SPORTS).map(([k, v]) => <option key={k} value={k}>{s.lang === 'ar' ? v.ar : v.en}</option>)}</select></label>
