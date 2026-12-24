@@ -136,6 +136,7 @@ export function Days() {
   const { s, ws } = useOrg();
   const days = s.db.testingDays.filter((d) => d.workspaceId === ws.id);
   const affs = s.db.affiliations.filter((a) => a.workspaceId === ws.id);
+  const [ask, setAsk] = useState<string | null>(null);
   return (
     <div className="col">
       <h1>{s.tr('Testing days', 'أيام القياس')}</h1>
@@ -156,7 +157,13 @@ export function Days() {
         );
       })}
       {!days.length && <Empty>{s.tr('No testing days yet.', 'مفيش أيام قياس لسه.')}</Empty>}
-      <button className="btn" onClick={() => s.say(s.tr('Request sent to Athlete 360°. We will confirm a date on WhatsApp.', 'الطلب اتبعت لـ Athlete 360°. هنأكد الميعاد على واتساب.'))}><Icon n="cal" s={16} />{s.tr('Request a new testing day', 'اطلب يوم قياس جديد')}</button>
+      <button className="btn" onClick={() => setAsk('')}><Icon n="cal" s={16} />{s.tr('Request a new testing day', 'اطلب يوم قياس جديد')}</button>
+      <Modal open={ask !== null} onClose={() => setAsk(null)} title={s.tr('Request a testing day', 'اطلب يوم قياس')}>
+        <div className="col">
+          <label className="f">{s.tr('When, where, and about how many athletes?', 'إمتى وفين، وتقريباً كام رياضي؟')}<textarea className="in" maxLength={300} value={ask ?? ''} onChange={(e) => setAsk(e.target.value)} /></label>
+          <button className="btn pri" disabled={(ask ?? '').trim().length < 3} onClick={async () => { if (await s.requestTestingDay(ask!)) { setAsk(null); s.say(s.tr('Request sent to Athlete 360°. They will contact you to agree on a date.', 'الطلب اتبعت لـ Athlete 360°. هيتواصلوا معاك علشان تتفقوا على ميعاد.')); } }}>{s.tr('Send request', 'ابعت الطلب')}</button>
+        </div>
+      </Modal>
     </div>
   );
 }

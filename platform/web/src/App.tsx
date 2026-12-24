@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useStore } from './data/store';
 import { activeMembership, controlledAthletes, ROLE_LABEL } from './data/access';
+import { badge, refreshPhone } from './data/push';
 import type { Role, WorkspaceKind } from './data/types';
 import { Icon, Logo, useRoute, aName } from './ui/ui';
 import { SignIn, Onboard } from './screens/SignIn';
@@ -10,6 +12,7 @@ import * as Research from './screens/Research';
 import * as Lab from './screens/Lab';
 import * as Sched from './screens/Schedule';
 import * as Common from './screens/Common';
+import { DeleteAccount } from './screens/DeleteAccount';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 
 type NavItem = { to: string; icon: string; en: string; ar: string; sEn?: string; sAr?: string };
@@ -91,6 +94,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
   if (a === 'account') return <Common.Account />;
   if (a === 'notifications') return <Common.Notifications />;
   if (a === 'onboard') return <Onboard />;
+  if (a === 'delete-account') return <DeleteAccount done={false} />;
   if (role === 'athlete' || role === 'guardian') {
     switch (a) {
       case undefined: return <Person.Home />;
@@ -175,16 +179,25 @@ export function App() {
   const s = useStore();
   const r = useRoute();
   const m = activeMembership(s.db, s.session);
+  const me = s.db.accounts.find((a) => a.id === s.session?.accountId);
+  const unread = me ? s.db.notifications.filter((n) => n.accountId === me.id && !n.read).length : 0;
+  useEffect(() => badge(unread), [unread]);
+  useEffect(() => { if (s.mode === 'live' && me) void refreshPhone(s.lang); }, [s.mode, me?.id, s.lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // PDF service: render one report and nothing else (see platform/services/report-pdf).
   const print = window.__A360_PRINT__;
   if (print) return s.busy || !s.session ? <div className="print-wait" /> : <main className="main print-only"><Common.Report id={print.athleteId} /></main>;
+  if (s.offline && !s.session) return (
+    <div className="auth"><div className="auth-box col" style={{ maxWidth: 460 }} data-offline>
+      <Logo h={22} /><h1>{s.tr('No connection', 'مفيش اتصال')}</h1>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('Athlete 360° opens again as soon as you are online.', 'Athlete 360° هيفتح تاني أول ما النت يرجع.')}</p>
+      <button className="btn pri" onClick={() => location.reload()}>{s.tr('Try again', 'جرب تاني')}</button>
+    </div></div>
+  );
   if (s.mode === 'live' && s.busy && !s.session) return <div className="auth"><div className="auth-box"><p className="mu">{s.tr('Loading…', 'جاري التحميل…')}</p></div></div>;
-  if (!s.session || !m) return <><SignIn />{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
+  if (!s.session || !m || !me) return <>{r[0] === 'delete-account' ? <DeleteAccount done={r[1] === 'done'} /> : <SignIn />}{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
   const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!;
   const nav = navFor(ws.kind, m.role);
   const here = '/' + (r[0] ?? '');
-  const me = s.db.accounts.find((a) => a.id === s.session!.accountId)!;
-  const unread = s.db.notifications.filter((n) => n.accountId === me.id && !n.read).length;
   const kids = m.role === 'guardian' ? controlledAthletes(s.db, me.id) : [];
   const child = kids.find((k) => k.id === s.session!.activeAthleteId);
   const wsName = s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name;
@@ -211,7 +224,7 @@ export function App() {
           <a className="mobile-only" href="#/" style={{ lineHeight: 0 }}><Logo h={15} /></a>
           <div className="grow" />
           {m.role === 'guardian' && kids.length > 0 && (
-            <select className="in" style={{ width: 'auto', minHeight: 36, padding: '6px 10px' }} value={child?.id ?? ''} onChange={(e) => s.setActiveAthlete(e.target.value)} aria-label={s.tr('Active child', 'الطفل الحالي')}>
+            <select className="in" style={{ width: 'auto', minWidth: 0, minHeight: 36, padding: '6px 10px' }} value={child?.id ?? ''} onChange={(e) => s.setActiveAthlete(e.target.value)} aria-label={s.tr('Active child', 'الطفل الحالي')}>
               {kids.map((k) => <option key={k.id} value={k.id}>{aName(k, s.lang)}</option>)}
             </select>
           )}
@@ -220,6 +233,7 @@ export function App() {
           </a>
           <button className="btn ghost sm mobile-only" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}>{s.lang === 'en' ? 'ع' : 'EN'}</button>
         </div>
+        {s.offline && <div className="banner ac noprint" role="status" style={{ marginBottom: 14 }}>{s.tr('No connection. This is what was loaded before. Changes are not saved.', 'مفيش اتصال. ده اللي كان متحمل قبل كده، والتغييرات مش بتتحفظ.')}</div>}
         <ErrorBoundary key={r.join('/')} tr={s.tr}><Screen kind={ws.kind} role={m.role} r={r} /></ErrorBoundary>
       </main>
       <nav className="tabs">

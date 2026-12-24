@@ -254,9 +254,11 @@ export function seed(): DB {
       { id: 'au_7', at: '2026-12-08T08:00:00Z', actorAccountId: 'acc_mona', action: 'create', targetType: 'booking', targetId: 'bk1', athleteId: 'ath_youssef', outcome: 'ok' },
     ],
     notifications: [
-      { id: 'n1', accountId: 'acc_salma', at: '2026-12-19T09:12:00Z', text: 'Coach Maya Samir asked to see 2 items from your passport.', textAr: 'الكوتش مايا سمير طلبت تشوف عنصرين من جوازك.', read: false, link: '/inbox' },
-      { id: 'n2', accountId: 'acc_salma', at: '2026-12-14T11:40:00Z', text: 'Your December results (T9) and report are ready.', textAr: 'نتايج ديسمبر (T9) والتقرير جاهزين.', read: true, link: '/passport' },
-      { id: 'n3', accountId: 'acc_mona', at: '2026-12-15T07:30:00Z', text: 'Cairo Horizons School invited Laila to a testing day.', textAr: 'مدرسة آفاق القاهرة دعت ليلى ليوم قياس.', read: false, link: '/inbox' },
+      { id: 'n1', accountId: 'acc_salma', at: '2026-12-19T09:12:00Z', text: 'Coach Maya Samir asked to see 2 items from your passport.', textAr: 'الكوتش مايا سمير طلبت تشوف عنصرين من جوازك.', read: false, link: '/inbox', fromAccountId: 'acc_maya', athleteId: 'ath_salma' },
+      { id: 'n2', accountId: 'acc_salma', at: '2026-12-14T11:40:00Z', text: 'Your December results (T9) and report are ready.', textAr: 'نتايج ديسمبر (T9) والتقرير جاهزين.', read: true, link: '/passport', fromAccountId: 'acc_ahmed', athleteId: 'ath_salma' },
+      { id: 'n3', accountId: 'acc_mona', at: '2026-12-15T07:30:00Z', text: 'Cairo Horizons School invited Laila to a testing day.', textAr: 'مدرسة آفاق القاهرة دعت ليلى ليوم قياس.', read: false, link: '/inbox', fromAccountId: 'acc_rania', athleteId: 'ath_laila' },
     ],
+    accountBlocks: [],
+    contentReports: [],
   };
 }

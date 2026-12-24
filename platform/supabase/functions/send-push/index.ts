@@ -4,7 +4,8 @@
 // Secrets: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (supabase/scripts/make-push-keys.mjs), VAPID_SUBJECT, APP_URL (where the platform opens)
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { cors, env, json } from '../_shared/http.ts';
-import { news, push, type News } from '../_shared/webpush.ts';
+import { news, type News } from '../_shared/news.ts';
+import { push } from '../_shared/webpush.ts';
 
 interface Waiting { phone: string; endpoint: string; p256dh: string; auth: string; lang: 'en' | 'ar'; kind: News; link: string; unread: number; ids: string[] }
 

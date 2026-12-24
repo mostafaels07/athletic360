@@ -5,6 +5,7 @@ import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/
 import { cairoDay, free } from '../data/schedule';
 import { LocationTabs } from './Schedule';
 import { ReportActions } from './ReportActions';
+import { ReportProblem } from './Safety';
 import { METRICS, metric } from '../data/metrics';
 import {
   Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Spark, Stat, Steps, Visibility,
@@ -215,7 +216,7 @@ export function RecordView({ id }: { id?: string }) {
       <div className="row wrap sb"><div><div className="xs mu">{typeLabel(r.type, s.tr)} · {r.label} · v{r.version}</div><h1>{r.title}</h1></div><div className="row"><SourceTag r={r} /><Visibility r={r} /></div></div>
       <dl className="kv card">
         <dt>{s.tr('Date', 'التاريخ')}</dt><dd>{fmtDate(r.date, s.lang)}</dd>
-        <dt>{s.tr('By', 'بواسطة')}</dt><dd>{author?.name} · {ws?.name}</dd>
+        <dt>{s.tr('By', 'بواسطة')}</dt><dd>{[...new Set([author?.name, ws?.name])].join(' · ')}</dd>
         {r.device && <><dt>{s.tr('Equipment', 'الجهاز')}</dt><dd>{r.device}</dd></>}
         {r.episodeId && <><dt>{s.tr('Episode', 'الحلقة العلاجية')}</dt><dd>{s.db.episodes.find((e) => e.id === r.episodeId)?.label} · {s.db.episodes.find((e) => e.id === r.episodeId)?.title}</dd></>}
       </dl>
@@ -234,6 +235,7 @@ export function RecordView({ id }: { id?: string }) {
         <h3>{s.tr('Who can see this item', 'مين يقدر يشوف العنصر ده')}</h3>
         {who.length ? who.map((g) => <div key={g.id} className="li"><Av name={s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name ?? ''} /><div className="grow"><div>{s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name}</div><div className="xs mu">{s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div></div></div>) : <p className="sm mu" style={{ margin: 0 }}>{s.tr('Only you.', 'إنت بس.')}</p>}
       </div>
+      <ReportProblem type="record" id={r.id} from={r.authorAccountId} block={r.source !== 'lab'} />
     </div>
   );
 }
@@ -471,6 +473,7 @@ function InviteCard({ id }: { id: string }) {
           <div className="row wrap"><button className="btn pri" onClick={() => { s.respondAffiliation(i.id, true, share); s.say(s.tr('Accepted.', 'اتقبلت.')); }}>{s.tr('Accept for', 'قبول لـ')} {s.lang === 'ar' && a.firstNameAr ? a.firstNameAr : a.firstName}</button><button className="btn" onClick={() => { s.respondAffiliation(i.id, false, false); s.say(s.tr('Declined. They will not test or see this child.', 'اترفضت. مش هيقيسوا أو يشوفوا الطفل ده.')); }}>{s.tr('Decline', 'رفض')}</button></div>
         </>
       )}
+      <ReportProblem type="invitation" id={i.id} from={i.fromAccountId} />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL } from '../data/access';
-import { Av, Icon, Logo, Steps, go, aName } from '../ui/ui';
+import { Av, Icon, Logo, Steps, age, go, aName } from '../ui/ui';
 import { SPORTS } from '../data/metrics';
+import { SiteLinks } from './Common';
 
 const PERSONAS: { id: string; en: string; ar: string }[] = [
   { id: 'acc_salma', en: 'Adult athlete, squash. Physio-to-coach handoff (A360-0125).', ar: 'رياضية بالغة، إسكواش. انتقال من العلاج الطبيعي للمدرب (A360-0125).' },
@@ -103,6 +104,7 @@ export function SignIn() {
                   </>
                 )}
                 {err && <div className="banner ac" role="alert">{err}</div>}
+                {(mode === 'new' || needsAccount || live) && <p className="xs mu" style={{ margin: 0 }}>{s.tr('Accounts are for adults of 18 and over; a parent or guardian adds a child. By creating an account you accept the Terms of use and the Privacy page below.', 'الحسابات للكبار من 18 سنة، وولي الأمر بيضيف طفله. لما تعمل حساب إنت موافق على شروط الاستخدام وصفحة الخصوصية اللي تحت.')}</p>}
               </div>
             )}
             {!live && <div className="banner sp xs">{s.tr('Front-end preview with fictional sample data, saved only in this browser. The real database and sign-in come in the next step.', 'نسخة تجريبية للواجهة ببيانات وهمية، محفوظة في المتصفح ده بس. قاعدة البيانات وتسجيل الدخول الحقيقيين في الخطوة الجاية.')}</div>}
@@ -131,6 +133,7 @@ export function SignIn() {
             </div>
           )}
         </div>
+        <div className="row wrap xs mu" style={{ gap: 16, marginTop: 22 }}><SiteLinks /><a href="#/delete-account">{s.tr('Delete my account', 'امسح حسابي')}</a></div>
       </div>
     </div>
   );
@@ -166,7 +169,8 @@ export function Onboard() {
     const inv = s.db.invitations.find((i) => i.id === invite.trim() && i.status === 'pending');
     setFound(inv ? 'pending' : 'none');
   };
-  const ageOk = (() => { if (!dob) return false; const y = new Date().getFullYear() - new Date(dob).getFullYear(); return guardian ? y < 18 && y >= 4 : y >= 18; })();
+  const years = dob ? age(dob) : -1;
+  const ageOk = guardian ? years >= 4 && years < 18 : years >= 18;
 
   return (
     <div className="col" style={{ maxWidth: 560 }}>

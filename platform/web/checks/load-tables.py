@@ -1,5 +1,6 @@
 """Checks ACTION_TABLES in src/data/load.ts against the database functions: every table an action
 writes must be read again after it, and an action that changes who can see what must read everything.
+Checks TELLS in src/data/remote.tsx too: every action that notifies someone also tells their phone.
 Usage: python3 checks/load-tables.py"""
 import glob, os, re, sys
 
@@ -9,10 +10,10 @@ for f in sorted(glob.glob(os.path.join(here, '../../supabase/migrations/*.sql'))
     for m in re.finditer(r'create or replace function (?:public|app)\.(\w+)\s*\(.*?\$\$(.*?)\$\$', open(f, encoding='utf-8').read(), re.S | re.I):
         body[m[1]] = re.sub(r'--.*', '', m[2])
 
-def writes(name, seen=()):
-    out = set(re.findall(r'(?:insert into|update|delete from)\s+(?:public\.)?(\w+)', body[name], re.I)) - {'set', 'of', 'skip'}
+def writes(name, verb='insert into|update|delete from', seen=()):
+    out = set(re.findall(rf'(?:{verb})\s+(?:public\.)?(\w+)', body[name], re.I)) - {'set', 'of', 'skip'}
     for called in set(re.findall(r'\b(\w+)\s*\(', body[name])) & set(body) - {name, *seen}:
-        out |= writes(called, (*seen, name))
+        out |= writes(called, verb, (*seen, name))
     return out
 
 src = open(os.path.join(here, '../src/data/load.ts'), encoding='utf-8').read()
@@ -33,5 +34,12 @@ for action, text in entries:
     if missing or changes:
         bad += 1
         print(f'FAIL {action}: not read again {sorted(missing)}, changes access {sorted(changes)}')
-print(f'{len(entries)} actions checked, {bad} failed')
+remote = open(os.path.join(here, '../src/data/remote.tsx'), encoding='utf-8').read()
+tells = set(re.findall(r"'(\w+)'", re.search(r'const TELLS = new Set\(\[(.*?)\]', remote, re.S)[1]))
+used = set(re.findall(r"(?:call|did)(?:<[^(]*>)?\('(\w+)'", remote))
+notifies = {a for a in used if 'notifications' in writes(a, 'insert into')}
+if tells != notifies:
+    bad += 1
+    print(f'FAIL TELLS: missing {sorted(notifies - tells)}, not needed {sorted(tells - notifies)}')
+print(f'{len(entries)} actions and the {len(notifies)} that tell a phone checked, {bad} failed')
 sys.exit(1 if bad or not entries else 0)

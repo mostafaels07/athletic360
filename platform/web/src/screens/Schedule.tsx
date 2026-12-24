@@ -5,6 +5,7 @@ import { ROLE_LABEL, activeMembership } from '../data/access';
 import { addDays, cairoDay, cairoTime, cairoToUtc, free, managesSchedule, overlaps, timesFor } from '../data/schedule';
 import type { Booking, Location, Role, ScheduleRule, Slot } from '../data/types';
 import { Av, Empty, Icon, Modal, Pill, aName, fmtDate, fmtDay, fmtTime } from '../ui/ui';
+import { OpenReports } from './Safety';
 
 const DAYS: [string, string][] = [['Sunday', 'الأحد'], ['Monday', 'الاثنين'], ['Tuesday', 'الثلاثاء'], ['Wednesday', 'الأربعاء'], ['Thursday', 'الخميس'], ['Friday', 'الجمعة'], ['Saturday', 'السبت']];
 const WEEK = [6, 0, 1, 2, 3, 4, 5]; // the week starts on Saturday in Egypt
@@ -197,6 +198,7 @@ export function Team() {
     <div className="col">
       <h1>{s.tr('Lab team', 'فريق المعمل')}</h1>
       <p className="mu" style={{ margin: 0 }}>{s.tr('Tick a location to put someone in charge of its schedule. They can open, block and move times there, and nowhere else.', 'علّم على مكان علشان تخلي حد مسؤول عن مواعيده. يقدر يفتح ويقفل وينقل مواعيد هناك بس.')}</p>
+      <OpenReports />
       {people.map((id) => { const mine = mems.filter((x) => x.accountId === id); const head = mine.some((x) => x.role === 'lab_admin'); return (
         <div key={id} className="card" data-person={id}>
           <div className="row wrap"><Av name={name(id)} /><div className="grow" style={{ minWidth: 150 }}><b>{name(id)}</b><div className="xs mu">{mine.map((x) => s.tr(...ROLE_LABEL[x.role])).join(', ')}</div></div>{id !== m.accountId && <button className="btn sm danger" onClick={() => setEnd(id)}>{s.tr('Remove', 'شيل')}</button>}</div>

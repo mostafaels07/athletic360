@@ -104,6 +104,11 @@ const P: Record<string, string> = {
   back: 'M19 12H5M11 6l-6 6 6 6',
   x: 'M6 6l12 12M18 6L6 18',
   send: 'M12 15V3M8 7l4-4 4 4M6 11H4v10h16V11h-2',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6',
+  flag: 'M5 21V4h13l-3 4 3 4H5',
+  ban: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12',
+  mobile: 'M7 2h10v20H7zM11 18h2',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 7.5v.5',
   phone: 'M4 20l1.4-4A8.5 8.5 0 1 1 9 19.3zM9 9c0 3.5 2.5 6 6 6',
 };
 export function Icon({ n, s = 18 }: { n: keyof typeof P | string; s?: number }) {

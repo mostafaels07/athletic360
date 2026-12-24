@@ -4,6 +4,7 @@ import { activeMembership, canDo, grantIsLive, liveGrantsFor, rosterFor, visible
 import type { GrantAction, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
 import { ACTION_LABEL } from './Person';
+import { ReportProblem } from './Safety';
 import { Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Visibility, aName, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, typeLabel } from '../ui/ui';
 
 /* ---------------- Coach roster ---------------- */
@@ -142,6 +143,7 @@ function RecordRow({ r }: { r: PassportRecord }) {
         {r.values && <table className="tbl"><tbody>{r.values.map((v, i) => <tr key={i}><td>{mLabel(v.metric, s.lang)}{v.side ? ` (${v.side})` : ''}</td><td className="num" style={{ fontSize: 18 }}>{fmtVal(v.metric, v.value)} <span className="xs mu">{metric(v.metric).unit}</span></td></tr>)}</tbody></table>}
         {r.visibility === 'private' && r.authorAccountId === s.session?.accountId && <button className="btn pri" style={{ marginTop: 12 }} onClick={() => { s.publishRecord(r.id); setOpen(false); s.say(s.tr('Published to the athlete.', 'اتنشر للرياضي.')); }}>{s.tr('Publish to the athlete', 'انشر للرياضي')}</button>}
         <p className="xs mu">{s.tr('This view is logged in the athlete’s access history.', 'المشاهدة دي بتتسجل في سجل الوصول بتاع الرياضي.')}</p>
+        <ReportProblem type="record" id={r.id} from={r.authorAccountId} block={r.source !== 'lab'} />
       </Modal>
     </>
   );
@@ -247,12 +249,13 @@ export function ProInbox() {
   return (
     <div className="col">
       <h1>{s.tr('Inbox', 'الوارد')}</h1>
-      {offers.map((g) => { const a = s.db.athletes.find((x) => x.id === g.athleteId)!; const ws = s.db.workspaces.find((w) => w.id === g.recipientWorkspaceId)!; const wrongWs = g.recipientWorkspaceId !== m.workspaceId; return (
+      {offers.map((g) => { const a = s.db.athletes.find((x) => x.id === g.athleteId)!; const ws = s.db.workspaces.find((w) => w.id === g.recipientWorkspaceId)!; const wrongWs = g.recipientWorkspaceId !== m.workspaceId; const inv = s.db.invitations.find((i) => i.grantId === g.id); return (
         <div key={g.id} className="card hi col">
           <div className="row"><Av name={`${a.firstName} ${a.lastName}`} /><div className="grow"><b>{aName(a, s.lang)}</b> {s.tr('wants to share with you', 'عايز يشاركك')}<div className="xs mu">{g.purpose} · {s.tr('for', 'لـ')} {ws.name}</div></div></div>
           <div className="row wrap">{g.itemIds.map((id) => { const r = s.db.records.find((x) => x.id === id); return r ? <Pill key={id}>{r.label} · {typeLabel(r.type, s.tr)}</Pill> : null; })}</div>
           <div className="xs mu">{g.actions.map((x) => s.tr(...ACTION_LABEL[x])).join(', ')} · {s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div>
           {wrongWs ? <div className="banner">{s.tr('Switch to', 'حوّل لـ')} {ws.name} {s.tr('to accept.', 'علشان تقبل.')}</div> : <button className="btn pri" onClick={() => { s.acceptOffer(g.id); s.say(s.tr('Accepted. The items are now in your roster.', 'اتقبل. العناصر بقت في قائمتك.')); }}>{s.tr('Accept', 'قبول')}</button>}
+          {inv && <ReportProblem type="invitation" id={inv.id} from={inv.fromAccountId} />}
         </div>
       ); })}
       {!offers.length && <Empty>{s.tr('No offers waiting.', 'مفيش عروض مستنية.')}</Empty>}

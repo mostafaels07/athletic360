@@ -1,4 +1,5 @@
-import { encrypt, fromB64, news, push, signature, toB64, type Keys } from './webpush.ts';
+import { news } from './news.ts';
+import { encrypt, fromB64, push, signature, toB64, type Keys } from './webpush.ts';
 const eq = (a: unknown, b: unknown) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} != ${JSON.stringify(b)}`); };
 
 // The worked example of RFC 8291, section 5.
@@ -26,7 +27,7 @@ Deno.test('the signature names the push service, lasts under a day and is reused
 });
 Deno.test('the lock screen shows the kind of news, in the language of the phone, and opens the right page', () => {
   const m = JSON.parse(news({ kind: 'results', lang: 'ar', link: '/report/ath_1', unread: 3 }, 'https://a.example/platform/'));
-  eq([m.web_push, m.notification.navigate, m.notification.dir, m.notification.tag, m.notification.app_badge], [8030, 'https://a.example/platform/#/report/ath_1', 'rtl', 'results', '3']);
+  eq([m.web_push, m.notification.navigate.replace(/n=\w+/, 'n=…'), m.notification.dir, m.notification.tag, m.notification.app_badge], [8030, 'https://a.example/platform/?n=…#/report/ath_1', 'rtl', 'results', '3']);
   eq(m.notification.title, 'فيه جديد في الجواز');
 });
 Deno.test('a phone that is gone, a refusal and a success are told apart', async () => {

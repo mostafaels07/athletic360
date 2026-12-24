@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Ctx, type ImportRow, type Lang, type Store } from './store';
-import { supabase } from './backend';
+import { setting, supabase } from './backend';
+import type { DeletionPlan } from './deletion';
 import { ACTION_TABLES, ALL_TABLES, emptyDb, loadMe, loadTables, missingAthlete, toCamel, type Table } from './load';
 import type { DB, PassportRecord } from './types';
 import type { Session } from './access';
-import { canRead } from './access';
+import { canRead, shown } from './access';
+import { turnOff } from './push';
 import { cairoToUtc } from './schedule';
 
 // Live store: same Store interface as the demo, backed by the database.
@@ -16,6 +18,12 @@ import { cairoToUtc } from './schedule';
 const LANG_KEY = 'a360-platform-lang';
 /** Coming back to the app reads everything again only after this long. */
 const REFRESH_AFTER = 2 * 60e3;
+/** Actions that write a notification for someone else. Their phone is told right after (functions/send-push).
+ *  checks/load-tables.py compares this list with the database functions. */
+const TELLS = new Set(['approve_request', 'decline_request', 'offer_grant', 'accept_offer', 'revoke_grant', 'request_access', 'respond_affiliation',
+  'add_record', 'publish_record', 'move_booking', 'cancel_booking', 'set_schedule_manager', 'invite_staff', 'respond_staff', 'report_content', 'close_report', 'request_testing_day']);
+/** The request never reached the server. Every browser words it differently. */
+const noConnection = (msg: string) => !navigator.onLine || /failed to fetch|load failed|network/i.test(msg);
 
 export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   const [db, setDb] = useState<DB>(emptyDb);
@@ -26,6 +34,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   });
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const [offline, setOffline] = useState(!navigator.onLine);
   const [authed, setAuthed] = useState(false);
   /** The newest request for each table: a slow older answer never replaces a newer one. */
   const newest = useRef<Partial<Record<Table, number>>>({});
@@ -54,9 +63,11 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       const use = Object.fromEntries(fresh.map((t) => [t, part[t]])) as Partial<DB>;
       setDb((d) => ({ ...d, ...use }));
       if (full) setSession(me.session);
+      setOffline(false);
     } catch (e) {
       if (full && lastFull.current) lastFull.current = 1; // long ago: try again when the person comes back
-      setToast(String((e as Error).message ?? e));
+      const msg = String((e as Error).message ?? e);
+      if (noConnection(msg)) setOffline(true); else setToast(msg);
     } finally { if (n === requests.current) setBusy(false); }
   }, []);
 
@@ -76,16 +87,26 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (window.__A360_PRINT__) { setAuthed(true); void reload(); return; }
     const sb = supabase();
-    void sb.auth.getSession().then(({ data }) => { setAuthed(!!data.session); if (data.session) void reload(); else setBusy(false); });
+    const start = () => sb.auth.getSession().then(({ data, error }) => {
+      setAuthed(!!data.session);
+      if (data.session) return reload();
+      setOffline(!!error && noConnection(error.message)); // still signed in, but the sign-in could not be renewed
+      setBusy(false);
+    });
+    void start();
     const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { setAuthed(!!s); if (!s) clear(); });
     const onFocus = () => { if (document.visibilityState === 'visible' && lastFull.current && Date.now() - lastFull.current > REFRESH_AFTER) void reload(); };
+    const onLine = () => { if (navigator.onLine) void start(); else setOffline(true); };
     document.addEventListener('visibilitychange', onFocus);
-    return () => { sub.subscription.unsubscribe(); document.removeEventListener('visibilitychange', onFocus); };
+    addEventListener('online', onLine); addEventListener('offline', onLine);
+    return () => { sub.subscription.unsubscribe(); document.removeEventListener('visibilitychange', onFocus); removeEventListener('online', onLine); removeEventListener('offline', onLine); };
   }, [reload, clear]);
 
+  const view = useMemo(() => shown(db, session, lang), [db, session, lang]);
   const store = useMemo<Store>(() => {
     const sb = supabase();
     const explain = (msg: string) => {
+      if (noConnection(msg)) return tr('No connection. Nothing was changed. Try again when you are online.', 'مفيش اتصال. مفيش حاجة اتغيرت. جرب تاني لما النت يرجع.');
       if (msg.startsWith('not_allowed:')) return tr('Not allowed: ', 'غير مسموح: ') + msg.slice(12).trim();
       return msg;
     };
@@ -100,6 +121,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         return null;
       }
       opts.onDone?.();
+      if (TELLS.has(fn) && setting('vapidPublicKey')) void sb.functions.invoke('send-push', { body: {} });
       await reload(ACTION_TABLES[fn]);
       return data as T;
     }
@@ -110,25 +132,45 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
     const goHome = () => { location.hash = '#/'; };
 
     return {
-      mode: 'live', busy, db, session, lang, tr, toast,
+      mode: 'live', busy, offline, db: view, session, lang, tr, toast,
       setLang: setLangState,
       say: setToast,
       async sendCode(phone) {
         const { error } = await sb.auth.signInWithOtp({ phone: normalisePhone(phone) });
-        if (error) { setToast(error.message); return false; }
+        if (error) { setToast(explain(error.message)); return false; }
         return true;
       },
       async verifyCode(phone, code) {
         const { error } = await sb.auth.verifyOtp({ phone: normalisePhone(phone), token: code, type: 'sms' });
+        if (error && noConnection(error.message)) { setToast(explain(error.message)); return 'wrong_code'; }
         if (error) { setToast(tr('That code did not work. Check it or ask for a new one.', 'الكود ده مانفعش. راجعه أو اطلب كود جديد.')); return 'wrong_code'; }
         setAuthed(true);
         const { data: me } = await sb.rpc('my_account');
         if (!(me as { id?: string } | null)?.id) return 'needs_account';
-        await call('sign_in'); goHome();
+        await call('sign_in');
         return 'signed_in';
       },
-      signIn() { void call('sign_in').then(goHome); },
-      async signOut() { await sb.auth.signOut(); clear(); goHome(); },
+      signIn() { void call('sign_in'); },
+      async signOut() {
+        await turnOff('live', '').catch(() => undefined);
+        const { error } = await sb.auth.signOut();
+        if (error) { setToast(noConnection(error.message) ? tr('No connection. You are still signed in; try again when you are online.', 'مفيش اتصال. إنت لسه مسجل دخول؛ جرب تاني لما النت يرجع.') : error.message); return; }
+        clear(); goHome();
+      },
+      async deletionPlan() {
+        const { data, error } = await sb.rpc('my_deletion_plan');
+        if (error) setToast(explain(error.message));
+        return error ? null : data as DeletionPlan;
+      },
+      async deleteAccount() {
+        setBusy(true);
+        const { error } = await sb.rpc('delete_my_account');
+        if (error) { setToast(explain(error.message)); setBusy(false); return false; }
+        await turnOff('live', '').catch(() => undefined);
+        await sb.auth.signOut({ scope: 'local' }); // the sign-in no longer exists on the server
+        clear();
+        return true;
+      },
       createAccount(input) { void call('create_account', { p_name: input.name, p_kind: input.kind, p_locale: lang }).then(() => { location.hash = '#/onboard'; }); },
       switchMembership(id) { void call('switch_membership', { p_membership: id }).then(goHome); },
       setActiveAthlete(id) { void call('set_active_athlete', { p_athlete: id }).then(goHome); },
@@ -147,7 +189,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       invite(i) { return call<string>('invite', { p_purpose: i.purpose, p_contact: i.contact, p_note: i.note, p_athlete: i.athleteId ?? null }); },
       respondAffiliation(inv, accept, share) { void call('respond_affiliation', { p_invitation: inv, p_accept: accept, p_share_summary: share }); },
       book(i) { return call<string>('book', { p_athlete: i.athleteId, p_slot: i.slotId, p_package: i.packageId, p_safety: i.safetyCheckDone }); },
-      cancelBooking(b) { void call('cancel_booking', { p_booking: b }); },
+      async cancelBooking(b) { if (await did('cancel_booking', { p_booking: b })) void sendMessages(); }, // when the lab cancels, the athlete is told
       checkIn(b) { void call('check_in', { p_booking: b }); },
       async addRecord(i: Partial<PassportRecord> & { athleteId: string; type: PassportRecord['type']; title: string }) {
         const id = await call<string | null>('add_record', { p_athlete: i.athleteId, p_type: i.type, p_title: i.title, p_text: i.text ?? null, p_values: i.values ?? null, p_episode: i.episodeId ?? null, p_date: i.date ?? new Date().toISOString().slice(0, 10), p_sport: i.sport ?? null });
@@ -182,6 +224,11 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       moveAthlete(a, t) { void call('move_athlete', { p_athlete: a, p_to_team: t }); },
       endStaff(m) { void call('end_staff', { p_membership: m }); },
       setTestingDayParticipants(d, ids) { void call('set_testing_day_participants', { p_day: d, p_ids: ids }); },
+      async requestTestingDay(note) { return did('request_testing_day', { p_note: note }); },
+      async reportContent(type, id, reason, note) { return did('report_content', { p_type: type, p_id: id, p_reason: reason, p_note: note }); },
+      closeReport(id, remove) { void call('close_report', { p_report: id, p_remove: remove }); },
+      async setBlock(a, on) { return did('set_block', { p_account: a, p_on: on }); },
+      setPushKind(k, on) { void call('set_push_kind', { p_kind: k, p_on: on }); },
       recordObservation(o) { void call('record_observation', { p_enrollment: o.enrollmentId, p_visit: o.visit, p_metric: o.metric, p_value: o.value ?? null }); },
       requestExport(st) { void call('request_export', { p_study: st }); },
       withdrawParticipant(e) { void call('withdraw_participant', { p_enrollment: e }); },
@@ -200,7 +247,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       },
       read: (r: PassportRecord) => canRead(db, session, r),
     };
-  }, [db, session, lang, tr, toast, busy, reload, clear]);
+  }, [db, view, session, lang, tr, toast, busy, offline, reload, clear]);
 
   // Signed in with a phone code but no account row yet: the sign-in screen shows "create account".
   void authed;

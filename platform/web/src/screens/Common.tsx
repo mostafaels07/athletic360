@@ -4,9 +4,23 @@ import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
 import { metric } from '../data/metrics';
 import { compareRows } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
+import { siteLink, type SitePage } from '../data/links';
+import { OnThisPhone, PhoneHint } from './Phone';
 import { ReportActions } from './ReportActions';
 import { ReportDetail } from './ReportDetail';
+import { BlockedPeople } from './Safety';
 import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
+
+const PAGES: [SitePage, string, string, string][] = [
+  ['faq', 'inbox', 'Help and contact', 'المساعدة والتواصل'], ['privacy', 'lock', 'Privacy', 'الخصوصية'], ['terms', 'doc', 'Terms of use', 'شروط الاستخدام'],
+];
+/** Both stores want these inside the app. On the sign-in page they are one line, in Account a list. */
+export function SiteLinks({ list }: { list?: boolean }) {
+  const s = useStore();
+  return <>{PAGES.map(([page, icon, en, ar]) => list
+    ? <a key={page} className="li click" href={siteLink(page, s.lang)} target="_blank" rel="noopener"><Icon n={icon} /><div className="grow">{s.tr(en, ar)}</div><Icon n="arrow" s={16} /></a>
+    : <a key={page} href={siteLink(page, s.lang)} target="_blank" rel="noopener">{s.tr(en, ar)}</a>)}</>;
+}
 
 export function Account() {
   const s = useStore();
@@ -39,14 +53,21 @@ export function Account() {
           <a className="li click" href="#/goals"><Icon n="target" /><div className="grow">{s.tr('Goals', 'الأهداف')}</div><Icon n="arrow" s={16} /></a>
           <a className="li click" href="#/consents"><Icon n="check" /><div className="grow">{s.tr('Consents', 'الموافقات')}</div><Icon n="arrow" s={16} /></a>
           <a className="li click" href="#/history"><Icon n="log" /><div className="grow">{s.tr('Access history', 'سجل الوصول')}</div><Icon n="arrow" s={16} /></a>
-          <div className="li"><Icon n="lock" /><div className="grow">{s.tr('Private Lounge', 'الصالة الخاصة')}<div className="xs mu">{s.tr('Coming later', 'قريباً')}</div></div></div>
+          {s.mode === 'demo' && <div className="li"><Icon n="lock" /><div className="grow">{s.tr('Private Lounge', 'الصالة الخاصة')}<div className="xs mu">{s.tr('Coming later', 'قريباً')}</div></div></div>}
         </div>
       )}
+      <OnThisPhone />
+      <BlockedPeople />
+      <div className="card" style={{ padding: '4px 14px' }}>
+        <SiteLinks list />
+        <a className="li click" href="#/delete-account" style={{ color: 'var(--ac2)' }}><Icon n="trash" /><div className="grow">{s.tr('Delete my account', 'امسح حسابي')}</div><Icon n="arrow" s={16} /></a>
+      </div>
+      <p className="xs mu" style={{ margin: 0 }}>{s.tr('Athlete 360° measures physical performance. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Ask a doctor about your health, and before you act on a result.', 'Athlete 360° بيقيس الأداء البدني. مش جهاز طبي ومش بيشخص أو يعالج أو يشفي أو يمنع أي حالة طبية. اسأل دكتور عن صحتك، وقبل ما تتصرف بناءً على نتيجة.')}</p>
       <div className="row wrap">
         <button className="btn" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}><Icon n="globe" s={16} />{s.lang === 'en' ? 'العربية' : 'English'}</button>
         <button className="btn" onClick={() => s.signOut()}><Icon n="out" s={16} />{s.tr('Sign out', 'خروج')}</button>
       </div>
-      <p className="xs mu">{s.tr('Preview build with fictional data. Sign out to preview another person.', 'نسخة تجريبية ببيانات وهمية. اخرج علشان تجرب شخص تاني.')}</p>
+      {s.mode === 'demo' && <p className="xs mu">{s.tr('Preview build with fictional data. Sign out to preview another person.', 'نسخة تجريبية ببيانات وهمية. اخرج علشان تجرب شخص تاني.')}</p>}
     </div>
   );
 }
@@ -59,6 +80,7 @@ export function Notifications() {
   return (
     <div className="col" style={{ maxWidth: 680 }}>
       <h1>{s.tr('Notifications', 'الإشعارات')}</h1>
+      <PhoneHint />
       <div className="card" style={{ padding: '4px 14px' }}>
         {list.map((n) => (
           <a key={n.id} className="li click" href={n.link ? '#' + n.link : undefined} style={{ fontWeight: n.read ? 400 : 700 }}>
@@ -108,7 +130,7 @@ export function ReportPages({ a }: { a: Athlete }) {
         {summ.length > 0 && <><h3>{s.tr('Released clinical summary', 'الملخص العلاجي المنشور')}</h3>{summ.map((x) => <p key={x.id} className="sm" style={{ marginTop: 0 }}>{x.text}</p>)}</>}
         {goals.length > 0 && <><h3>{s.tr('Goals', 'الأهداف')}</h3><ul className="sm" style={{ marginTop: 0 }}>{goals.map((g) => <li key={g.id}>{g.title}</li>)}</ul></>}
         <div className="hr" />
-        <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athlete 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future.', 'متقاسة بواسطة أخصائيي Athlete 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي.')}</p>
+        <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athlete 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future. Ask a doctor about any health question.', 'متقاسة بواسطة أخصائيي Athlete 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي. لأي سؤال عن صحتك اسأل دكتور.')}</p>
       </div>
       <ReportDetail a={a} tests={tests} sides={recs.filter((r) => r.values?.some((v) => v.side))} />
     </>

@@ -25,7 +25,9 @@ const SOURCE: Record<Table, { from: string; key?: string; cols?: string }> = {
   scheduleManagers: { from: 'schedule_managers' }, testingDays: { from: 'testing_days' },
   studies: { from: 'studies' }, enrollments: { from: 'enrollments' },
   identityLinks: { from: 'identity_links', key: 'enrollment_id' }, observations: { from: 'observations' },
-  consents: { from: 'consents' }, audit: { from: 'audit' }, notifications: { from: 'notifications' },
+  consents: { from: 'consents' }, audit: { from: 'audit' },
+  notifications: { from: 'notifications', cols: 'id,account_id,at,text,text_ar,read,link' },
+  accountBlocks: { from: 'account_blocks' }, contentReports: { from: 'content_reports' },
 };
 export const ALL_TABLES = Object.keys(SOURCE) as Table[];
 
@@ -55,6 +57,8 @@ export const ACTION_TABLES: Partial<Record<string, readonly Table[]>> = {
   set_testing_day_participants: ['testingDays', ...LOG],
   record_observation: ['observations'],
   set_consent: ['consents', ...LOG],
+  report_content: ['contentReports', ...LOG],
+  request_testing_day: [...LOG],
   mark_read: ['notifications'],
 };
 
@@ -97,9 +101,10 @@ async function readAll(t: Table, only?: string): Promise<Row[]> {
 
 /** The log and the notifications only ever show the latest. */
 async function readLatest(t: Table): Promise<Row[]> {
-  const { data, error } = await supabase().from(SOURCE[t].from).select('*').order('at', { ascending: false }).limit(300);
+  const { from, cols = '*' } = SOURCE[t];
+  const { data, error } = await supabase().from(from).select(cols).order('at', { ascending: false }).limit(300);
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []) as unknown as Row[];
 }
 
 export async function loadTables(tables: readonly Table[], me: Me, opened: ReadonlySet<string>): Promise<Partial<DB>> {
