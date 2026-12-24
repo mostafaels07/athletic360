@@ -1,0 +1,14 @@
+# Secrets never go into the repository
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.keystore
+*.jks
+service-account*.json
+
+node_modules/
+.DS_Store

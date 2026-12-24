@@ -63,6 +63,7 @@ export function mapRows(table: string[][], map: Mapping, knownMetrics: string[])
     if (!CODE.test(code)) { skipped.push({ line, column: map.code_column, reason: `Not an athlete code: "${r[ci] ?? ''}"` }); return; }
     const date = toIsoDate(r[di] ?? '', map.date_format);
     if (!date) { skipped.push({ line, column: map.date_column, reason: `Unreadable date "${r[di] ?? ''}"` }); return; }
+    if (date < '1990-01-01' || Date.parse(date) > Date.now() + 864e5) { skipped.push({ line, column: map.date_column, reason: `Impossible date "${r[di]}"` }); return; }
     const device = (vi >= 0 ? r[vi] : '') || map.device || undefined;
     cols.forEach(({ name, spec, i }) => {
       if (i < 0 || !knownMetrics.includes(spec.metric)) return;
@@ -70,7 +71,9 @@ export function mapRows(table: string[][], map: Mapping, knownMetrics: string[])
       if (raw === '' || raw === '-') return;            // not measured
       const v = Number(raw);
       if (!Number.isFinite(v)) { skipped.push({ line, column: name, reason: `Not a number: "${raw}"` }); return; }
-      rows.push({ code, date, metric: spec.metric, value: Math.round(v * (spec.scale ?? 1) * 1000) / 1000, side: spec.side, device });
+      const value = Math.round(v * (spec.scale ?? 1) * 1000) / 1000;
+      if (value < 0 || value >= 100_000) { skipped.push({ line, column: name, reason: `Impossible value: "${raw}"` }); return; }
+      rows.push({ code, date, metric: spec.metric, value, side: spec.side, device });
     });
   });
   return { rows, skipped };

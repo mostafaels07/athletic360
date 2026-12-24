@@ -36,6 +36,15 @@ export function managesSchedule(db: DB, s: Session | null, locationId: string): 
   return m.role === 'lab_admin' || db.scheduleManagers.some((x) => x.accountId === m.accountId && x.locationId === locationId && !x.end);
 }
 
+/** Why this athlete cannot take this time (the lab may go over the limit). Same rules as public.book(). */
+export const MAX_AHEAD = 3;
+export function bookingProblem(db: DB, athleteId: string, slotId: string, now = Date.now()): 'same_time' | 'too_many' | null {
+  const mine = db.bookings.filter((b) => b.athleteId === athleteId && ['requested', 'confirmed', 'checked_in'].includes(b.status));
+  if (mine.some((b) => b.slotId === slotId)) return 'same_time';
+  const starts = new Map(db.slots.map((x) => [x.id, Date.parse(x.start)]));
+  return mine.filter((b) => b.status !== 'checked_in' && (starts.get(b.slotId) ?? 0) > now).length >= MAX_AHEAD ? 'too_many' : null;
+}
+
 export const overlaps = (a: Slot, start: number, end: number) => Date.parse(a.start) < end && slotEnd(a) > start;
 /** Free places people can still book. */
 export const free = (s: Slot) => (s.blocked || Date.parse(s.start) <= Date.now() ? 0 : Math.max(0, s.capacity - s.booked));

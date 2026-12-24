@@ -101,7 +101,7 @@ function grantCovers(g: AccessGrant, r: PassportRecord): boolean {
 /** The author publishes. Lab results of a tester who deleted their account: anyone else in the lab. */
 export function mayPublish(db: DB, s: Session | null, r: PassportRecord): boolean {
   const m = activeMembership(db, s);
-  return r.authorAccountId === s?.accountId || (r.authorAccountId === 'acc_deleted' && r.source === 'lab' && r.workspaceId === m?.workspaceId && (m.role === 'tester' || m.role === 'lab_admin'));
+  return !!m && r.workspaceId === m.workspaceId && (r.authorAccountId === m.accountId || (r.authorAccountId === 'acc_deleted' && r.source === 'lab' && (m.role === 'tester' || m.role === 'lab_admin')));
 }
 
 export type Decision = { ok: true; via: string } | { ok: false; reason: string };

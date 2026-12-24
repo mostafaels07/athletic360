@@ -59,6 +59,11 @@ function guess(h: string): ColMap {
   return m ? { kind: 'metric', metric: m[1], side } : { kind: 'ignore' };
 }
 
+// The database refuses the same things (check_record): a wrong date, a minus number, or something that is not a number.
+const MAX_FILE = 5_000_000;
+const valueOk = (v: number) => v >= 0 && v < 100_000;
+const dateOk = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) && d >= '1990-01-01' && Date.parse(d) <= Date.now() + 864e5;
+
 function parseCsv(t: string): string[][] {
   return t.trim().split(/\r?\n/).map((l) => l.split(/[,;\t]/).map((c) => c.trim()));
 }
@@ -76,8 +81,10 @@ export function Import() {
   const rows: ImportRow[] = useMemo(() => {
     const ci = maps.findIndex((m) => m.kind === 'code'), di = maps.findIndex((m) => m.kind === 'date'), vi = maps.findIndex((m) => m.kind === 'device');
     if (ci < 0 || di < 0) return [];
-    return body.flatMap((r) => maps.map((m, i) => (m.kind === 'metric' && r[i] !== '' && !isNaN(+r[i]) ? { code: r[ci], date: r[di], metric: m.metric!, value: +r[i], side: m.side, device: vi >= 0 ? r[vi] : undefined } : null)).filter(Boolean) as ImportRow[]);
+    return body.flatMap((r) => maps.map((m, i) => (m.kind === 'metric' && r[i] !== '' && !isNaN(+r[i]) && valueOk(+r[i]) && dateOk(r[di]) ? { code: r[ci], date: r[di], metric: m.metric!, value: +r[i], side: m.side, device: vi >= 0 ? r[vi] : undefined } : null)).filter(Boolean) as ImportRow[]);
   }, [maps, body]);
+  const col = (k: ColMap['kind']) => maps.findIndex((m) => m.kind === k);
+  const wrong = col('date') < 0 ? [] : body.flatMap((r) => (dateOk(r[col('date')] ?? '') ? maps.flatMap((m, i) => (m.kind === 'metric' && r[i] && !valueOk(+r[i]) ? [`${r[col('code')] ?? ''} ${head[i]}: ${r[i]}`] : [])) : [`${r[col('code')] ?? ''} ${r[col('date')] ?? ''}`]));
   const codes = [...new Set(body.map((r) => r[maps.findIndex((m) => m.kind === 'code')]))];
   const unknown = codes.filter((c) => c && !s.db.athletes.some((a) => a.code === c));
   const ok = maps.some((m) => m.kind === 'code') && maps.some((m) => m.kind === 'date') && maps.some((m) => m.kind === 'metric');
@@ -87,7 +94,7 @@ export function Import() {
       <h1>{s.tr('Import TecnoBody results', 'استيراد نتايج TecnoBody')}</h1>
       <p className="mu" style={{ margin: 0 }}>{s.tr('Upload the export file from the TecnoBody software (CSV). Match each column once; the mapping will be fixed to the real file format when we receive the sample.', 'ارفع ملف التصدير من برنامج TecnoBody (CSV). طابق كل عمود مرة واحدة؛ التطابق هيتثبت على شكل الملف الحقيقي لما يوصلنا النموذج.')}</p>
       <div className="row wrap">
-        <label className="btn pri"><Icon n="upload" s={16} />{s.tr('Choose file', 'اختار ملف')}<input type="file" accept=".csv,.txt,.tsv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) load(await f.text(), f.name); }} /></label>
+        <label className="btn pri"><Icon n="upload" s={16} />{s.tr('Choose file', 'اختار ملف')}<input type="file" accept=".csv,.txt,.tsv" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; if (f.size > MAX_FILE) { s.say(s.tr('This file is too big (5 MB at most).', 'الملف ده كبير (5 ميجا بالكتير).')); return; } load(await f.text(), f.name); }} /></label>
         <button className="btn" onClick={() => load(SAMPLE, 'sample-export.csv')}>{s.tr('Use a sample file', 'استخدم ملف تجريبي')}</button>
       </div>
       {head.length > 0 && (
@@ -115,6 +122,7 @@ export function Import() {
             </table>
           </div>
           {unknown.length > 0 && <div className="banner ac"><Icon n="lock" s={16} />{s.tr('Unknown Athlete IDs will be skipped, never guessed:', 'أرقام الرياضيين غير المعروفة هتتساب، عمرنا ما بنخمن:')} <b dir="ltr">{unknown.join(', ')}</b></div>}
+          {wrong.length > 0 && <div className="banner ac">{s.tr('Not possible, so these will be skipped:', 'قيم مش ممكنة، فهتتساب:')} <span dir="ltr">{wrong.slice(0, 8).join(', ')}{wrong.length > 8 && ` +${wrong.length - 8}`}</span></div>}
           <button className="btn pri" disabled={!ok || !rows.length} onClick={async () => { setDone(await s.importResults(rows, file)); }}>{s.tr('Import', 'استيراد')} {rows.length} {s.tr('values as drafts', 'قيمة كمسودات')}</button>
           {done && <div className="banner sp">{done.created} {s.tr('test sessions created as private drafts.', 'جلسة اختبار اتعملت كمسودات خاصة.')} {done.unmatched.length > 0 && s.tr(`Skipped, because the ID is unknown or the athlete no longer allows new results: ${done.unmatched.join(', ')}.`, `اتسابت، لأن الرقم مش معروف أو الرياضي وقف حفظ نتايج جديدة: ${done.unmatched.join('، ')}.`)} <a href="#/results">{s.tr('Review and publish', 'راجع وانشر')}</a></div>}
         </>

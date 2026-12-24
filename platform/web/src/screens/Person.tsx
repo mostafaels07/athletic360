@@ -2,7 +2,7 @@ import { useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { controlledAthletes, ROLE_LABEL, sentTo, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
-import { cairoDay, free } from '../data/schedule';
+import { bookingProblem, cairoDay, free, MAX_AHEAD } from '../data/schedule';
 import { DayPicker, LocationTabs } from './Schedule';
 import { ReportActions } from './ReportActions';
 import { ReportProblem } from './Safety';
@@ -578,7 +578,7 @@ export function Book() {
             </dl>
           </div>
           <p className="xs mu">{s.tr('We confirm on WhatsApp. Wear sports clothes and trainers; arrive 10 minutes early.', 'هنأكدلك على واتساب. البس لبس رياضي وكوتشي، وتعالى قبل الميعاد بـ 10 دقايق.')}</p>
-          <div className="row"><button className="btn ghost" onClick={() => setStep(2)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" onClick={async () => { if (free(sl) < 1) { s.say(s.tr('That time has just been taken. Pick another.', 'الميعاد ده لسه محجوز. اختار غيره.')); setSlot(''); setStep(1); return; } if (!(await s.book({ athleteId: a.id, slotId: slot, packageId: pk, safetyCheckDone: true }))) return; s.say(s.tr('Booked. See you at the lab.', 'تم الحجز. نشوفك في المعمل.')); setStep(0); setSlot(''); setSafe({}); }}>{s.tr('Confirm booking', 'أكد الحجز')}</button></div>
+          <div className="row"><button className="btn ghost" onClick={() => setStep(2)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" onClick={async () => { if (free(sl) < 1) { s.say(s.tr('That time has just been taken. Pick another.', 'الميعاد ده لسه محجوز. اختار غيره.')); setSlot(''); setStep(1); return; } const no = bookingProblem(s.db, a.id, slot); if (no) { s.say(no === 'same_time' ? s.tr('Already booked at this time. Pick another.', 'فيه حجز بالفعل في الميعاد ده. اختار غيره.') : s.tr(`You can have ${MAX_AHEAD} sessions booked at a time. Cancel one first, or ask the lab.`, `أقصى حاجة ${MAX_AHEAD} جلسات محجوزة في نفس الوقت. إلغي واحدة الأول، أو كلم المعمل.`)); return; } if (!(await s.book({ athleteId: a.id, slotId: slot, packageId: pk, safetyCheckDone: true }))) return; s.say(s.tr('Booked. See you at the lab.', 'تم الحجز. نشوفك في المعمل.')); setStep(0); setSlot(''); setSafe({}); }}>{s.tr('Confirm booking', 'أكد الحجز')}</button></div>
         </>
       )}
       <Modal open={!!cancel} onClose={() => setCancel(null)} title={s.tr('Cancel this booking?', 'تلغي الحجز ده؟')}>
@@ -625,7 +625,7 @@ export function Goals() {
           <label className="f">{s.tr('Target', 'الهدف')} ({metric(mk).unit})<input className="in" inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} /></label>
           <label className="f">{s.tr('By', 'قبل')}<input className="in" type="date" value={by} onChange={(e) => setBy(e.target.value)} /></label>
         </div>
-        <button className="btn pri" disabled={!val || isNaN(+val)} onClick={() => { s.addRecord({ athleteId: a.id, type: 'goal', title: `${s.lang === 'ar' ? metric(mk).ar : metric(mk).en}: ${val} ${metric(mk).unit}${by ? ` ${s.tr('by', 'قبل')} ${fmtDate(by, s.lang)}` : ''}`, values: [{ metric: mk, value: +val }] }); setVal(''); s.say(s.tr('Goal saved.', 'الهدف اتحفظ.')); }}>{s.tr('Save goal', 'احفظ الهدف')}</button>
+        <button className="btn pri" disabled={!(+val > 0)} onClick={() => { s.addRecord({ athleteId: a.id, type: 'goal', title: `${s.lang === 'ar' ? metric(mk).ar : metric(mk).en}: ${val} ${metric(mk).unit}${by ? ` ${s.tr('by', 'قبل')} ${fmtDate(by, s.lang)}` : ''}`, values: [{ metric: mk, value: +val }] }); setVal(''); s.say(s.tr('Goal saved.', 'الهدف اتحفظ.')); }}>{s.tr('Save goal', 'احفظ الهدف')}</button>
       </div>
     </div>
   );
