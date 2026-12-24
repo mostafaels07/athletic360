@@ -57,6 +57,7 @@ function Plan() {
     p.kept.length ? s.tr(`${list(p.kept, person)}: another parent or guardian controls this passport too, so it stays with them`, `${list(p.kept, person)}: فيه ولي أمر تاني مسؤول عن الجواز ده، فهيفضل معاه`) : '',
     some(p.signed, '1 result or note you wrote for someone else stays with them, without your name', 'results and notes you wrote for other people stay with them, without your name', 'نتايج وملاحظات كتبتها لناس تانية وهتفضل عندهم من غير اسمك'),
     p.noAdmin.length ? s.tr(`${list(p.noAdmin, place)} will have no administrator. Athlete 360° is told, so that someone takes over.`, `${list(p.noAdmin, place)} مش هيبقى ليها مسؤول. Athlete 360° هيتبلغ علشان حد يستلم.`) : '',
+    p.passports.some((x) => s.db.identityLinks.some((l) => l.athleteId === x.id)) ? s.tr('Numbers collected for a university study, under a code that no longer leads to anyone', 'الأرقام اللي اتجمعت لدراسة جامعية، تحت كود مابقاش بيوصل لحد') : '',
     s.tr('Copies in our backups, until they are replaced: at most 30 days', 'نسخ في النسخ الاحتياطية بتاعتنا لحد ما تتبدل: 30 يوم بالكتير'),
   ].filter(Boolean);
   const reports = p.passports.map((x) => s.db.athletes.find((a) => a.id === x.id)).filter((a) => a && s.db.records.some((r) => r.athleteId === a.id && r.type === 'test_result' && r.visibility === 'published'));

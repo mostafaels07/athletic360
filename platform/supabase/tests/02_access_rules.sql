@@ -394,7 +394,67 @@ select remove_push('https://fcm.googleapis.com/fcm/send/salma');
 reset role;
 select test.ok((select count(*) from push_subscriptions) = 1, 'nobody can switch off someone else''s phone');
 
--- 19. "Delete my account", person by person.
+-- 19. Consent: storing results, and taking part in a study.
+select test.login('acc_mona', 'm2'); set role authenticated;
+create temp table had as select count(*) as n from records where athlete_id = 'ath_youssef';
+select set_consent('ath_youssef', 'data_processing', false);
+select test.ok((select count(*) from records where athlete_id = 'ath_youssef') = (select n from had), 'taking back consent to store results removes nothing');
+select test.ok(add_record('ath_youssef', 'goal', 'His own goal', null, null) is not null, 'the family still writes its own goals');
+reset role;
+select test.login('acc_ahmed', 'm16'); set role authenticated;
+select test.refused($$select add_record('ath_youssef', 'test_result', 'After', null, '[{"metric":"cmj","value":30}]')$$, 'but nobody else adds anything');
+select test.ok(import_results('[{"code":"A360-0131","date":"2026-12-22","metric":"cmj","value":30},{"code":"A360-0125","date":"2026-12-22","metric":"cmj","value":33}]'::jsonb, 'x.csv') = '{"created": 1, "unmatched": ["A360-0131"]}'::jsonb, 'an import leaves that athlete out and says so');
+reset role;
+select test.login('acc_mona', 'm2'); set role authenticated;
+select set_consent('ath_youssef', 'data_processing', true);
+select set_consent('ath_youssef', 'research_contact', false); select set_consent('ath_laila', 'research_contact', false);
+select test.ok(not exists (select 1 from invitations where purpose = 'study'), 'no study invitations for someone who switched them off');
+select set_consent('ath_laila', 'research_contact', true);
+select test.ok(exists (select 1 from invitations where purpose = 'study') and (select count(*) from studies) = 1, 'with them on, she can read about the study she is invited to');
+select test.refused($$select respond_study('inv6', 'ath_youssef', true)$$, 'nobody joins the same study twice');
+select test.refused($$select respond_study('inv5', 'ath_laila', true)$$, 'or with an invitation for someone else');
+reset role;
+select test.login('acc_salma', 'm1'); set role authenticated;
+select test.ok((select count(*) from studies) = 0 and (select count(*) from enrollments) = 0, 'people who are not invited see no study');
+reset role;
+select test.login('acc_aya', 'm13'); set role authenticated;
+select test.ok((select count(*) from invitations) = 0, 'a researcher does not learn who was invited');
+select test.refused($$select save_study_info('study_1', 'en', (select info -> 'en' from studies), '1.3')$$, 'or write what participants read');
+reset role;
+select test.login('acc_maya', 'm4'); set role authenticated;
+select test.refused($$select invite('study', '+20 111 555 0140', 'x')$$, 'only the coordinator of a study invites to it');
+reset role;
+select test.login('acc_hesham', 'm15'); set role authenticated;
+select test.refused($$select save_study_info('study_1', 'en', '{"purpose":"Only this"}', '1.3')$$, 'the text for participants has every part');
+select test.refused($$select save_study_info('study_1', 'en', (select info -> 'en' || '{"risks":"None"}' from studies), '1.2')$$, 'a text that people agreed to never changes under the same version');
+select save_study_info('study_1', 'en', (select info -> 'en' || '{"risks":"Tired legs for a day"}' from studies), '1.3');
+create temp table si as select invite('study', '+20 111 555 0140', 'Study') as id;
+reset role; grant select on si to authenticated;
+select test.ok((select kind = 'access' from notifications where account_id = 'acc_omar' and text like 'You are invited to take part%'), 'the person invited is told', (select string_agg(kind || text, ',') from notifications where account_id = 'acc_omar'));
+select test.login('acc_omar', 'm3'); set role authenticated;
+select test.refused($$select respond_study((select id from si), 'ath_salma', true)$$, 'nobody agrees for another person');
+reset role; update studies set approval_to = current_date - 1; set role authenticated;
+select test.refused($$select respond_study((select id from si), 'ath_omar', true)$$, 'or joins after the approval has ended');
+reset role; update studies set approval_to = current_date + 90; set role authenticated;
+select respond_study((select id from si), 'ath_omar', true);
+select test.ok((select participant_code || ' ' || consent_version || ' ' || status from enrollments) = 'P-015 1.3 enrolled', 'saying yes gives a code and keeps the version agreed to', (select string_agg(participant_code || ' ' || consent_version || ' ' || status, ',') from enrollments));
+select test.refused($$select respond_study((select id from si), 'ath_omar', true)$$, 'an invitation is answered once');
+reset role;
+select test.login('acc_aya', 'm13'); set role authenticated;
+select record_observation((select id from enrollments where participant_code = 'P-015'), 1, 'cmj', 45);
+select test.ok((select count(*) from identity_links) = 0, 'the researcher works with the code only');
+select test.refused($$select leave_study((select id from enrollments where participant_code = 'P-015'))$$, 'and cannot take anyone out');
+reset role;
+select test.login('acc_omar', 'm3'); set role authenticated;
+select leave_study((select id from enrollments));
+reset role;
+select test.login('acc_aya', 'm13'); set role authenticated;
+select test.refused($$select record_observation((select id from enrollments where participant_code = 'P-015'), 2, 'cmj', 46)$$, 'after he leaves, nothing new is collected');
+select test.ok((select count(*) from observations where enrollment_id = (select id from enrollments where participant_code = 'P-015')) = 1, 'what was collected stays under the code');
+reset role;
+select test.ok((select count(*) from notifications where account_id = 'acc_hesham' and text like 'P-015%') = 2, 'the coordinator is told both times');
+
+-- 20. "Delete my account", person by person.
 create temp table plan (who text, p jsonb); grant all on plan to authenticated;
 update memberships set status = 'ended' where role = 'lab_admin' and account_id <> 'acc_nadia';  -- added in section 13: Nadia is alone again
 select test.login('acc_nadia', 'm17'); set role authenticated;

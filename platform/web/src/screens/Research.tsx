@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
-import { activeMembership } from '../data/access';
+import { activeMembership, studyOpen } from '../data/access';
 import { metric } from '../data/metrics';
 import { Empty, Icon, Modal, Pill, Stat, aName, fmtDate, mLabel } from '../ui/ui';
+import { StudyInfo } from './Study';
 
 function useStudy() {
   const s = useStore();
@@ -12,7 +13,7 @@ function useStudy() {
 }
 
 export function StudyHome() {
-  const { s, st } = useStudy();
+  const { s, st, coordinator } = useStudy();
   const en = s.db.enrollments.filter((e) => e.studyId === st.id);
   const active = en.filter((e) => e.status === 'enrolled');
   const obs = s.db.observations.filter((o) => en.some((e) => e.id === o.enrollmentId));
@@ -35,6 +36,7 @@ export function StudyHome() {
           <dt>{s.tr('Approved variables', 'المتغيرات المعتمدة')}</dt><dd>{st.variables.map((v) => mLabel(v, s.lang)).join(', ')}</dd>
         </dl>
       </div>
+      <StudyInfo st={st} edit={coordinator} />
       <div className="banner"><Icon n="lock" s={16} />{s.tr('This workspace holds coded study data only. Researchers cannot look up live passports or see who a participant code belongs to.', 'مساحة العمل دي فيها بيانات دراسة مُرمزة بس. الباحثين مش بيقدروا يدوروا في الجوازات أو يعرفوا كود المشارك ده لمين.')}</div>
     </div>
   );
@@ -60,8 +62,9 @@ export function Participants() {
       {coordinator && (
         <div className="card col">
           <h3>{s.tr('Invite a participant privately', 'ادعي مشارك بشكل خاص')}</h3>
+          {!studyOpen(st) && <div className="banner">{s.tr('Before you can invite people, write what they read before they join, and check the approval dates.', 'قبل ما تدعي حد، اكتب اللي هيقراه قبل ما يشارك، وراجع تواريخ الموافقة.')} <a href="#/">{s.tr('Open the study page', 'افتح صفحة الدراسة')}</a></div>}
           <label className="f">{s.tr('Mobile of the adult or guardian', 'موبايل الشخص البالغ أو ولي الأمر')}<input className="in" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-          <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9} onClick={() => { s.invite({ purpose: 'study', contact: phone, note: st.title }); setPhone(''); s.say(s.tr('Invitation sent. They opt in from their own account.', 'الدعوة اتبعتت. هما بيوافقوا من حسابهم.')); }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
+          <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9 || !studyOpen(st)} onClick={async () => { if (await s.invite({ purpose: 'study', contact: phone, note: st.title })) { setPhone(''); s.say(s.tr('Invitation sent. They read about the study and decide in their own account.', 'الدعوة اتبعتت. هيقروا عن الدراسة ويقرروا من حسابهم.')); } }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
         </div>
       )}
       <Modal open={!!wd} onClose={() => setWd(null)} title={s.tr('Record a withdrawal?', 'تسجل انسحاب؟')}>

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useStore } from '../data/store';
-import { ROLE_LABEL, visibleRecords, controlledAthletes } from '../data/access';
+import { ROLE_LABEL, visibleRecords, controlledAthletes, sentTo } from '../data/access';
 import { metric } from '../data/metrics';
 import { compareRows } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
@@ -40,7 +40,7 @@ export function Account() {
           </button>
         ); })}
       </div>
-      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && (i.recipientAccountId === me.id || i.recipientContact.replace(/\D/g, '').slice(-10) === me.phone.replace(/\D/g, '').slice(-10))).map((i) => (
+      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && sentTo(i, me)).map((i) => (
         <div key={i.id} className="card hi" data-staff-invite={i.id}>
           <h3>{s.tr('Join the lab team', 'انضم لفريق المعمل')}</h3>
           <p style={{ marginTop: 0 }}>{s.db.workspaces.find((w) => w.id === i.fromWorkspaceId)?.name} · {s.tr(...ROLE_LABEL[i.role!])}{i.locationIds?.length ? ` · ${s.tr('in charge of the schedule at', 'مسؤول عن مواعيد')} ${i.locationIds.map((q) => s.db.locations.find((l) => l.id === q)).map((l) => (s.lang === 'ar' ? l?.areaAr : l?.area)).join(', ')}` : ''}</p>
@@ -154,5 +154,6 @@ export function Report({ id }: { id?: string }) {
 
 export function NotFound() {
   const s = useStore();
-  return <div className="col"><Empty>{s.tr('This page is not available for your current role.', 'الصفحة دي مش متاحة للدور الحالي.')}</Empty><a className="btn" href="#/">{s.tr('Go home', 'الرئيسية')}</a></div>;
+  const roles = s.db.memberships.filter((m) => m.accountId === s.session!.accountId && m.status === 'active').length;
+  return <div className="col"><Empty>{s.tr('This page is not available for your current role.', 'الصفحة دي مش متاحة للدور الحالي.')}</Empty><div className="row wrap">{roles > 1 && <a className="btn pri" href="#/account">{s.tr('Switch role', 'تغيير الدور')}</a>}<a className="btn" href="#/">{s.tr('Go home', 'الرئيسية')}</a></div></div>;
 }

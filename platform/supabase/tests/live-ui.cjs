@@ -131,6 +131,32 @@ const read = (m) => {
   t('live: a request for a testing day reaches head office', sql("select count(*) from notifications where account_id = 'acc_nadia' and text like '%March, 40 pupils%'") === '1');
   await ctx.close();
 
+  // Consent: the coordinator invites, the parent reads and agrees, and leaves again; storing results can be stopped.
+  const code = (c) => sql(`select e.status || ' ' || e.consent_version || ' ' || l.athlete_id from enrollments e join identity_links l on l.enrollment_id = e.id where e.participant_code = '${c}'`);
+  await mona.p.goto(base + '#/inbox'); const study = mona.p.locator('[data-study-invite]'); const about = await study.innerText();
+  t('live: a parent reads what the study is, its risks and who approved it', /Eastern Sports University/.test(about) && /Risks and discomfort\s+Tired/i.test(about) && /2026-114/.test(about) && await study.locator('.btn.pri').isDisabled(), about);
+  await study.locator('.chk').click(); await study.locator('.btn.pri').click(); await settle(mona.p);
+  t('live: agreeing gives the child a code', code('P-015') === 'enrolled 1.2 ath_laila' && !await study.count(), code('P-015'));
+  ({ p, ctx } = await as('acc_aya', 'm13')); await p.goto(base + '#/participants'); await settle(p);
+  t('live: the researcher sees the code and no name', /P-015/.test(await text(p)) && !/Laila/.test(await text(p)));
+  await ctx.close();
+  ({ p, ctx } = await as('acc_hesham', 'm15'));
+  await p.goto(base + '#/'); await p.getByRole('button', { name: 'Write' }).click(); await p.locator('.modal textarea').first().fill('How children grow and jump'); await p.locator('.modal .btn.pri').click(); await p.getByText('already agreed').waitFor();
+  errors.splice(errors.findIndex((e) => /403.*save_study_info/.test(e)), 1); // refused on purpose
+  await p.locator('.modal input').fill('1.3'); await p.locator('.modal .btn.pri').click(); await settle(p);
+  t('live: a changed text needs a new version', sql("select protocol_version || (info #>> '{en,purpose}') from studies") === '1.3How children grow and jump');
+  await p.goto(base + '#/participants'); await p.locator('input[dir=ltr]').fill('+20 111 555 0140'); await p.getByRole('button', { name: 'Send invitation' }).click(); await settle(p);
+  t('live: an invitation to a study reaches the person', sql("select count(*) from notifications where account_id = 'acc_omar' and link = '/inbox' and text like '%take part in a study%'") === '1');
+  await ctx.close();
+  await mona.p.evaluate(() => { location.hash = '#/'; }); await mona.p.locator('select[aria-label="Active child"]').selectOption({ label: 'Laila Adel' }); await settle(mona.p);
+  await mona.p.goto(base + '#/consents'); await mona.p.getByRole('button', { name: 'Leave' }).click(); await mona.p.locator('.modal .btn.pri').click(); await settle(mona.p);
+  t('live: and she can leave again', code('P-015') === 'withdrawn 1.2 ath_laila', code('P-015'));
+  await mona.p.locator('main .card', { hasText: 'Storing and processing' }).getByRole('button', { name: 'Off' }).click(); await mona.p.locator('.modal .btn.pri').click(); await settle(mona.p);
+  t('live: storing results is stopped after one more question', sql("select withdrawn_at is not null from consents where subject_athlete_id = 'ath_laila' and purpose = 'data_processing'") === 't');
+  await mona.p.goto(base + '#/onboard'); await mona.p.locator('main .btn.pri').click(); await mona.p.locator('main input.in').nth(0).fill('Nour'); await mona.p.locator('main input.in').nth(1).fill('Adel'); await mona.p.locator('input[type=date]').fill('2016-05-04'); await mona.p.locator('main .btn.pri').click();
+  const create = mona.p.locator('main .btn.pri'), locked = await create.isDisabled(); await mona.p.locator('main .chk').click(); await create.click(); await settle(mona.p); const nour = sql("select id from athletes where first_name = 'Nour'");
+  t('live: a passport is made after the tick, and the agreement is kept', locked && sql(`select purpose || given_by from consents where subject_athlete_id = '${nour}'`) === 'data_processingacc_mona', nour);
+
   // No connection: it says so, changes nothing, opens anyway, and comes back by itself.
   ({ p, ctx } = await as('acc_salma', 'm1')); const before = sql("select count(*) from grants where status = 'active'");
   await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await settle(p); await ctx.setOffline(true);
@@ -144,7 +170,7 @@ const read = (m) => {
   await ctx.close();
 
   // Delete my account, on the phone that gets the notifications.
-  const hers = sql("select json_build_array('acc_mona', name, substr(phone, 4), auth_user_id, 'ath_youssef', 'ath_laila') from accounts where id = 'acc_mona'").replace(/^\[|\]$/g, '').replace(/"/g, "'");
+  const hers = sql(`select json_build_array('acc_mona', name, substr(phone, 4), auth_user_id, 'ath_youssef', 'ath_laila', '${nour}') from accounts where id = 'acc_mona'`).replace(/^\[|\]$/g, '').replace(/"/g, "'");
   await mona.p.goto(base + '#/delete-account'); await mona.p.locator('[data-plan] input').fill('delete'); await mona.p.locator('[data-plan] .btn.pri').last().click(); await mona.p.getByText('Your account is deleted').waitFor({ timeout: 8000 }).catch(() => {});
   t('live: deleted, and signed out on this phone', /your account is deleted/i.test(await text(mona.p)) && !await mona.p.evaluate(() => localStorage.getItem('a360-auth')));
   t('live: nothing about her or her children is left in any table, her sign-in included', sql(`select coalesce(test.traces(array[${hers}]::text[]), 'nothing')`) === 'nothing', sql(`select test.traces(array[${hers}]::text[])`));

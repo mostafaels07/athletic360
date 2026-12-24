@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { seed } from './seed';
-import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, Role, ScheduleRule, Team, Athlete, StudyObservation } from './types';
+import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
 import { applyRule, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
-import { activeMembership, controls, canRead, canDo, mayPublish, reportRecipients, shown, type Session, today } from './access';
+import { activeMembership, controls, canRead, canDo, mayPublish, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
 import { showDemoNews } from './push';
 
@@ -108,6 +108,10 @@ export interface Store {
   closeReport(reportId: string, remove: boolean): void;
   setBlock(accountId: string, on: boolean): Promise<boolean>;
   // research
+  /** What people read before they join, in one language. A changed text needs a new version. */
+  saveStudyInfo(studyId: string, lang: Lang, text: StudyText, version: string): Promise<boolean>;
+  respondStudy(invitationId: string, athleteId: string, accept: boolean): void;
+  leaveStudy(enrollmentId: string): void;
   recordObservation(o: Omit<StudyObservation, 'id'>): void;
   requestExport(studyId: string): void;
   withdrawParticipant(enrollmentId: string): void;
@@ -180,7 +184,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return false;
     };
     const head = () => m()?.role === 'lab_admin';
-    const phoneKey = (p: string) => p.replace(/\D/g, '').slice(-10);
     const slotText = (d: DB, slotId: string, l: 'en' | 'ar') => { const x = d.slots.find((y) => y.id === slotId); return x ? new Date(x.start).toLocaleString(l === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : ''; };
     const name = (accountId: string) => db.accounts.find((a) => a.id === accountId)?.name ?? '';
     const athleteName = (id: string) => { const a = db.athletes.find((x) => x.id === id); return a ? `${a.firstName} ${a.lastName}` : ''; };
@@ -315,8 +318,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       invite(input) {
         const mm = m()!;
-        const inv: Invitation = { id: uid('inv'), purpose: input.purpose, fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: input.contact, athleteId: input.athleteId, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' };
-        mutate((d) => { d.invitations.unshift(inv); audit(d, { action: 'invite', targetType: 'invitation', targetId: inv.id, reason: input.purpose }); });
+        const to = db.accounts.find((a) => samePhone(a.phone, input.contact))?.id;
+        const inv: Invitation = { id: uid('inv'), purpose: input.purpose, fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: input.contact, recipientAccountId: to, athleteId: input.athleteId, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' };
+        mutate((d) => {
+          d.invitations.unshift(inv);
+          if (to && input.purpose === 'study' && wantsStudies(d, to)) notify(d, to, 'You are invited to take part in a study.', 'إنت مدعو تشارك في دراسة.', '/inbox');
+          audit(d, { action: 'invite', targetType: 'invitation', targetId: inv.id, reason: input.purpose });
+        });
         return Promise.resolve(inv.id);
       },
       respondAffiliation(invitationId, accept, shareSummary) {
@@ -437,7 +445,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const mm = m();
         if (!mm || !head()) return false;
         mutate((d) => {
-          const id = uid('inv'), acc = d.accounts.find((x) => phoneKey(x.phone) === phoneKey(i.contact));
+          const id = uid('inv'), acc = d.accounts.find((x) => samePhone(x.phone, i.contact));
           d.invitations.unshift({ id, purpose: 'staff', fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: i.contact, role: i.role, locationIds: i.locationIds, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
           if (acc) notify(d, acc.id, 'Athlete 360° invited you to join the lab team.', 'Athlete 360° دعاك تنضم لفريق المعمل.', '/account');
           audit(d, { action: 'invite', targetType: 'invitation', targetId: id, reason: 'staff' });
@@ -447,7 +455,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       respondStaff(invitationId, accept) {
         mutate((d) => {
           const inv = d.invitations.find((x) => x.id === invitationId), me = d.accounts.find((x) => x.id === session!.accountId)!;
-          if (!inv?.role || inv.purpose !== 'staff' || inv.status !== 'pending' || inv.expiresAt < today() || phoneKey(inv.recipientContact) !== phoneKey(me.phone)) return;
+          if (!inv?.role || inv.purpose !== 'staff' || inv.status !== 'pending' || inv.expiresAt < today() || !sentTo(inv, me)) return;
           inv.status = accept ? 'accepted' : 'declined'; inv.usedAt = today();
           if (accept) {
             if (!d.memberships.some((x) => x.accountId === me.id && x.workspaceId === inv.fromWorkspaceId && x.role === inv.role && x.status === 'active')) d.memberships.push({ id: uid('m'), accountId: me.id, workspaceId: inv.fromWorkspaceId, role: inv.role, status: 'active', start: day() });
@@ -467,6 +475,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!lab && !(isOwner && input.type === 'goal') && !(action && canDo(db, session, input.athleteId, action))) {
           mutate((d) => audit(d, { action: 'deny', targetType: 'record', targetId: input.type, athleteId: input.athleteId, outcome: 'denied', reason: 'No grant for this action' }));
           setToast(tr('Not allowed: no active grant for this action.', 'غير مسموح: لا يوجد تصريح ساري لهذا الإجراء.'));
+          return Promise.resolve(null);
+        }
+        if (!isOwner && !mayStore(db, input.athleteId)) {
+          setToast(tr('Not allowed: the athlete or parent has withdrawn consent to store new results.', 'غير مسموح: الرياضي أو ولي الأمر سحب الموافقة على حفظ نتايج جديدة.'));
           return Promise.resolve(null);
         }
         const prefix: Record<string, string> = { test_result: 'T', report: 'R', goal: 'G', training_note: 'N', progress_update: 'U', clinical_note: 'N', assessment: 'A', summary: 'S' };
@@ -521,7 +533,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const groups = new Map<string, ImportRow[]>();
         rows.forEach((r) => {
           const a = db.athletes.find((x) => x.code === r.code);
-          if (!a) { if (!unmatched.includes(r.code)) unmatched.push(r.code); return; }
+          if (!a || !mayStore(db, a.id)) { if (!unmatched.includes(r.code)) unmatched.push(r.code); return; }
           const k = `${a.id}|${r.date}`;
           groups.set(k, [...(groups.get(k) ?? []), r]);
         });
@@ -622,6 +634,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           audit(d, { action: 'block', targetType: 'account', targetId: accountId, reason: on ? 'Blocked' : 'Unblocked' });
         });
         return true;
+      },
+      async saveStudyInfo(studyId, l, text, version) {
+        const st = db.studies.find((x) => x.id === studyId)!;
+        if (m()?.role !== 'coordinator' || !studyTextOk(text)) return false;
+        const agreed = db.enrollments.some((e) => e.studyId === studyId && e.consentVersion === st.protocolVersion && e.status !== 'invited');
+        if (version === st.protocolVersion && agreed && st.info[l] && JSON.stringify(st.info[l]) !== JSON.stringify(text)) {
+          setToast(tr('Not allowed: people already agreed to this version. Give the changed text a new version number.', 'غير مسموح: فيه ناس وافقت على النسخة دي. ادي النص الجديد رقم نسخة جديد.'));
+          return false;
+        }
+        mutate((d) => { const x = d.studies.find((y) => y.id === studyId)!; x.info = { ...x.info, [l]: text }; x.protocolVersion = version; audit(d, { action: 'update', targetType: 'study', targetId: studyId, reason: `Text for participants, version ${version}` }); });
+        return true;
+      },
+      respondStudy(invitationId, athleteId, accept) {
+        mutate((d) => {
+          const inv = d.invitations.find((x) => x.id === invitationId), me = d.accounts.find((x) => x.id === session!.accountId)!;
+          const st = d.studies.find((x) => x.workspaceId === inv?.fromWorkspaceId);
+          if (inv?.purpose !== 'study' || inv.status !== 'pending' || inv.expiresAt < today() || !sentTo(inv, me) || !st || (accept && (!studyOpen(st) || !controls(d, me.id, athleteId)))) return;
+          inv.status = accept ? 'accepted' : 'declined'; inv.usedAt = today(); inv.recipientAccountId = me.id;
+          const code = `P-${String(Math.max(0, ...d.enrollments.filter((e) => e.studyId === st.id).map((e) => Number(e.participantCode.slice(2)))) + 1).padStart(3, '0')}`;
+          if (accept) { const id = uid('en'); d.enrollments.push({ id, studyId: st.id, participantCode: code, consentVersion: st.protocolVersion, status: 'enrolled' }); d.identityLinks.push({ enrollmentId: id, athleteId }); }
+          notify(d, inv.fromAccountId, accept ? `${code} joined the study.` : 'Someone you invited to the study said no.', accept ? `${code} انضم للدراسة.` : 'حد دعيته للدراسة قال لأ.', '/participants');
+          audit(d, { action: accept ? 'accept' : 'decline', targetType: 'study', targetId: st.id, athleteId: accept ? athleteId : undefined, reason: accept ? `${code}, version ${st.protocolVersion}` : undefined });
+        });
+      },
+      leaveStudy(enrollmentId) {
+        mutate((d) => {
+          const e = d.enrollments.find((x) => x.id === enrollmentId), athleteId = d.identityLinks.find((x) => x.enrollmentId === enrollmentId)?.athleteId;
+          if (!e || !athleteId || !controls(d, session!.accountId, athleteId)) return;
+          e.status = 'withdrawn';
+          const ws = d.studies.find((x) => x.id === e.studyId)!.workspaceId;
+          d.memberships.filter((x) => x.workspaceId === ws && x.role === 'coordinator' && x.status === 'active').forEach((x) => notify(d, x.accountId, `${e.participantCode} left the study. Collect nothing more.`, `${e.participantCode} خرج من الدراسة. ماتجمعش منه حاجة تاني.`, '/participants'));
+          audit(d, { action: 'revoke', targetType: 'study', targetId: e.studyId, athleteId, reason: `${e.participantCode} left` });
+        });
       },
       recordObservation(o) {
         mutate((d) => {

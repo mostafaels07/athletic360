@@ -269,6 +269,10 @@ export interface TestingDay {
   status: 'planned' | 'running' | 'done';
 }
 
+/** What people read before they join a study: the parts Apple's guideline 5.1.3 lists. */
+export type StudyPart = 'purpose' | 'steps' | 'risks' | 'benefits' | 'privacy' | 'contact' | 'ethics';
+export type StudyText = Record<StudyPart, string>;
+
 export interface Study {
   id: ID;
   workspaceId: ID;         // the study workspace
@@ -282,6 +286,7 @@ export interface Study {
   approvalTo: ISODate;
   status: 'draft' | 'under_review' | 'approved' | 'collecting' | 'closed';
   targetSample: number;
+  info: { en?: StudyText; ar?: StudyText }; // written by the coordinator, in one language or both
 }
 
 export interface StudyEnrollment {

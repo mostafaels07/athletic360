@@ -21,7 +21,7 @@ const REFRESH_AFTER = 2 * 60e3;
 /** Actions that write a notification for someone else. Their phone is told right after (functions/send-push).
  *  checks/load-tables.py compares this list with the database functions. */
 const TELLS = new Set(['approve_request', 'decline_request', 'offer_grant', 'accept_offer', 'revoke_grant', 'request_access', 'respond_affiliation',
-  'add_record', 'publish_record', 'move_booking', 'cancel_booking', 'set_schedule_manager', 'invite_staff', 'respond_staff', 'report_content', 'close_report', 'request_testing_day']);
+  'add_record', 'publish_record', 'move_booking', 'cancel_booking', 'set_schedule_manager', 'invite_staff', 'respond_staff', 'report_content', 'close_report', 'request_testing_day', 'invite', 'respond_study', 'leave_study']);
 /** The request never reached the server. Every browser words it differently. */
 const noConnection = (msg: string) => !navigator.onLine || /failed to fetch|load failed|network/i.test(msg);
 
@@ -229,6 +229,9 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       closeReport(id, remove) { void call('close_report', { p_report: id, p_remove: remove }); },
       async setBlock(a, on) { return did('set_block', { p_account: a, p_on: on }); },
       setPushKind(k, on) { void call('set_push_kind', { p_kind: k, p_on: on }); },
+      async saveStudyInfo(st, l, text, version) { return did('save_study_info', { p_study: st, p_lang: l, p_text: text, p_version: version }); },
+      respondStudy(i, a, ok) { void call('respond_study', { p_invitation: i, p_athlete: ok ? a : null, p_accept: ok }); },
+      leaveStudy(e) { void call('leave_study', { p_enrollment: e }); },
       recordObservation(o) { void call('record_observation', { p_enrollment: o.enrollmentId, p_visit: o.visit, p_metric: o.metric, p_value: o.value ?? null }); },
       requestExport(st) { void call('request_export', { p_study: st }); },
       withdrawParticipant(e) { void call('withdraw_participant', { p_enrollment: e }); },

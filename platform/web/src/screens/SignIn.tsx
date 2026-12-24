@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL } from '../data/access';
+import { siteLink } from '../data/links';
 import { Av, Icon, Logo, Steps, age, go, aName } from '../ui/ui';
 import { SPORTS } from '../data/metrics';
 import { SiteLinks } from './Common';
@@ -163,6 +164,7 @@ export function Onboard() {
   const [invite, setInvite] = useState('');
   const [found, setFound] = useState<null | 'none' | 'pending'>(null);
   const [made, setMade] = useState<string | null>(null);
+  const [agree, setAgree] = useState(false);
 
   const lookup = () => {
     // Search only through verified links: an invitation code sent to this number. Never by name or birthday.
@@ -214,7 +216,11 @@ export function Onboard() {
             </dl>
           </div>
           <p className="sm mu">{s.tr('Only you decide who sees this passport. Coaches, clubs and clinics get access only when you approve, for the items and dates you choose.', 'إنت بس اللي بتقرر مين يشوف الجواز ده. المدربين والنوادي والعيادات بيشوفوا بس لما توافق، على العناصر والمواعيد اللي تختارها.')}</p>
-          <button className="btn pri" onClick={async () => { const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); if (a) setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button>
+          <label className={`chk ${agree ? 'on' : ''}`}><input type="checkbox" checked={agree} onChange={() => setAgree(!agree)} /><span>{guardian
+            ? s.tr(`I agree that Athlete 360° keeps and uses ${first}’s health and performance data for this passport: lab results, height and growth, and notes from the people I approve.`, `موافق إن Athlete 360° يحفظ ويستخدم بيانات صحة وأداء ${first} للجواز ده: نتايج المعمل، والطول والنمو، وملاحظات الناس اللي أوافق عليهم.`)
+            : s.tr('I agree that Athlete 360° keeps and uses my health and performance data for this passport: lab results, height, and notes from the people I approve.', 'موافق إن Athlete 360° يحفظ ويستخدم بيانات صحتي وأدائي للجواز ده: نتايج المعمل، والطول، وملاحظات الناس اللي أوافق عليهم.')}</span></label>
+          <p className="xs mu" style={{ margin: 0 }}>{s.tr('You can take this back at any time under Account, Consents.', 'تقدر تسحب الموافقة دي في أي وقت من الحساب، الموافقات.')} <a href={siteLink('privacy', s.lang)} target="_blank" rel="noopener">{s.tr('Privacy', 'الخصوصية')}</a></p>
+          <button className="btn pri" disabled={!agree} onClick={async () => { const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); if (a) setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button>
         </>
       )}
       {made && (

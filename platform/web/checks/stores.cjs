@@ -16,7 +16,7 @@ const serve = () => new Promise((done) => {
   const b = await chromium.launch({ channel: 'chromium' }); // the full browser: the small one has no notifications
   const open = async (url, lang) => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }); await c.grantPermissions(['notifications'], { origin: new URL(url).origin });
-    const p = await c.newPage(), errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    const p = await c.newPage(), errs = []; p.setDefaultTimeout(6000); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.goto(url); await p.evaluate((l) => localStorage.setItem('a360-platform-lang', JSON.stringify(l)), lang); await p.reload();
     const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v5')));
     const go = async (r) => { await p.goto(`${url}#${r}`); await p.waitForTimeout(90); };
@@ -38,7 +38,7 @@ const serve = () => new Promise((done) => {
     // notifications: nothing until the person asks, no names on the lock screen, one kind at a time
     const shown = () => p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => `${n.title} | ${n.body}`));
     const publish = async () => { await t.as('acc_ahmed', '/results'); const li = p.locator('.li', { hasText: T('Youssef', 'يوسف') }).first(); await li.getByRole('button').click(); await p.locator('.modal .btn.pri').click(); await p.waitForTimeout(400); };
-    const draft = async () => { await t.as('acc_ahmed', '/import'); await t.click('Use a sample file', 'استخدم ملف تجريبي'); await p.getByRole('button', { name: /^(Import|استورد)/ }).click(); await p.waitForTimeout(150); };
+    const draft = async () => { await t.as('acc_ahmed', '/import'); await t.click('Use a sample file', 'استخدم ملف تجريبي'); await p.getByRole('button', { name: /^(Import|استيراد)/ }).click(); await p.waitForTimeout(150); };
     await t.as('acc_mona', '/account'); say(await links() === want, 'and in Account'); await t.shot('account');
     say(await p.locator('[data-phone]').getAttribute('data-phone') === 'off', 'notifications are off at first');
     await t.click('Turn on', 'شغلها'); say(await p.locator('[data-phone]').getAttribute('data-phone') === 'on', 'on after one tap'); await t.shot('phone');
@@ -65,6 +65,18 @@ const serve = () => new Promise((done) => {
     await t.as('acc_nadia', '/notifications'); say(/40 pupils/.test(await t.text()), 'a request for a testing day reaches head office');
     await t.as('acc_mona', '/account'); await t.click('Unblock', 'فك الحظر'); say(!await p.locator('[data-blocked]').count(), 'unblocked');
 
+    // consent: a study is read before the answer, can be left, and storing results can be stopped
+    const who = (code) => t.db().then((d) => d.identityLinks.find((l) => l.enrollmentId === d.enrollments.find((e) => e.participantCode === code)?.id)?.athleteId), study = p.locator('[data-study-invite]');
+    await t.as('acc_mona', '/inbox'); say(/2026-114/.test(await study.innerText()) && (await study.innerText()).length > 900 && await study.locator('.btn.pri').isDisabled(), 'a study invitation says what it is, the risks and who approved it'); await t.shot('study-invite');
+    await study.locator('.chk').click(); await study.locator('.btn.pri').click(); await p.waitForTimeout(120); say(await who('P-015') === 'ath_laila' && !await study.count(), 'a parent agrees with a tick, for the child who is not in it yet');
+    await t.as('acc_aya', '/participants'); say(/P-015/.test(await t.text()) && !/Laila|ليلى/.test(await t.text()), 'the researcher sees a code'); await t.as('acc_hesham', '/notifications'); say(/P-015/.test(await t.text()), 'the coordinator is told');
+    const acting = (id) => p.evaluate((x) => { const s = JSON.parse(localStorage.getItem('a360-platform-session-v1')); localStorage.setItem('a360-platform-session-v1', JSON.stringify({ ...s, activeAthleteId: x })); }, id).then(() => p.reload());
+    await t.as('acc_mona', '/consents'); await acting('ath_laila'); await t.click('Read it', 'اقراها'); await t.shot('consents'); await t.click('Leave', 'اخرج'); await t.click('Leave the study', 'اخرج من الدراسة'); say((await t.db()).enrollments.find((e) => e.participantCode === 'P-015').status === 'withdrawn', 'and can leave the study again');
+    await t.as('acc_salma', '/consents'); const off = p.locator('main .card', { hasText: T('Storing and processing', 'حفظ ومعالجة') }).locator('.seg button').last(); await off.click(); await t.shot('stop-storing'); await p.locator('.modal .btn.pri').click(); await draft();
+    say(/A360-0125/.test(await p.locator('main .banner.sp').innerText()), 'after consent to store results is taken back, the import leaves that athlete out');
+    await t.as('acc_hesham', '/account'); await p.getByRole('button', { name: /Study:|دراسة:/ }).click(); await t.go('/'); await t.click('Show', 'اظهر'); await t.shot('study-home'); await t.click('Write', 'اكتب'); const field = p.locator('.modal textarea').first(); await field.fill('New text'); await t.click('Save', 'احفظ'); say(/already agreed|وافقت على النسخة/.test(await t.text()), 'a text that people agreed to never changes under the same version');
+    await t.shot('study-text'); await p.locator('.modal input').fill('1.3'); await t.click('Save', 'احفظ'); say((await t.db()).studies[0].protocolVersion === '1.3' && !await p.locator('.modal').count(), 'it does with a new one');
+
     // delete: from the link that the stores show, with a sign-in on the way
     const erase = async () => { await p.locator('[data-plan] input').fill(T('delete', 'إمسح')); await p.locator('[data-plan] .btn.pri').last().click(); await p.waitForTimeout(250); };
     const walk = async (ids) => { for (const id of ids) { await t.as(id); for (const h of await p.$$eval('nav.tabs a', (x) => x.map((a) => a.getAttribute('href').slice(1)))) { await t.go(h); if (await p.locator('[data-screen-error]').count() || !await p.locator('main').count()) return `${id} ${h}`; } } return ''; };
@@ -85,6 +97,8 @@ const serve = () => new Promise((done) => {
     await p.locator('input[autocomplete=name]').fill('Test Person'); await p.locator('input[inputmode=tel]').fill('0100 111 2233'); await p.locator('.auth .btn.pri').click(); await p.locator('input[inputmode=numeric]').fill('123456'); await p.locator('.auth .btn.pri').click(); await p.waitForTimeout(150); await p.locator('main .btn.pri').click();
     const born = async (days) => { const d = new Date(); d.setFullYear(d.getFullYear() - 18); d.setDate(d.getDate() + days); await p.locator('input[type=date]').fill(d.toLocaleDateString('en-CA')); return p.locator('main .btn.pri').isEnabled(); };
     say(!await born(1) && await born(0), '18 today is fine, 18 tomorrow is not');
+    await p.locator('main .btn.pri').click(); const make = p.locator('main .btn.pri'); say(await make.isDisabled(), 'no passport without a tick to agree'); await p.locator('main .chk').click(); await t.shot('agree'); await make.click(); await p.waitForTimeout(150);
+    const d = await t.db(), mine = d.athletes.find((a) => a.lastName === 'Person')?.id; say(!!mine && d.consents.some((c) => c.subjectAthleteId === mine && c.purpose === 'data_processing' && !c.withdrawnAt), 'then it is made, and the agreement is kept');
     say(!t.errs.length, `no errors in the browser ${t.errs}`); await t.c.close(); await sv.stop();
   };
 
