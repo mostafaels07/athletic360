@@ -3,11 +3,10 @@
 // saved as CSV by the lab screen before upload). Runs with the caller's own sign-in, so the
 // database rules still decide: only lab staff can import, and results arrive as private drafts.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { cors, env, json } from '../_shared/http.ts';
 import { mapRows, parseDelimited, type Mapping } from '../_shared/import.ts';
 
 const METRICS = ['sprint10', 'sprint20', 'cod505', 'cmj', 'sj', 'peakPower', 'mbThrow', 'reaction', 'sway', 'kneeExt', 'hipRom', 'ankleRom', 'height', 'pah'];
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -19,7 +18,7 @@ Deno.serve(async (req) => {
   if (!body.content || !body.mappingId || !body.fileName) return json({ error: 'fileName, content and mappingId are required' }, 400);
   if (body.content.length > 5_000_000) return json({ error: 'File too large (5 MB max)' }, 413);
 
-  const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } });
+  const sb = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), { global: { headers: { Authorization: auth } } });
   const { data: map, error: mapErr } = await sb.from('import_mappings').select('code_column,date_column,date_format,device,columns').eq('id', body.mappingId).maybeSingle();
   if (mapErr) return json({ error: mapErr.message }, 400);
   if (!map) return json({ error: 'Mapping not found, or you are not lab staff' }, 403);

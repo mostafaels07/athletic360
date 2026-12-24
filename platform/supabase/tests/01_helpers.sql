@@ -48,4 +48,14 @@ begin
     perform set_config('role', 'postgres', true);
   end loop;
 end $$;
+-- Every table (sign-ins too) that still holds one of these texts: ids, names or phone numbers that should be gone.
+create or replace function test.traces(p text[]) returns text language plpgsql as $$
+declare t text; n int; found text;
+begin
+  for t in select format('%I.%I', schemaname, tablename) from pg_tables where schemaname in ('public', 'auth') order by 1 loop
+    execute format('select count(*) from %s x where exists (select 1 from unnest($1) s where position(s in x::text) > 0)', t) using p into n;
+    if n > 0 then found := concat_ws(', ', found, t || ' ' || n); end if;
+  end loop;
+  return found;
+end $$;
 grant execute on all functions in schema test to authenticated, anon;

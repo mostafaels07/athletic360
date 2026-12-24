@@ -1,5 +1,5 @@
 import { addDays, cairoDay, cairoToUtc, timesFor, weekday } from './schedule';
-import type { DB, PassportRecord, RecordValue, Slot, StudyEnrollment, StudyObservation, StudyIdentityLink } from './types';
+import type { DB, PassportRecord, RecordValue, Slot, Study, StudyEnrollment, StudyObservation, StudyIdentityLink } from './types';
 
 // Sample data for the front-end preview. Every person, club, school, clinic and
 // university here is fictional. The back end (go 2) replaces this file.
@@ -37,6 +37,27 @@ function makeSlots(): Slot[] {
   return out;
 }
 
+const STUDY_INFO: Study['info'] = {
+  en: {
+    purpose: 'Children grow at different speeds. We want to know whether jump power rises with growth or with training, over one season of squash or tennis.',
+    steps: 'Three visits to the lab, about 45 minutes each: height, two kinds of jump and a 20 m sprint. The same tests as a normal assessment.',
+    risks: 'Tired or sore legs for a day or two, as after training. A tester is always there, and your child can stop at any moment.',
+    benefits: 'You get the results of each visit free of charge. The study helps coaches plan training for growing players.',
+    privacy: 'Researchers see a code and the numbers, never a name. Only the coordinator can match a code to a person, and every look is logged. The university keeps the numbers for 5 years and gives them to nobody else.',
+    contact: 'Prof. Hesham Lotfy, Eastern Sports University, +20 100 555 0802',
+    ethics: 'Ethics committee of Eastern Sports University, no. 2026-114, 10 September 2026',
+  },
+  ar: {
+    purpose: 'الأطفال بيكبروا بسرعات مختلفة. عايزين نعرف قوة القفز بتزيد مع النمو ولا مع التدريب، على مدار موسم إسكواش أو تنس.',
+    steps: 'تلات زيارات للمعمل، كل واحدة حوالي 45 دقيقة: الطول ونوعين من القفز وسرعة 20 متر. نفس اختبارات القياس العادي.',
+    risks: 'تعب أو وجع في الرجلين يوم أو اتنين، زي بعد التمرين. فيه أخصائي موجود طول الوقت، وابنك يقدر يقف في أي لحظة.',
+    benefits: 'هتاخد نتايج كل زيارة من غير مقابل. والدراسة بتساعد المدربين يخططوا لتدريب اللاعيبة وهما بيكبروا.',
+    privacy: 'الباحثين بيشوفوا كود وأرقام، مش اسم. المنسق بس هو اللي يقدر يعرف الكود بتاع مين، وكل مرة بتتسجل. الجامعة بتحتفظ بالأرقام 5 سنين ومش بتديها لحد تاني.',
+    contact: 'أ.د. هشام لطفي، جامعة الشرق الرياضية، ‎+20 100 555 0802',
+    ethics: 'لجنة أخلاقيات البحث بجامعة الشرق الرياضية، رقم 2026-114، بتاريخ 10 سبتمبر 2026',
+  },
+};
+
 function makeStudy(): { enrollments: StudyEnrollment[]; links: StudyIdentityLink[]; obs: StudyObservation[] } {
   const enrollments: StudyEnrollment[] = [];
   const links: StudyIdentityLink[] = [];
@@ -46,7 +67,7 @@ function makeStudy(): { enrollments: StudyEnrollment[]; links: StudyIdentityLink
     const code = `P-${String(i).padStart(3, '0')}`;
     const status = i === 4 ? 'withdrawn' : i > 12 ? 'invited' : 'enrolled';
     const id = `enr_${i}`;
-    enrollments.push({ id, studyId: 'study_1', participantCode: code, consentVersion: 'v1.2', status });
+    enrollments.push({ id, studyId: 'study_1', participantCode: code, consentVersion: '1.2', status });
     if (i === 7) links.push({ enrollmentId: id, athleteId: 'ath_youssef' });
     else links.push({ enrollmentId: id, athleteId: `ath_ext_${i}` });
     if (status === 'invited') continue;
@@ -95,7 +116,7 @@ export function seed(): DB {
       { id: 'ws_physio', kind: 'physio', name: 'Motion Physio Clinic', nameAr: 'عيادة موشن للعلاج الطبيعي', verifiedAt: '2026-04-04' },
       { id: 'ws_rehab', kind: 'rehab', name: 'Ramses Rehabilitation Center', nameAr: 'مركز رمسيس للتأهيل', verifiedAt: '2026-06-01' },
       { id: 'ws_uni', kind: 'university', name: 'Eastern Sports University', nameAr: 'جامعة الشرق الرياضية', verifiedAt: '2026-08-01' },
-      { id: 'ws_study', kind: 'study', name: 'Study: growth and jump power in U15 squash', nameAr: 'دراسة: النمو وقوة القفز في إسكواش تحت 15', parentId: 'ws_uni', verifiedAt: '2026-09-15' },
+      { id: 'ws_study', kind: 'study', name: 'Study: growth and jump power in U15 racket sports', nameAr: 'دراسة: النمو وقوة القفز في ألعاب المضرب تحت 15', parentId: 'ws_uni', verifiedAt: '2026-09-15' },
     ],
     memberships: [
       { id: 'm1', accountId: 'acc_salma', workspaceId: 'ws_p_salma', role: 'athlete', status: 'active', start: '2026-03-02' },
@@ -199,6 +220,7 @@ export function seed(): DB {
       { id: 'inv3', purpose: 'claim_passport', fromAccountId: 'acc_tarek', fromWorkspaceId: 'ws_physio', recipientContact: '+20 109 555 0177', createdAt: '2026-12-18T12:00:00Z', expiresAt: '2026-12-25T12:00:00Z', status: 'pending', note: 'New patient: link or create a passport.' },
       { id: 'inv4', purpose: 'affiliation', fromAccountId: 'acc_hany', fromWorkspaceId: 'ws_academy', recipientContact: '+20 100 555 0777', athleteId: 'ath_ext_c', createdAt: '2026-12-01T10:00:00Z', expiresAt: '2026-12-29T10:00:00Z', status: 'pending', note: 'U15 performance squad 2026/27' },
       { id: 'inv5', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 100 555 0613', createdAt: '2026-12-12T10:00:00Z', expiresAt: '2027-01-12T10:00:00Z', status: 'pending', note: 'Invitation to take part, participant P-013' },
+      { id: 'inv6', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 122 555 0131', recipientAccountId: 'acc_mona', createdAt: '2026-12-14T10:00:00Z', expiresAt: '2027-01-14T10:00:00Z', status: 'pending', note: 'Growth, maturity and jump power in U15 racket sports' },
     ],
     locations: [
       { id: 'loc_newcairo', name: 'Athlete 360° Lab, New Cairo', nameAr: 'معمل Athlete 360°، القاهرة الجديدة', area: 'New Cairo', areaAr: 'القاهرة الجديدة', kind: 'lab' },
@@ -228,7 +250,7 @@ export function seed(): DB {
       { id: 'td_lab', workspaceId: 'ws_lab', title: 'Open testing day, New Cairo', date: '2027-01-16', locationId: 'loc_newcairo', participants: ['ath_omar'], status: 'planned' },
     ],
     studies: [
-      { id: 'study_1', workspaceId: 'ws_study', universityId: 'ws_uni', title: 'Growth, maturity and jump power in U15 squash', question: 'Does jump power track percent of predicted adult height across one season?', variables: ['height', 'pah', 'cmj', 'sj', 'sprint20'], visits: 3, protocolVersion: '1.2', approvalFrom: '2026-09-15', approvalTo: '2027-08-31', status: 'collecting', targetSample: 40 },
+      { id: 'study_1', workspaceId: 'ws_study', universityId: 'ws_uni', title: 'Growth, maturity and jump power in U15 racket sports', question: 'Does jump power track percent of predicted adult height across one season?', variables: ['height', 'pah', 'cmj', 'sj', 'sprint20'], visits: 3, protocolVersion: '1.2', approvalFrom: '2026-09-15', approvalTo: '2027-08-31', status: 'collecting', targetSample: 40, info: STUDY_INFO },
     ],
     enrollments: study.enrollments,
     identityLinks: study.links,
@@ -241,6 +263,7 @@ export function seed(): DB {
       { id: 'c5', subjectAthleteId: 'ath_youssef', givenBy: 'acc_mona', purpose: 'data_processing', version: '1.0', grantedAt: '2026-02-11' },
       { id: 'c6', subjectAthleteId: 'ath_youssef', givenBy: 'acc_mona', purpose: 'research_contact', version: '1.2', grantedAt: '2026-09-20' },
       { id: 'c7', subjectAthleteId: 'ath_laila', givenBy: 'acc_mona', purpose: 'testing', version: '1.0', grantedAt: '2026-09-20' },
+      { id: 'c10', subjectAthleteId: 'ath_laila', givenBy: 'acc_mona', purpose: 'data_processing', version: '1.0', grantedAt: '2026-09-20' },
       { id: 'c8', subjectAthleteId: 'ath_omar', givenBy: 'acc_omar', purpose: 'testing', version: '1.0', grantedAt: '2026-05-20' },
       { id: 'c9', subjectAthleteId: 'ath_omar', givenBy: 'acc_omar', purpose: 'data_processing', version: '1.0', grantedAt: '2026-05-20' },
     ],
@@ -254,9 +277,11 @@ export function seed(): DB {
       { id: 'au_7', at: '2026-12-08T08:00:00Z', actorAccountId: 'acc_mona', action: 'create', targetType: 'booking', targetId: 'bk1', athleteId: 'ath_youssef', outcome: 'ok' },
     ],
     notifications: [
-      { id: 'n1', accountId: 'acc_salma', at: '2026-12-19T09:12:00Z', text: 'Coach Maya Samir asked to see 2 items from your passport.', textAr: 'الكوتش مايا سمير طلبت تشوف عنصرين من جوازك.', read: false, link: '/inbox' },
-      { id: 'n2', accountId: 'acc_salma', at: '2026-12-14T11:40:00Z', text: 'Your December results (T9) and report are ready.', textAr: 'نتايج ديسمبر (T9) والتقرير جاهزين.', read: true, link: '/passport' },
-      { id: 'n3', accountId: 'acc_mona', at: '2026-12-15T07:30:00Z', text: 'Cairo Horizons School invited Laila to a testing day.', textAr: 'مدرسة آفاق القاهرة دعت ليلى ليوم قياس.', read: false, link: '/inbox' },
+      { id: 'n1', accountId: 'acc_salma', at: '2026-12-19T09:12:00Z', text: 'Coach Maya Samir asked to see 2 items from your passport.', textAr: 'الكوتش مايا سمير طلبت تشوف عنصرين من جوازك.', read: false, link: '/inbox', fromAccountId: 'acc_maya', athleteId: 'ath_salma' },
+      { id: 'n2', accountId: 'acc_salma', at: '2026-12-14T11:40:00Z', text: 'Your December results (T9) and report are ready.', textAr: 'نتايج ديسمبر (T9) والتقرير جاهزين.', read: true, link: '/passport', fromAccountId: 'acc_ahmed', athleteId: 'ath_salma' },
+      { id: 'n3', accountId: 'acc_mona', at: '2026-12-15T07:30:00Z', text: 'Cairo Horizons School invited Laila to a testing day.', textAr: 'مدرسة آفاق القاهرة دعت ليلى ليوم قياس.', read: false, link: '/inbox', fromAccountId: 'acc_rania', athleteId: 'ath_laila' },
     ],
+    accountBlocks: [],
+    contentReports: [],
   };
 }

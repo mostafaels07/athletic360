@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL } from '../data/access';
-import { Av, Icon, Logo, Steps, go, aName } from '../ui/ui';
+import { siteLink } from '../data/links';
+import { Av, Icon, Logo, Steps, age, go, aName } from '../ui/ui';
 import { SPORTS } from '../data/metrics';
+import { SiteLinks } from './Common';
 
 const PERSONAS: { id: string; en: string; ar: string }[] = [
   { id: 'acc_salma', en: 'Adult athlete, squash. Physio-to-coach handoff (A360-0125).', ar: 'رياضية بالغة، إسكواش. انتقال من العلاج الطبيعي للمدرب (A360-0125).' },
@@ -103,6 +105,7 @@ export function SignIn() {
                   </>
                 )}
                 {err && <div className="banner ac" role="alert">{err}</div>}
+                {(mode === 'new' || needsAccount || live) && <p className="xs mu" style={{ margin: 0 }}>{s.tr('Accounts are for adults of 18 and over; a parent or guardian adds a child. By creating an account you accept the Terms of use and the Privacy page below.', 'الحسابات للكبار من 18 سنة، وولي الأمر بيضيف طفله. لما تعمل حساب إنت موافق على شروط الاستخدام وصفحة الخصوصية اللي تحت.')}</p>}
               </div>
             )}
             {!live && <div className="banner sp xs">{s.tr('Front-end preview with fictional sample data, saved only in this browser. The real database and sign-in come in the next step.', 'نسخة تجريبية للواجهة ببيانات وهمية، محفوظة في المتصفح ده بس. قاعدة البيانات وتسجيل الدخول الحقيقيين في الخطوة الجاية.')}</div>}
@@ -131,6 +134,7 @@ export function SignIn() {
             </div>
           )}
         </div>
+        <div className="row wrap xs mu" style={{ gap: 16, marginTop: 22 }}><SiteLinks /><a href="#/delete-account">{s.tr('Delete my account', 'امسح حسابي')}</a></div>
       </div>
     </div>
   );
@@ -160,13 +164,15 @@ export function Onboard() {
   const [invite, setInvite] = useState('');
   const [found, setFound] = useState<null | 'none' | 'pending'>(null);
   const [made, setMade] = useState<string | null>(null);
+  const [agree, setAgree] = useState(false);
 
   const lookup = () => {
     // Search only through verified links: an invitation code sent to this number. Never by name or birthday.
     const inv = s.db.invitations.find((i) => i.id === invite.trim() && i.status === 'pending');
     setFound(inv ? 'pending' : 'none');
   };
-  const ageOk = (() => { if (!dob) return false; const y = new Date().getFullYear() - new Date(dob).getFullYear(); return guardian ? y < 18 && y >= 4 : y >= 18; })();
+  const years = dob ? age(dob) : -1;
+  const ageOk = guardian ? years >= 4 && years < 18 : years >= 18;
 
   return (
     <div className="col" style={{ maxWidth: 560 }}>
@@ -210,7 +216,11 @@ export function Onboard() {
             </dl>
           </div>
           <p className="sm mu">{s.tr('Only you decide who sees this passport. Coaches, clubs and clinics get access only when you approve, for the items and dates you choose.', 'إنت بس اللي بتقرر مين يشوف الجواز ده. المدربين والنوادي والعيادات بيشوفوا بس لما توافق، على العناصر والمواعيد اللي تختارها.')}</p>
-          <button className="btn pri" onClick={async () => { const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); if (a) setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button>
+          <label className={`chk ${agree ? 'on' : ''}`}><input type="checkbox" checked={agree} onChange={() => setAgree(!agree)} /><span>{guardian
+            ? s.tr(`I agree that Athlete 360° keeps and uses ${first}’s health and performance data for this passport: lab results, height and growth, and notes from the people I approve.`, `موافق إن Athlete 360° يحفظ ويستخدم بيانات صحة وأداء ${first} للجواز ده: نتايج المعمل، والطول والنمو، وملاحظات الناس اللي أوافق عليهم.`)
+            : s.tr('I agree that Athlete 360° keeps and uses my health and performance data for this passport: lab results, height, and notes from the people I approve.', 'موافق إن Athlete 360° يحفظ ويستخدم بيانات صحتي وأدائي للجواز ده: نتايج المعمل، والطول، وملاحظات الناس اللي أوافق عليهم.')}</span></label>
+          <p className="xs mu" style={{ margin: 0 }}>{s.tr('You can take this back at any time under Account, Consents.', 'تقدر تسحب الموافقة دي في أي وقت من الحساب، الموافقات.')} <a href={siteLink('privacy', s.lang)} target="_blank" rel="noopener">{s.tr('Privacy', 'الخصوصية')}</a></p>
+          <button className="btn pri" disabled={!agree} onClick={async () => { const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); if (a) setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button>
         </>
       )}
       {made && (

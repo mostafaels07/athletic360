@@ -105,6 +105,7 @@ textarea.in{min-height:90px;resize:vertical}
 
 /* banner, toast, modal */
 .banner{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--p2);border:1px solid var(--ln);font-size:14px}
+.banner svg{flex:none}
 .banner.ac{border-color:rgba(255,61,46,.4);background:rgba(255,61,46,.08)}
 .banner.sp{border-color:rgba(111,200,255,.35);background:rgba(111,200,255,.06)}
 .toast{position:fixed;inset-inline:0;bottom:84px;margin:auto;width:max-content;max-width:92vw;background:#f3f3f0;color:#0b0c0f;padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5)}

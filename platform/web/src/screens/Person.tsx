@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../data/store';
-import { controlledAthletes, ROLE_LABEL, visibleRecords, grantIsLive } from '../data/access';
+import { controlledAthletes, ROLE_LABEL, sentTo, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
 import { cairoDay, free } from '../data/schedule';
 import { LocationTabs } from './Schedule';
 import { ReportActions } from './ReportActions';
+import { ReportProblem } from './Safety';
+import { MyStudies, StudyInvite } from './Study';
 import { METRICS, metric } from '../data/metrics';
 import {
   Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Spark, Stat, Steps, Visibility,
@@ -53,7 +55,8 @@ export function Home() {
   const ts = tests(recs);
   const last = ts[ts.length - 1];
   const prev = ts[ts.length - 2];
-  const pending = s.db.invitations.filter((i) => i.athleteId === a.id && i.status === 'pending' && i.recipientAccountId === s.session!.accountId);
+  const me = s.db.accounts.find((x) => x.id === s.session!.accountId)!;
+  const pending = s.db.invitations.filter((i) => i.status === 'pending' && (i.purpose === 'study' ? sentTo(i, me) : i.athleteId === a.id && i.recipientAccountId === me.id));
   const bookings = s.db.bookings.filter((b) => b.athleteId === a.id && (b.status === 'confirmed' || b.status === 'requested')).map((b) => ({ b, slot: s.db.slots.find((x) => x.id === b.slotId)! })).filter((x) => x.slot).sort((x, y) => (x.slot.start < y.slot.start ? -1 : 1));
   const next = bookings[0];
   const goals = recs.filter((r) => r.type === 'goal');
@@ -215,7 +218,7 @@ export function RecordView({ id }: { id?: string }) {
       <div className="row wrap sb"><div><div className="xs mu">{typeLabel(r.type, s.tr)} · {r.label} · v{r.version}</div><h1>{r.title}</h1></div><div className="row"><SourceTag r={r} /><Visibility r={r} /></div></div>
       <dl className="kv card">
         <dt>{s.tr('Date', 'التاريخ')}</dt><dd>{fmtDate(r.date, s.lang)}</dd>
-        <dt>{s.tr('By', 'بواسطة')}</dt><dd>{author?.name} · {ws?.name}</dd>
+        <dt>{s.tr('By', 'بواسطة')}</dt><dd>{[...new Set([author?.name, ws?.name])].join(' · ')}</dd>
         {r.device && <><dt>{s.tr('Equipment', 'الجهاز')}</dt><dd>{r.device}</dd></>}
         {r.episodeId && <><dt>{s.tr('Episode', 'الحلقة العلاجية')}</dt><dd>{s.db.episodes.find((e) => e.id === r.episodeId)?.label} · {s.db.episodes.find((e) => e.id === r.episodeId)?.title}</dd></>}
       </dl>
@@ -234,6 +237,7 @@ export function RecordView({ id }: { id?: string }) {
         <h3>{s.tr('Who can see this item', 'مين يقدر يشوف العنصر ده')}</h3>
         {who.length ? who.map((g) => <div key={g.id} className="li"><Av name={s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name ?? ''} /><div className="grow"><div>{s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name}</div><div className="xs mu">{s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div></div></div>) : <p className="sm mu" style={{ margin: 0 }}>{s.tr('Only you.', 'إنت بس.')}</p>}
       </div>
+      <ReportProblem type="record" id={r.id} from={r.authorAccountId} block={r.source !== 'lab'} />
     </div>
   );
 }
@@ -405,16 +409,16 @@ export function Share() {
 /* ---------------- Inbox ---------------- */
 export function Inbox() {
   const s = useStore();
-  const me = s.session!.accountId;
-  const mine = controlledAthletes(s.db, me).map((a) => a.id);
-  const invs = s.db.invitations.filter((i) => i.recipientAccountId === me && i.athleteId && mine.includes(i.athleteId)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const me = s.db.accounts.find((x) => x.id === s.session!.accountId)!;
+  const mine = controlledAthletes(s.db, me.id).map((a) => a.id);
+  const invs = s.db.invitations.filter((i) => (i.purpose === 'study' ? sentTo(i, me) : i.recipientAccountId === me.id && i.athleteId && mine.includes(i.athleteId))).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   const open = invs.filter((i) => i.status === 'pending');
   const done = invs.filter((i) => i.status !== 'pending');
   return (
     <div className="col">
       <h1>{s.tr('Inbox', 'الوارد')}</h1>
       <p className="mu" style={{ margin: 0 }}>{s.tr('Requests and invitations for you and your children. Nothing is shared until you approve.', 'الطلبات والدعوات ليك ولأولادك. مفيش حاجة بتتشارك لحد ما توافق.')}</p>
-      {open.map((i) => <InviteCard key={i.id} id={i.id} />)}
+      {open.map((i) => (i.purpose === 'study' ? <StudyInvite key={i.id} i={i} /> : <InviteCard key={i.id} id={i.id} />))}
       {!open.length && <Empty>{s.tr('No open requests.', 'مفيش طلبات مفتوحة.')}</Empty>}
       {done.length > 0 && <div className="sec"><h2>{s.tr('Earlier', 'قبل كده')}</h2><div className="card" style={{ padding: '4px 14px' }}>{done.map((i) => { const from = s.db.accounts.find((x) => x.id === i.fromAccountId); return <div key={i.id} className="li"><Av name={from?.name ?? ''} /><div className="grow"><div>{from?.name}</div><div className="xs mu">{fmtDate(i.createdAt, s.lang)}</div></div><Pill k={i.status === 'accepted' ? 'ok' : undefined}>{i.status}</Pill></div>; })}</div></div>}
     </div>
@@ -471,6 +475,7 @@ function InviteCard({ id }: { id: string }) {
           <div className="row wrap"><button className="btn pri" onClick={() => { s.respondAffiliation(i.id, true, share); s.say(s.tr('Accepted.', 'اتقبلت.')); }}>{s.tr('Accept for', 'قبول لـ')} {s.lang === 'ar' && a.firstNameAr ? a.firstNameAr : a.firstName}</button><button className="btn" onClick={() => { s.respondAffiliation(i.id, false, false); s.say(s.tr('Declined. They will not test or see this child.', 'اترفضت. مش هيقيسوا أو يشوفوا الطفل ده.')); }}>{s.tr('Decline', 'رفض')}</button></div>
         </>
       )}
+      <ReportProblem type="invitation" id={i.id} from={i.fromAccountId} />
     </div>
   );
 }
@@ -656,6 +661,7 @@ export function Children() {
 export function Consents() {
   const s = useStore();
   const a = useActiveAthlete();
+  const [stop, setStop] = useState(false);
   if (!a) return <NoPassport />;
   const items: { k: 'testing' | 'data_processing' | 'research_contact' | 'marketing' | 'photos'; en: string; ar: string; req?: boolean }[] = [
     { k: 'testing', en: 'Physical testing at the lab', ar: 'الاختبارات البدنية في المعمل', req: true },
@@ -675,10 +681,15 @@ export function Consents() {
         return (
           <div key={it.k} className="card row sb wrap">
             <div className="grow" style={{ minWidth: 220 }}><div>{s.tr(it.en, it.ar)}</div><div className="xs mu">{c ? `v${c.version} · ${on ? s.tr('given', 'متاحة') + ' ' + fmtDate(c.grantedAt, s.lang) : s.tr('withdrawn', 'مسحوبة') + ' ' + fmtDate(c.withdrawnAt, s.lang)}` : s.tr('not given', 'مش متاحة')}{it.req ? ` · ${s.tr('needed for testing', 'مطلوبة للاختبار')}` : ''}</div></div>
-            <div className="seg"><button className={on ? 'on' : ''} onClick={() => s.setConsent(a.id, it.k, true)}>{s.tr('On', 'تشغيل')}</button><button className={!on ? 'on' : ''} onClick={() => s.setConsent(a.id, it.k, false)}>{s.tr('Off', 'إيقاف')}</button></div>
+            <div className="seg"><button className={on ? 'on' : ''} onClick={() => s.setConsent(a.id, it.k, true)}>{s.tr('On', 'تشغيل')}</button><button className={!on ? 'on' : ''} onClick={() => (it.k === 'data_processing' && on ? setStop(true) : s.setConsent(a.id, it.k, false))}>{s.tr('Off', 'إيقاف')}</button></div>
           </div>
         );
       })}
+      <MyStudies a={a} />
+      <Modal open={stop} onClose={() => setStop(false)} title={s.tr('Stop storing results?', 'توقف حفظ النتايج؟')}>
+        <p>{s.tr('From now on nobody can add results or notes to this passport, the lab included. What is already in it stays, and you can switch this on again. To remove everything, use Delete my account.', 'من دلوقتي محدش هيقدر يضيف نتايج أو ملاحظات للجواز ده، ولا حتى المعمل. اللي فيه بيفضل، وتقدر تشغلها تاني. لو عايز تشيل كل حاجة، استخدم امسح حسابي.')}</p>
+        <div className="row"><button className="btn ghost" onClick={() => setStop(false)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" onClick={() => { s.setConsent(a.id, 'data_processing', false); setStop(false); }}>{s.tr('Stop storing', 'وقف الحفظ')}</button></div>
+      </Modal>
     </div>
   );
 }

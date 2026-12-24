@@ -31,7 +31,9 @@ export interface Account {
   email?: string;
   locale: 'en' | 'ar';
   verifiedAt?: ISODate;
+  pushOff?: PushKind[];    // kinds of news this person does not want on the phone
 }
+export type PushKind = 'results' | 'booking' | 'access' | 'team';
 
 export interface Workspace {
   id: ID;
@@ -267,6 +269,10 @@ export interface TestingDay {
   status: 'planned' | 'running' | 'done';
 }
 
+/** What people read before they join a study: the parts Apple's guideline 5.1.3 lists. */
+export type StudyPart = 'purpose' | 'steps' | 'risks' | 'benefits' | 'privacy' | 'contact' | 'ethics';
+export type StudyText = Record<StudyPart, string>;
+
 export interface Study {
   id: ID;
   workspaceId: ID;         // the study workspace
@@ -280,6 +286,7 @@ export interface Study {
   approvalTo: ISODate;
   status: 'draft' | 'under_review' | 'approved' | 'collecting' | 'closed';
   targetSample: number;
+  info: { en?: StudyText; ar?: StudyText }; // written by the coordinator, in one language or both
 }
 
 export interface StudyEnrollment {
@@ -321,7 +328,8 @@ export interface AuditEvent {
   workspaceId?: ID;
   action:
     | 'view' | 'export' | 'download' | 'approve' | 'decline' | 'create' | 'update'
-    | 'publish' | 'revoke' | 'invite' | 'accept' | 'sign_in' | 'check_in' | 'import' | 'deny' | 'send';
+    | 'publish' | 'revoke' | 'invite' | 'accept' | 'sign_in' | 'check_in' | 'import' | 'deny' | 'send'
+    | 'report' | 'block' | 'delete';
   targetType: string;
   targetId: ID;
   athleteId?: ID;
@@ -337,6 +345,27 @@ export interface Notification {
   textAr: string;
   read: boolean;
   link?: string;
+  fromAccountId?: ID;      // who caused it and which passport it is about: deleted together with them
+  athleteId?: ID;          // (the database keeps these two to itself)
+}
+
+/** Someone this account does not want to hear from. The blocked person is not told. */
+export interface AccountBlock { id: ID; accountId: ID; blockedAccountId: ID; createdAt: ISODate }
+
+/** "Report": a person tells head office that something another person sent or wrote is not right. */
+export interface ContentReport {
+  id: ID;
+  reporterAccountId: ID;
+  reportedAccountId: ID;
+  targetType: 'record' | 'invitation';
+  targetId: ID;
+  athleteId?: ID;
+  content: string;         // what it said when it was reported
+  reason: 'wrong' | 'offensive' | 'spam' | 'other';
+  note?: string;
+  createdAt: ISODate;
+  closedAt?: ISODate;
+  outcome?: 'kept' | 'removed';
 }
 
 export interface DB {
@@ -366,5 +395,7 @@ export interface DB {
   consents: Consent[];
   audit: AuditEvent[];
   notifications: Notification[];
+  accountBlocks: AccountBlock[];
+  contentReports: ContentReport[];
   seq: number;             // next athlete code number
 }

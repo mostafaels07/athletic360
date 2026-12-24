@@ -1,13 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { seed } from './seed';
-import type { AccessGrant, AuditEvent, Booking, DB, GrantAction, Invitation, PassportRecord, Role, ScheduleRule, Team, Athlete, StudyObservation } from './types';
+import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
 import { applyRule, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
-import { activeMembership, controls, canRead, canDo, reportRecipients, type Session, today } from './access';
+import { activeMembership, controls, canRead, canDo, mayPublish, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
+import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
+import { showDemoNews } from './push';
 
 // Preview store: keeps everything in this browser (localStorage). Go 2 swaps these
 // actions for calls to the real back end with the same names and arguments.
 
-const DB_KEY = 'a360-platform-db-v4';
+const DB_KEY = 'a360-platform-db-v5';
 const SES_KEY = 'a360-platform-session-v1';
 const LANG_KEY = 'a360-platform-lang';
 
@@ -42,6 +44,8 @@ export interface Store {
   /** live mode: check the code. Returns whether the person still needs to create an account. */
   verifyCode(phone: string, code: string): Promise<'signed_in' | 'needs_account' | 'wrong_code'>;
   busy: boolean;
+  /** live mode: the connection dropped. What was loaded before stays on the screen. */
+  offline: boolean;
   db: DB;
   session: Session | null;
   lang: Lang;
@@ -52,6 +56,10 @@ export interface Store {
   // identity
   signIn(accountId: string): void;
   signOut(): void;
+  /** What deleting this account would remove and keep. */
+  deletionPlan(): Promise<DeletionPlan | null>;
+  /** Deletes this account for good and signs out. */
+  deleteAccount(): Promise<boolean>;
   createAccount(input: { name: string; phone: string; kind: 'self' | 'guardian' }): void;
   switchMembership(membershipId: string): void;
   setActiveAthlete(athleteId: string): void;
@@ -94,7 +102,16 @@ export interface Store {
   moveAthlete(athleteId: string, toTeamId: string): void;
   endStaff(membershipId: string): void;
   setTestingDayParticipants(dayId: string, ids: string[]): void;
+  requestTestingDay(note: string): Promise<boolean>;
+  // report and block: head office reads the reports; a blocked person is not told
+  reportContent(type: ContentReport['targetType'], id: string, reason: ContentReport['reason'], note: string): Promise<boolean>;
+  closeReport(reportId: string, remove: boolean): void;
+  setBlock(accountId: string, on: boolean): Promise<boolean>;
   // research
+  /** What people read before they join, in one language. A changed text needs a new version. */
+  saveStudyInfo(studyId: string, lang: Lang, text: StudyText, version: string): Promise<boolean>;
+  respondStudy(invitationId: string, athleteId: string, accept: boolean): void;
+  leaveStudy(enrollmentId: string): void;
   recordObservation(o: Omit<StudyObservation, 'id'>): void;
   requestExport(studyId: string): void;
   withdrawParticipant(enrollmentId: string): void;
@@ -102,6 +119,8 @@ export interface Store {
   // consents, notifications
   setConsent(athleteId: string, purpose: 'testing' | 'data_processing' | 'research_contact' | 'marketing' | 'photos', on: boolean): void;
   markRead(): void;
+  /** Which kinds of news go to the phone (see push.ts). */
+  setPushKind(kind: PushKind, on: boolean): void;
   log(e: Omit<AuditEvent, 'id' | 'at' | 'actorAccountId' | 'workspaceId' | 'outcome'> & { outcome?: 'ok' | 'denied' }): void;
   reset(): void;
   /** The lab holds only recent results; opening an athlete reads their older ones. */
@@ -140,27 +159,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const tr = useCallback((en: string, ar: string) => (lang === 'ar' ? ar : en), [lang]);
 
+  // What one sample person does also reaches the phone of another who turned notifications on in this browser.
+  const told = useRef(new Set(db.notifications.map((n) => n.id)));
+  useEffect(() => {
+    for (const n of db.notifications) if (!told.current.has(n.id)) { told.current.add(n.id); void showDemoNews(n, db, lang); }
+  }, [db, lang]);
+
+  const view = useMemo(() => shown(db, session, lang), [db, session, lang]);
   const store = useMemo<Store>(() => {
     const mutate = (fn: (d: DB) => void) => setDb((prev) => { const d = structuredClone(prev); fn(d); return d; });
     const m = () => activeMembership(db, session);
     const audit = (d: DB, e: Omit<AuditEvent, 'id' | 'at' | 'actorAccountId' | 'workspaceId' | 'outcome'> & { outcome?: 'ok' | 'denied' }) => {
       d.audit.unshift({ id: uid('au'), at: today(), actorAccountId: session?.accountId ?? 'anonymous', workspaceId: m()?.workspaceId, outcome: 'ok', ...e });
     };
-    const notify = (d: DB, accountId: string, text: string, textAr: string, link?: string) =>
-      d.notifications.unshift({ id: uid('n'), accountId, at: today(), text, textAr, read: false, link });
+    const notify = (d: DB, accountId: string, text: string, textAr: string, link?: string, athleteId?: string) => {
+      const from = session?.accountId;
+      if (accountId === 'acc_deleted' || d.accountBlocks.some((b) => b.accountId === accountId && b.blockedAccountId === from)) return;
+      d.notifications.unshift({ id: uid('n'), accountId, at: today(), text, textAr, read: false, link, fromAccountId: from, athleteId });
+    };
+    const headOffice = (d: DB) => [...new Set(d.memberships.filter((x) => x.role === 'lab_admin' && x.status === 'active').map((x) => x.accountId))];
     const mayRun = (locationId?: string) => {
       if (locationId && managesSchedule(db, session, locationId)) return true;
       setToast(tr('Only the person in charge of this location can change it.', 'المسؤول عن المكان ده بس هو اللي يقدر يغيره.'));
       return false;
     };
     const head = () => m()?.role === 'lab_admin';
-    const phoneKey = (p: string) => p.replace(/\D/g, '').slice(-10);
     const slotText = (d: DB, slotId: string, l: 'en' | 'ar') => { const x = d.slots.find((y) => y.id === slotId); return x ? new Date(x.start).toLocaleString(l === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Cairo' }) : ''; };
     const name = (accountId: string) => db.accounts.find((a) => a.id === accountId)?.name ?? '';
     const athleteName = (id: string) => { const a = db.athletes.find((x) => x.id === id); return a ? `${a.firstName} ${a.lastName}` : ''; };
 
     return {
-      mode: 'demo' as const, busy: false, db, session, lang, tr, toast,
+      mode: 'demo' as const, busy: false, offline: false, db: view, session, lang, tr, toast,
       sendCode: async () => true,
       verifyCode: async () => 'signed_in' as const,
       setLang: setLangState,
@@ -171,9 +200,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const kids = db.authorities.filter((a) => a.controllerAccountId === accountId && a.verifiedAt && !a.revokedAt);
         setSession({ accountId, membershipId: first.id, activeAthleteId: kids[0]?.athleteId });
         mutate((d) => audit(d, { action: 'sign_in', targetType: 'account', targetId: accountId }));
-        location.hash = '#/';
       },
       signOut() { setSession(null); location.hash = '#/'; },
+      async deletionPlan() { return planDeletion(db, session!.accountId); },
+      async deleteAccount() {
+        const me = session!.accountId;
+        if (planDeletion(db, me).headOffice) return false;
+        mutate((d) => {
+          eraseAccount(d, me, (...n) => notify(d, ...n));
+          d.audit.unshift({ id: uid('au'), at: today(), actorAccountId: 'acc_deleted', action: 'delete', targetType: 'account', targetId: 'acc_deleted', outcome: 'ok' });
+        });
+        setSession(null);
+        return true;
+      },
       createAccount(input) {
         const accId = uid('acc'), wsId = uid('ws'), memId = uid('m');
         mutate((d) => {
@@ -204,7 +243,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((d) => {
           d.seq = n + 1;
           d.athletes.push(a);
-          d.authorities.push({ id: uid('au'), athleteId: a.id, controllerAccountId: session!.accountId, relationship: input.relationship, verifiedAt: day() });
+          d.authorities.push({ id: uid('au'), athleteId: a.id, controllerAccountId: session!.accountId, relationship: input.relationship, verifiedAt: day(), validUntil: input.relationship === 'guardian' ? `${+a.dob.slice(0, 4) + 18}${a.dob.slice(4)}` : undefined });
           d.consents.push({ id: uid('c'), subjectAthleteId: a.id, givenBy: session!.accountId, purpose: 'data_processing', version: '1.0', grantedAt: day() });
           audit(d, { action: 'create', targetType: 'athlete', targetId: a.id, athleteId: a.id });
         });
@@ -249,7 +288,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!g || g.recipientAccountId !== session!.accountId) return;
           g.status = 'active';
           d.invitations.filter((i) => i.grantId === grantId).forEach((i) => { i.status = 'accepted'; i.usedAt = today(); });
-          d.authorities.filter((a) => a.athleteId === g.athleteId).forEach((a) => notify(d, a.controllerAccountId, `${name(g.recipientAccountId)} accepted your shared items.`, `${name(g.recipientAccountId)} قبل العناصر اللي شاركتها.`));
+          d.authorities.filter((a) => a.athleteId === g.athleteId).forEach((a) => notify(d, a.controllerAccountId, `${name(g.recipientAccountId)} accepted your shared items.`, `${name(g.recipientAccountId)} قبل العناصر اللي شاركتها.`, undefined, g.athleteId));
           audit(d, { action: 'accept', targetType: 'grant', targetId: grantId, athleteId: g.athleteId });
         });
       },
@@ -272,15 +311,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           d.authorities.filter((a) => a.athleteId === input.athleteId && a.verifiedAt && !a.revokedAt).forEach((a) => {
             const acc = d.accounts.find((x) => x.id === a.controllerAccountId)!;
             d.invitations.push({ id: uid('inv'), purpose: 'access_request', fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: acc.phone, recipientAccountId: acc.id, athleteId: input.athleteId, grantId: g.id, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
-            notify(d, acc.id, `${name(mm.accountId)} asked for access to your passport.`, `${name(mm.accountId)} طلب صلاحية على جوازك.`, '/inbox');
+            notify(d, acc.id, `${name(mm.accountId)} asked for access to your passport.`, `${name(mm.accountId)} طلب صلاحية على جوازك.`, '/inbox', input.athleteId);
           });
           audit(d, { action: 'invite', targetType: 'grant', targetId: g.id, athleteId: input.athleteId, reason: 'Access request' });
         });
       },
       invite(input) {
         const mm = m()!;
-        const inv: Invitation = { id: uid('inv'), purpose: input.purpose, fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: input.contact, athleteId: input.athleteId, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' };
-        mutate((d) => { d.invitations.unshift(inv); audit(d, { action: 'invite', targetType: 'invitation', targetId: inv.id, reason: input.purpose }); });
+        const to = db.accounts.find((a) => samePhone(a.phone, input.contact))?.id;
+        const inv: Invitation = { id: uid('inv'), purpose: input.purpose, fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: input.contact, recipientAccountId: to, athleteId: input.athleteId, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' };
+        mutate((d) => {
+          d.invitations.unshift(inv);
+          if (to && input.purpose === 'study' && wantsStudies(d, to)) notify(d, to, 'You are invited to take part in a study.', 'إنت مدعو تشارك في دراسة.', '/inbox');
+          audit(d, { action: 'invite', targetType: 'invitation', targetId: inv.id, reason: input.purpose });
+        });
         return Promise.resolve(inv.id);
       },
       respondAffiliation(invitationId, accept, shareSummary) {
@@ -317,7 +361,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const own = controls(d, session!.accountId, b.athleteId) || b.bookedBy === session!.accountId;
           if (!own && !managesSchedule(d, session, d.slots.find((x) => x.id === b.slotId)?.locationId ?? '')) return;
           b.status = 'cancelled';
-          if (!own) reportRecipients(d, b.athleteId).forEach((id) => notify(d, id, `${athleteName(b.athleteId)}'s session on ${slotText(d, b.slotId, 'en')} was cancelled by the lab. Please book a new time.`, `جلسة ${athleteName(b.athleteId)} يوم ${slotText(d, b.slotId, 'ar')} اتلغت من المعمل. من فضلك احجز ميعاد جديد.`, '/book'));
+          if (!own) reportRecipients(d, b.athleteId).forEach((id) => notify(d, id, `${athleteName(b.athleteId)}'s session on ${slotText(d, b.slotId, 'en')} was cancelled by the lab. Please book a new time.`, `جلسة ${athleteName(b.athleteId)} يوم ${slotText(d, b.slotId, 'ar')} اتلغت من المعمل. من فضلك احجز ميعاد جديد.`, '/book', b.athleteId));
           const sl = d.slots.find((x) => x.id === b.slotId); if (sl) sl.booked = Math.max(0, sl.booked - 1);
           audit(d, { action: 'update', targetType: 'booking', targetId: bookingId, athleteId: b.athleteId, reason: 'Cancelled' });
         });
@@ -376,7 +420,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           d.slots.find((x) => x.id === slotId)!.booked += 1;
           bk.slotId = slotId;
           const l = d.locations.find((x) => x.id === to.locationId)!;
-          reportRecipients(d, bk.athleteId).forEach((id) => notify(d, id, `${athleteName(bk.athleteId)}'s session was moved to ${slotText(d, slotId, 'en')}, ${l.name}.`, `جلسة ${athleteName(bk.athleteId)} اتنقلت لـ ${slotText(d, slotId, 'ar')}، ${l.nameAr}.`, '/book'));
+          reportRecipients(d, bk.athleteId).forEach((id) => notify(d, id, `${athleteName(bk.athleteId)}'s session was moved to ${slotText(d, slotId, 'en')}, ${l.name}.`, `جلسة ${athleteName(bk.athleteId)} اتنقلت لـ ${slotText(d, slotId, 'ar')}، ${l.nameAr}.`, '/book', bk.athleteId));
           audit(d, { action: 'update', targetType: 'booking', targetId: bookingId, athleteId: bk.athleteId, reason: 'Moved by the lab' });
         });
         return true;
@@ -401,7 +445,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const mm = m();
         if (!mm || !head()) return false;
         mutate((d) => {
-          const id = uid('inv'), acc = d.accounts.find((x) => phoneKey(x.phone) === phoneKey(i.contact));
+          const id = uid('inv'), acc = d.accounts.find((x) => samePhone(x.phone, i.contact));
           d.invitations.unshift({ id, purpose: 'staff', fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: i.contact, role: i.role, locationIds: i.locationIds, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
           if (acc) notify(d, acc.id, 'Athlete 360° invited you to join the lab team.', 'Athlete 360° دعاك تنضم لفريق المعمل.', '/account');
           audit(d, { action: 'invite', targetType: 'invitation', targetId: id, reason: 'staff' });
@@ -411,7 +455,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       respondStaff(invitationId, accept) {
         mutate((d) => {
           const inv = d.invitations.find((x) => x.id === invitationId), me = d.accounts.find((x) => x.id === session!.accountId)!;
-          if (!inv?.role || inv.purpose !== 'staff' || inv.status !== 'pending' || inv.expiresAt < today() || phoneKey(inv.recipientContact) !== phoneKey(me.phone)) return;
+          if (!inv?.role || inv.purpose !== 'staff' || inv.status !== 'pending' || inv.expiresAt < today() || !sentTo(inv, me)) return;
           inv.status = accept ? 'accepted' : 'declined'; inv.usedAt = today();
           if (accept) {
             if (!d.memberships.some((x) => x.accountId === me.id && x.workspaceId === inv.fromWorkspaceId && x.role === inv.role && x.status === 'active')) d.memberships.push({ id: uid('m'), accountId: me.id, workspaceId: inv.fromWorkspaceId, role: inv.role, status: 'active', start: day() });
@@ -433,6 +477,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setToast(tr('Not allowed: no active grant for this action.', 'غير مسموح: لا يوجد تصريح ساري لهذا الإجراء.'));
           return Promise.resolve(null);
         }
+        if (!isOwner && !mayStore(db, input.athleteId)) {
+          setToast(tr('Not allowed: the athlete or parent has withdrawn consent to store new results.', 'غير مسموح: الرياضي أو ولي الأمر سحب الموافقة على حفظ نتايج جديدة.'));
+          return Promise.resolve(null);
+        }
         const prefix: Record<string, string> = { test_result: 'T', report: 'R', goal: 'G', training_note: 'N', progress_update: 'U', clinical_note: 'N', assessment: 'A', summary: 'S' };
         const r: PassportRecord = {
           id: uid('r'), label: nextLabel(db, input.athleteId, prefix[input.type]), authorAccountId: mm.accountId, workspaceId: mm.workspaceId, version: 1,
@@ -443,19 +491,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         mutate((d) => {
           d.records.push(r);
           audit(d, { action: 'create', targetType: 'record', targetId: r.id, athleteId: r.athleteId });
-          if (r.visibility === 'published' && !isOwner) d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `${name(mm.accountId)} added "${r.title}".`, `${name(mm.accountId)} أضاف "${r.title}".`, '/passport'));
+          if (r.visibility === 'published' && !isOwner) d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `${name(mm.accountId)} added "${r.title}".`, `${name(mm.accountId)} أضاف "${r.title}".`, '/passport', r.athleteId));
         });
         return Promise.resolve(r.id);
       },
       async publishRecord(recordId) {
         const rec = db.records.find((x) => x.id === recordId);
-        if (!rec || rec.authorAccountId !== session!.accountId) return 'failed';
+        if (!rec || !mayPublish(db, session, rec)) return 'failed';
         const tell = rec.type === 'test_result' && reportRecipients(db, rec.athleteId).length > 0;
         mutate((d) => {
           const r = d.records.find((x) => x.id === recordId);
-          if (!r || r.authorAccountId !== session!.accountId) return;
+          if (!r) return;
           r.visibility = 'published'; r.publishedAt = day();
-          d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `New on your passport: ${r.title}.`, `جديد في جوازك: ${r.title}.`, r.type === 'test_result' ? `/report/${r.athleteId}` : '/passport'));
+          d.authorities.filter((a) => a.athleteId === r.athleteId).forEach((a) => notify(d, a.controllerAccountId, `New on your passport: ${r.title}.`, `جديد في جوازك: ${r.title}.`, r.type === 'test_result' ? `/report/${r.athleteId}` : '/passport', r.athleteId));
           audit(d, { action: 'publish', targetType: 'record', targetId: recordId, athleteId: r.athleteId });
           if (tell) audit(d, { action: 'send', targetType: 'record', targetId: recordId, athleteId: r.athleteId, reason: 'WhatsApp message (simulated in the preview)' });
         });
@@ -485,7 +533,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const groups = new Map<string, ImportRow[]>();
         rows.forEach((r) => {
           const a = db.athletes.find((x) => x.code === r.code);
-          if (!a) { if (!unmatched.includes(r.code)) unmatched.push(r.code); return; }
+          if (!a || !mayStore(db, a.id)) { if (!unmatched.includes(r.code)) unmatched.push(r.code); return; }
           const k = `${a.id}|${r.date}`;
           groups.set(k, [...(groups.get(k) ?? []), r]);
         });
@@ -525,6 +573,101 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setTestingDayParticipants(dayId, ids) {
         mutate((d) => { const t = d.testingDays.find((x) => x.id === dayId); if (t) t.participants = ids; });
       },
+      async requestTestingDay(note) {
+        const ws = db.workspaces.find((w) => w.id === m()?.workspaceId);
+        if (!ws || note.trim().length < 3) return false;
+        mutate((d) => {
+          headOffice(d).forEach((id) => notify(d, id, `${ws.name} asks for a testing day: ${note.trim()}`, `${ws.nameAr ?? ws.name} طالبين يوم قياس: ${note.trim()}`, '/days'));
+          audit(d, { action: 'create', targetType: 'testing_day_request', targetId: ws.id, reason: note.trim() });
+        });
+        return true;
+      },
+      async reportContent(type, id, reason, note) {
+        const r = type === 'record' ? db.records.find((x) => x.id === id) : undefined, i = db.invitations.find((x) => x.id === id);
+        const from = r?.authorAccountId ?? i?.fromAccountId, me = session!.accountId;
+        if (!from || from === me) return false;
+        if (db.contentReports.some((x) => x.targetId === id && x.reporterAccountId === me && !x.closedAt)) return true; // already waiting
+        const content = (r ? [`${r.label} · ${r.title}`, r.text] : [i!.note, db.grants.find((g) => g.id === i!.grantId)?.purpose ?? i!.purpose]).filter(Boolean).join('\n');
+        mutate((d) => {
+          d.contentReports.push({ id: uid('rep'), reporterAccountId: me, reportedAccountId: from, targetType: type, targetId: id, athleteId: (r ?? i)!.athleteId, content, reason, note: note.trim() || undefined, createdAt: today() });
+          headOffice(d).forEach((h) => notify(d, h, 'A new report is waiting for you.', 'فيه بلاغ جديد مستنيك.', '/team'));
+          audit(d, { action: 'report', targetType: type, targetId: id });
+        });
+        return true;
+      },
+      closeReport(reportId, remove) {
+        if (!head()) return;
+        mutate((d) => {
+          const r = d.contentReports.find((x) => x.id === reportId);
+          if (!r || r.closedAt) return;
+          r.closedAt = today(); r.outcome = remove ? 'removed' : 'kept';
+          if (remove && r.targetType === 'record') {
+            d.records = d.records.filter((x) => x.id !== r.targetId);
+            d.grants.forEach((g) => { g.itemIds = g.itemIds.filter((x) => x !== r.targetId); });
+          } else if (remove) {
+            const i = d.invitations.find((x) => x.id === r.targetId), g = d.grants.find((x) => x.id === i?.grantId);
+            if (g?.status === 'pending') g.status = 'declined';
+            if (i?.status === 'pending') i.status = 'revoked';
+          }
+          const what = r.content.split('\n')[0].slice(0, 80);
+          if (remove) notify(d, r.reportedAccountId, `Athlete 360° removed something you wrote after a report: ${what}.`, `Athlete 360° شال حاجة كتبتها بعد بلاغ: ${what}.`);
+          notify(d, r.reporterAccountId, `We checked your report. ${remove ? 'The item was removed.' : 'The item stays. You can block the person who sent it.'}`, `راجعنا بلاغك. ${remove ? 'العنصر اتشال.' : 'العنصر هيفضل. تقدر تحظر الشخص اللي بعته.'}`);
+          audit(d, { action: 'update', targetType: 'report', targetId: reportId, reason: remove ? 'Removed' : 'Kept' });
+        });
+      },
+      async setBlock(accountId, on) {
+        const me = session!.accountId;
+        if (accountId === me) return false;
+        mutate((d) => {
+          d.accountBlocks = d.accountBlocks.filter((b) => b.accountId !== me || b.blockedAccountId !== accountId);
+          if (on) {
+            d.accountBlocks.push({ id: uid('bl'), accountId: me, blockedAccountId: accountId, createdAt: today() });
+            // It ends what they see of the passports this person controls, and declines what they asked.
+            d.grants.filter((g) => g.recipientAccountId === accountId && controls(d, me, g.athleteId)).forEach((g) => {
+              if (g.status === 'active') { g.status = 'revoked'; g.revokedAt = today(); } else if (g.status === 'pending') g.status = 'declined';
+            });
+            d.invitations.filter((i) => i.fromAccountId === accountId && i.recipientAccountId === me && i.status === 'pending').forEach((i) => {
+              i.status = 'declined'; i.usedAt = today();
+              d.affiliations.filter((a) => a.athleteId === i.athleteId && a.workspaceId === i.fromWorkspaceId && a.status === 'pending').forEach((a) => { a.status = 'declined'; });
+            });
+          }
+          audit(d, { action: 'block', targetType: 'account', targetId: accountId, reason: on ? 'Blocked' : 'Unblocked' });
+        });
+        return true;
+      },
+      async saveStudyInfo(studyId, l, text, version) {
+        const st = db.studies.find((x) => x.id === studyId)!;
+        if (m()?.role !== 'coordinator' || !studyTextOk(text)) return false;
+        const agreed = db.enrollments.some((e) => e.studyId === studyId && e.consentVersion === st.protocolVersion && e.status !== 'invited');
+        if (version === st.protocolVersion && agreed && st.info[l] && JSON.stringify(st.info[l]) !== JSON.stringify(text)) {
+          setToast(tr('Not allowed: people already agreed to this version. Give the changed text a new version number.', 'غير مسموح: فيه ناس وافقت على النسخة دي. ادي النص الجديد رقم نسخة جديد.'));
+          return false;
+        }
+        mutate((d) => { const x = d.studies.find((y) => y.id === studyId)!; x.info = { ...x.info, [l]: text }; x.protocolVersion = version; audit(d, { action: 'update', targetType: 'study', targetId: studyId, reason: `Text for participants, version ${version}` }); });
+        return true;
+      },
+      respondStudy(invitationId, athleteId, accept) {
+        mutate((d) => {
+          const inv = d.invitations.find((x) => x.id === invitationId), me = d.accounts.find((x) => x.id === session!.accountId)!;
+          const st = d.studies.find((x) => x.workspaceId === inv?.fromWorkspaceId);
+          if (inv?.purpose !== 'study' || inv.status !== 'pending' || inv.expiresAt < today() || !sentTo(inv, me) || !st || (accept && (!studyOpen(st) || !controls(d, me.id, athleteId)))) return;
+          inv.status = accept ? 'accepted' : 'declined'; inv.usedAt = today(); inv.recipientAccountId = me.id;
+          const code = `P-${String(Math.max(0, ...d.enrollments.filter((e) => e.studyId === st.id).map((e) => Number(e.participantCode.slice(2)))) + 1).padStart(3, '0')}`;
+          if (accept) { const id = uid('en'); d.enrollments.push({ id, studyId: st.id, participantCode: code, consentVersion: st.protocolVersion, status: 'enrolled' }); d.identityLinks.push({ enrollmentId: id, athleteId }); }
+          notify(d, inv.fromAccountId, accept ? `${code} joined the study.` : 'Someone you invited to the study said no.', accept ? `${code} انضم للدراسة.` : 'حد دعيته للدراسة قال لأ.', '/participants');
+          audit(d, { action: accept ? 'accept' : 'decline', targetType: 'study', targetId: st.id, athleteId: accept ? athleteId : undefined, reason: accept ? `${code}, version ${st.protocolVersion}` : undefined });
+        });
+      },
+      leaveStudy(enrollmentId) {
+        mutate((d) => {
+          const e = d.enrollments.find((x) => x.id === enrollmentId), athleteId = d.identityLinks.find((x) => x.enrollmentId === enrollmentId)?.athleteId;
+          if (!e || !athleteId || !controls(d, session!.accountId, athleteId)) return;
+          e.status = 'withdrawn';
+          const ws = d.studies.find((x) => x.id === e.studyId)!.workspaceId;
+          d.memberships.filter((x) => x.workspaceId === ws && x.role === 'coordinator' && x.status === 'active').forEach((x) => notify(d, x.accountId, `${e.participantCode} left the study. Collect nothing more.`, `${e.participantCode} خرج من الدراسة. ماتجمعش منه حاجة تاني.`, '/participants'));
+          audit(d, { action: 'revoke', targetType: 'study', targetId: e.studyId, athleteId, reason: `${e.participantCode} left` });
+        });
+      },
       recordObservation(o) {
         mutate((d) => {
           const ex = d.observations.find((x) => x.enrollmentId === o.enrollmentId && x.visit === o.visit && x.metric === o.metric);
@@ -549,13 +692,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           audit(d, { action: 'update', targetType: 'consent', targetId: purpose, athleteId, reason: on ? 'Given' : 'Withdrawn' });
         });
       },
+      setPushKind(kind, on) {
+        mutate((d) => { const a = d.accounts.find((x) => x.id === session?.accountId); if (a) a.pushOff = [...(a.pushOff ?? []).filter((k) => k !== kind), ...(on ? [] : [kind])]; });
+      },
       markRead() { mutate((d) => d.notifications.forEach((n) => { if (n.accountId === session?.accountId) n.read = true; })); },
       log(e) { mutate((d) => audit(d, e)); },
       openAthlete() { /* the preview already holds everything */ },
       reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); location.hash = '#/'; },
       read: (r: PassportRecord) => canRead(db, session, r),
     };
-  }, [db, session, lang, tr, toast]);
+  }, [db, view, session, lang, tr, toast]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

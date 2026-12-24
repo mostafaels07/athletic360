@@ -1,4 +1,4 @@
-import type { AccessGrant, Athlete, DB, Membership, PassportRecord, Role, GrantAction } from './types';
+import type { AccessGrant, Account, Athlete, DB, Invitation, Membership, PassportRecord, Role, GrantAction, Study, StudyPart, StudyText } from './types';
 
 // Access rules from "Athlete360 User Journeys". In the preview they run in the browser;
 // in go 2 the same rules move to the database (row-level security), where they are enforced.
@@ -43,6 +43,39 @@ export function reportRecipients(db: DB, athleteId: string): string[] {
   return db.authorities.filter((x) => x.athleteId === athleteId && x.relationship === rel && controls(db, x.controllerAccountId, athleteId)).map((x) => x.controllerAccountId);
 }
 
+/** What the screens get: nothing that a blocked person sent (the database hides it too), and a deleted account in the reader's language. */
+export function shown(db: DB, s: Session | null, lang: 'en' | 'ar'): DB {
+  const blocked = new Set(db.accountBlocks.filter((b) => b.accountId === s?.accountId).map((b) => b.blockedAccountId));
+  const deleted = lang === 'ar' && db.accounts.some((a) => a.id === 'acc_deleted');
+  const noStudies = !!s && !wantsStudies(db, s.accountId);
+  if (!blocked.size && !deleted && !noStudies) return db;
+  return {
+    ...db,
+    accounts: deleted ? db.accounts.map((a) => (a.id === 'acc_deleted' ? { ...a, name: 'حساب محذوف' } : a)) : db.accounts,
+    workspaces: deleted ? db.workspaces.map((w) => (w.id === 'ws_deleted' ? { ...w, name: 'حساب محذوف' } : w)) : db.workspaces,
+    invitations: db.invitations.filter((i) => !blocked.has(i.fromAccountId) && !(noStudies && i.purpose === 'study' && i.fromAccountId !== s?.accountId)),
+    grants: db.grants.filter((g) => g.status !== 'pending' || !blocked.has(g.approvedBy ?? g.recipientAccountId)),
+  };
+}
+
+const last10 = (phone: string) => phone.replace(/\D/g, '').slice(-10);
+export const samePhone = (a: string, b: string) => last10(a) === last10(b);
+/** An invitation reaches a person by their account, or by their number when they signed up later. */
+export const sentTo = (i: Invitation, me: Account) => i.recipientAccountId === me.id || samePhone(i.recipientContact, me.phone);
+
+/** Consent to store results was withdrawn: nobody else adds anything to the passport. */
+export const mayStore = (db: DB, athleteId: string) => !db.consents.some((c) => c.subjectAthleteId === athleteId && c.purpose === 'data_processing' && c.withdrawnAt);
+/** Not when "May be invited to research studies" was switched off for everyone this person looks after. */
+export function wantsStudies(db: DB, accountId: string): boolean {
+  const c = db.consents.filter((x) => x.purpose === 'research_contact' && controls(db, accountId, x.subjectAthleteId));
+  return !c.length || c.some((x) => !x.withdrawnAt);
+}
+export const STUDY_PARTS: StudyPart[] = ['purpose', 'steps', 'risks', 'benefits', 'privacy', 'contact', 'ethics'];
+export const studyTextOk = (t?: StudyText): t is StudyText => !!t && STUDY_PARTS.every((k) => (t[k] ?? '').trim().length > 2);
+/** People can join while the study is approved and there is something to read. */
+export const studyOpen = (s: Study, day = today().slice(0, 10)) =>
+  (s.status === 'approved' || s.status === 'collecting') && s.approvalFrom <= day && s.approvalTo >= day && (studyTextOk(s.info.en) || studyTextOk(s.info.ar));
+
 export function grantIsLive(g: AccessGrant, at = today()): boolean {
   const d = at.slice(0, 10);
   return g.status === 'active' && !g.revokedAt && g.start <= d && g.expiry >= d;
@@ -63,6 +96,12 @@ function grantCovers(g: AccessGrant, r: PassportRecord): boolean {
   // Clinicians see what their own workspace writes inside the episode the grant names.
   if (g.episodeId && r.episodeId === g.episodeId && r.workspaceId === g.recipientWorkspaceId) return true;
   return false;
+}
+
+/** The author publishes. Lab results of a tester who deleted their account: anyone else in the lab. */
+export function mayPublish(db: DB, s: Session | null, r: PassportRecord): boolean {
+  const m = activeMembership(db, s);
+  return r.authorAccountId === s?.accountId || (r.authorAccountId === 'acc_deleted' && r.source === 'lab' && r.workspaceId === m?.workspaceId && (m.role === 'tester' || m.role === 'lab_admin'));
 }
 
 export type Decision = { ok: true; via: string } | { ok: false; reason: string };
