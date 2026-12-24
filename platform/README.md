@@ -64,7 +64,7 @@ supabase/
     _shared/             the file parser, WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/               seed-from-preview.mjs, make-push-keys.mjs
-  tests/                 database tests (211 role checks), deletion tests and live-mode browser tests
+  tests/                 database tests (212 role checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -127,7 +127,7 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 211 allowed/refused cases across all roles.
+  and checks 212 allowed/refused cases across all roles.
 - `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
   and compares what is left, table by table.
 - `deno test supabase/functions/_shared/` checks the file parser, the WhatsApp message and the push encryption.

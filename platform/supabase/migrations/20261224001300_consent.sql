@@ -103,7 +103,7 @@ begin
     perform app.require(app.study_open(s), 'This study is not open for new participants');
     perform app.require(not exists (select 1 from enrollments e join identity_links l on l.enrollment_id = e.id
       where e.study_id = s.id and l.athlete_id = p_athlete and e.status in ('enrolled','completed')), 'Already in this study');
-    select 'P-' || lpad((coalesce(max(substr(participant_code, 3)::int), 0) + 1)::text, 3, '0') into v_code from enrollments where study_id = s.id and participant_code ~ '^P-\d+$';
+    select 'P-' || app.digits(coalesce(max(substr(participant_code, 3)::int), 0) + 1, 3) into v_code from enrollments where study_id = s.id and participant_code ~ '^P-\d+$';
     insert into enrollments (study_id, participant_code, consent_version, status) values (s.id, v_code, s.protocol_version, 'enrolled') returning id into v_id;
     insert into identity_links (enrollment_id, athlete_id) values (v_id, p_athlete);
   end if;

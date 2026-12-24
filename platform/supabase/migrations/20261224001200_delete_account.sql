@@ -185,6 +185,9 @@ begin
   return v_acc;
 end $$;
 
+-- 7 -> 0007 and 10000 -> 10000. lpad alone cuts longer numbers, so athlete 10,000 would have got number 1000 again.
+create or replace function app.digits(p_n int, p_at_least int) returns text language sql immutable as $$ select lpad(p_n::text, greatest(p_at_least, length(p_n::text)), '0') $$;
+
 -- Accounts are for adults: an athlete is 18 or older, a parent or guardian adds a child of 4 to 17. The app asks the
 -- date of birth; the database now checks it too, to the day.
 create or replace function public.create_passport(p_first text, p_last text, p_dob date, p_sex text, p_sport text, p_relationship text) returns text
@@ -195,7 +198,7 @@ begin
   perform app.require(p_relationship in ('self','guardian'), 'Unknown relationship');
   perform app.require(case p_relationship when 'self' then v_age >= 18 else v_age between 4 and 17 end, 'A parent or guardian adds athletes of 4 to 17; adults create their own account');
   update counters set value = value + 1 where name = 'athlete_code' returning value - 1 into v_n;
-  insert into athletes (code, first_name, last_name, dob, sex, sports) values ('A360-' || lpad(v_n::text, 4, '0'), p_first, p_last, p_dob, p_sex, array[p_sport]) returning id into v_id;
+  insert into athletes (code, first_name, last_name, dob, sex, sports) values ('A360-' || app.digits(v_n, 4), p_first, p_last, p_dob, p_sex, array[p_sport]) returning id into v_id;
   if p_relationship = 'guardian' then v_valid := (p_dob + interval '18 years')::date; end if;
   insert into authorities (athlete_id, controller_account_id, relationship, verified_at, valid_until) values (v_id, app.uid(), p_relationship, current_date, v_valid);
   insert into consents (subject_athlete_id, given_by, purpose, version, granted_at) values (v_id, app.uid(), 'data_processing', '1.0', current_date);

@@ -353,6 +353,11 @@ select test.login('acc_mona', 'm2'); set role authenticated;
 select test.refused($$select create_passport('Too', 'Small', (current_date - interval '4 years' + interval '1 day')::date, 'F', 'squash', 'guardian')$$, 'a child must be 4');
 select test.refused($$select create_passport('Grown', 'Up', (current_date - interval '18 years')::date, 'F', 'squash', 'guardian')$$, 'and not yet 18');
 reset role;
+update counters set value = 10000 where name = 'athlete_code'; set role authenticated;
+create temp table many as select create_passport('Number', 'Ten Thousand', (current_date - interval '9 years')::date, 'F', 'squash', 'guardian') as id;
+reset role;
+select test.ok((select code from athletes where id = (select id from many)) = 'A360-10000', 'athlete number 10,000 gets a number of their own');
+select app.erase_athlete((select id from many));
 
 -- 18. Phone notifications.
 \set key '''BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4'', ''BTBZMqHH6r4Tts7J_aSIgg'''
