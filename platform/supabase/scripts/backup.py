@@ -64,9 +64,9 @@ def read_all():
     users, page = [], 1
     while True:
         got = json.loads(get(f'/auth/v1/admin/users?page={page}&per_page={PAGE}'))['users']
-        users += got
-        if len(got) < PAGE:
+        if not got:
             return tables, users
+        users += got
         page += 1
 
 
