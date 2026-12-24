@@ -13,7 +13,7 @@ which it does not change.
 | Go 1 | Front end: every screen for all roles, English and Arabic, on sample data | Done (this folder) |
 | Go 2 | Back end: database, permission rules enforced in the database, TecnoBody import, PDF reports | Done (22 Dec 2026): `supabase/`, `services/report-pdf/`, live mode in `web/` |
 | App stores | What Apple and Google ask for that needs no store account yet | Done (24 Dec 2026), see "App stores" |
-| Go 3 | Connect to the production hosting account | Database, rules and made-up people are on the real project since 25 Dec 2026, see "The real project". WhatsApp, phone notifications, backups and the TecnoBody file are still to come |
+| Go 3 | Connect to the production hosting account | Database, rules, made-up people and phone sign-in with test numbers are on the real project since 25 Dec 2026, see "The real project". WhatsApp, phone notifications, backups and the TecnoBody file are still to come |
 | Go 4 | Testing | Waiting |
 
 ## Front end (`web/`)
@@ -63,7 +63,7 @@ supabase/
     send-push/           send the waiting phone notifications
     _shared/             the file parser, WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
-  scripts/               seed-from-preview.mjs, make-push-keys.mjs
+  scripts/               seed-from-preview.mjs, make-push-keys.mjs, backup.py (one file with everything, loaded back and compared)
   tests/                 database tests (212 role checks, 44 attack checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
