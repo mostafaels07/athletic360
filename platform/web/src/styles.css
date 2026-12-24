@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--bg:#0b0c0f;--p1:#15171c;--p2:#1e2128;--p3:#262a33;--ln:#2a2e37;--ink:#f3f3f0;--mu:#a3a6ae;--mu2:#6f737c;--ac:#ff3d2e;--ac2:#ff6a5e;--sp:#6fc8ff;--ok:#3ddc84;--bad:#ff5a4d;--warn:#ffc24b;--d:'Barlow Condensed','Cairo',sans-serif;--b:'Inter','Cairo',system-ui,sans-serif;--r:14px}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--b);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+html,body{margin:0;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font-family:var(--b);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
 [dir=rtl] body{font-family:'Cairo','Inter',system-ui,sans-serif}
 a{color:inherit}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -38,7 +38,7 @@ h3{font-size:18px;text-transform:uppercase}
   .main{padding:14px 14px 96px}
   .tabs{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:30;background:rgba(14,15,19,.96);backdrop-filter:blur(10px);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
   .tabs a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;color:var(--mu);text-decoration:none;font-weight:600;min-width:0}
-  .tabs a span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .tabs a span{overflow-wrap:normal;text-align:center;line-height:1.15;max-width:100%}
   .tabs a.on{color:var(--ink)}
   .tabs a.on svg{color:var(--ac)}
   .tabs svg{width:21px;height:21px}
@@ -56,6 +56,7 @@ h3{font-size:18px;text-transform:uppercase}
 .list{display:flex;flex-direction:column}
 .li{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--ln);text-decoration:none}
 .li:last-child{border-bottom:0}
+.li.wrap{flex-wrap:wrap}
 .li.click{cursor:pointer}.li.click:hover{background:rgba(255,255,255,.02)}
 .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--p3);font-weight:700;flex:none;font-size:14px}
 .av.lg{width:56px;height:56px;font-size:20px}
@@ -82,6 +83,14 @@ textarea.in{min-height:90px;resize:vertical}
 .seg button{border:0;background:transparent;padding:7px 12px;border-radius:999px;cursor:pointer;color:var(--mu);font-weight:600;font-size:13px}
 .seg button.on{background:var(--p3);color:var(--ink)}
 
+/* day picker: weeks as rows, so no day is off the side of the screen */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;max-width:560px}
+.days>span{font-size:11px;font-weight:600;color:var(--mu);text-align:center;overflow-wrap:normal}
+.day{appearance:none;border:1px solid var(--ln);background:var(--p2);border-radius:10px;padding:5px 0;min-height:46px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.2;color:var(--mu);min-width:0}
+.day b{font-size:16px;color:var(--ink);line-height:1.1}
+.day.off{opacity:.45}.day:disabled{background:transparent;cursor:not-allowed;opacity:.35}
+.day.on{background:var(--ac);border-color:var(--ac);color:#fff;opacity:1}.day.on b{color:#fff}
+
 /* pills */
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--ln);color:var(--mu);white-space:nowrap}
 .pill.ok{color:var(--ok);border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.07)}
@@ -101,7 +110,8 @@ textarea.in{min-height:90px;resize:vertical}
 .tbl th{text-align:start;color:var(--mu);font-weight:600;font-size:12px;padding:8px 6px;border-bottom:1px solid var(--ln);white-space:nowrap}
 .tbl td{padding:10px 6px;border-bottom:1px solid var(--ln);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:0}
-.scroll{overflow-x:auto}
+.tbl.map{table-layout:fixed}.tbl.map td>b,.tbl.map td>div{display:block;text-align:start;overflow-wrap:anywhere}
+[dir=rtl] .tbl.map td>b,[dir=rtl] .tbl.map td>div{text-align:right}
 
 /* banner, toast, modal */
 .banner{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--p2);border:1px solid var(--ln);font-size:14px}
@@ -145,6 +155,44 @@ textarea.in{min-height:90px;resize:vertical}
 }
 
 [dir=rtl] .dirflip{transform:scaleX(-1)}
+
+/* phones: everything wraps, nothing scrolls sideways. Screen only, so printing and the PDF stay as they are.
+   checks/overflow.cjs opens every screen at phone widths and fails if anything is wider than the phone. */
+@media screen and (max-width:860px){
+  .btn,.pill{white-space:normal}
+  .btn{text-align:center;line-height:1.2}
+  .pill{border-radius:14px}
+  .li{flex-wrap:wrap}
+  .li>.grow{min-width:min(150px,100%)}
+  .li>.btn,.li>.pill{flex:0 1 auto}
+  .li>.grow~.btn:last-child{margin-inline-start:auto}
+  .row.wrap>.grow:not(:empty){min-width:min(150px,100%)}
+  .code{white-space:pre-wrap;overflow-wrap:anywhere}
+}
+@media(max-width:350px){.tabs{padding-inline:1px}.tabs a{font-size:10px;padding-inline:0}}
+@media screen and (max-width:640px){
+  .rp1,.rp2{padding:14px!important}
+  .rp1>.row>.grow{min-width:100%}.rp1>.row>.col{align-items:flex-start!important}
+  .tbl th{white-space:normal}
+  /* One block per row: the test on its own line, its numbers in even columns below (--n of them). */
+  .tbl.stack tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:center;padding:8px 0;border-bottom:1px solid var(--ln)}
+  .tbl.stack tr:last-child{border-bottom:0}
+  .tbl.stack thead tr:last-child{border-bottom:1px solid var(--ln)}
+  .tbl.stack th,.tbl.stack td{border:0;padding:3px 6px;width:auto!important}
+  .tbl.stack tr>:first-child{grid-column:1/-1}
+  .tbl.stack thead tr>:first-child{display:none}
+  .rp-tbl.stack td:nth-child(5),.rp-tbl.stack th:nth-child(5){grid-column:span 2}
+  /* One block per row, each value beside its own heading (data-l). */
+  .tbl.cards thead{display:none}
+  .tbl.cards,.tbl.cards tbody{display:block}
+  .tbl.cards tr{display:block;padding:10px 6px;border-bottom:1px solid var(--ln)}
+  .tbl.cards tr:last-child{border-bottom:0}
+  .tbl.cards td{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:end}
+  .tbl.cards td:empty{display:none}
+  .tbl.cards td[data-l]::before{content:attr(data-l);color:var(--mu);font:600 12px/1.3 var(--b);text-align:start;direction:inherit}
+  .tbl.cards td:not([data-l]){text-align:start;font-weight:700}
+  .tbl.cards td>.row{flex:0 1 150px}
+}
 
 /* report page 2 */
 .rp2 .rp-head{margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid #ff3d2e}

@@ -20,7 +20,7 @@ await click('Sheikh Zayed'); ok(/View only/.test(await main()) && !(await p.getB
 // the day of Salma's booking
 const sb = async () => { const d = await db(); const x = d.bookings.find((q) => q.id === 'bk2'); return { b: x, s: d.slots.find((q) => q.id === x.slotId) }; };
 const label = (iso) => new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' }).replace(',', '');
-const s0 = await sb(); await p.locator('main button.btn.sm', { hasText: new RegExp(label(s0.s.start).replace(/ /g, ',? ')) }).first().click(); await p.waitForTimeout(80);
+const s0 = await sb(); await p.getByRole('button', { name: new RegExp(label(s0.s.start).replace(/ /g, ',? ')) }).first().click(); await p.waitForTimeout(80);
 ok(/Salma Farid/.test(await main()), 'sees who is booked');
 await click('Block time'); await p.locator('.modal input.in').last().fill('Device repair'); ok(/3 slots will close/.test(await p.locator('.modal').innerText()) && /booked people/.test(await p.locator('.modal').innerText()), 'blocking a day says what closes and who is booked'); await shot('block');
 await p.locator('.modal .btn.pri').click(); await p.waitForTimeout(100); ok(await p.locator('[data-stuck]').count() === 1, 'people booked in the blocked day are listed'); await shot('blocked');

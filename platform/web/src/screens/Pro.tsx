@@ -97,7 +97,7 @@ export function AthleteView({ id }: { id?: string }) {
       )}
 
       {last && (
-        <div className="card scroll" style={{ padding: 6 }}>
+        <div className="card" style={{ padding: 6 }}>
           <div className="row sb" style={{ padding: '6px 6px 0' }}><h3>{s.tr('Latest shared test', 'آخر اختبار متشارك')} · {last.label}</h3><span className="xs mu">{fmtDate(last.date, s.lang)}</span></div>
           <table className="tbl">
             <tbody>{last.values!.filter((v) => !v.side).map((v) => { const mm = metric(v.metric); const pv = prev?.values?.find((x) => x.metric === v.metric && !x.side); return (
@@ -323,7 +323,7 @@ export function EpisodeView({ id }: { id?: string }) {
         <div className="col">
           <div className="card">
             <h3>{s.tr('Summary for the athlete', 'ملخص للرياضي')}</h3>
-            {summaries.map((r) => <div key={r.id} style={{ marginBottom: 10 }}><div className="row sb"><b>{r.label} · {r.title}</b><Visibility r={r} /></div><p className="sm" style={{ marginBottom: 0 }}>{r.text}</p></div>)}
+            {summaries.map((r) => <div key={r.id} style={{ marginBottom: 10 }}><div className="row sb wrap"><b>{r.label} · {r.title}</b><Visibility r={r} /></div><p className="sm" style={{ marginBottom: 0 }}>{r.text}</p></div>)}
             {canWrite && <div className="col"><textarea className="in" placeholder={s.tr('Plain-language summary the athlete can share with a coach', 'ملخص بلغة بسيطة الرياضي يقدر يشاركه مع المدرب')} value={sum} onChange={(ev) => setSum(ev.target.value)} /><button className="btn pri" disabled={!sum} onClick={async () => { const r = await s.addRecord({ athleteId: e.athleteId, type: 'summary', title: s.tr('Return-to-training summary', 'ملخص العودة للتدريب'), text: sum, episodeId: e.id }); if (r) await s.publishRecord(r); setSum(''); s.say(s.tr('Summary released to the athlete. Your notes stay private.', 'الملخص اتنشر للرياضي. ملاحظاتك بتفضل خاصة.')); }}>{s.tr('Release summary', 'انشر الملخص')}</button></div>}
           </div>
           {mine && e.status === 'open' && <button className="btn" onClick={() => setClosing(true)}>{s.tr('Close episode', 'اقفل الحلقة')}</button>}
@@ -367,10 +367,10 @@ export function RehabSchedule() {
     <div className="col">
       <h1>{s.tr('Appointments', 'المواعيد')}</h1>
       <div className="banner"><Icon n="lock" s={16} />{s.tr('Reception sees names, times and clinicians only. Clinical records are visible to the treating clinician.', 'الاستقبال بيشوف الأسماء والمواعيد والأخصائيين بس. السجلات العلاجية بيشوفها الأخصائي المعالج.')}</div>
-      <div className="card scroll" style={{ padding: 6 }}>
-        <table className="tbl">
+      <div className="card" style={{ padding: 6 }}>
+        <table className="tbl cards">
           <thead><tr><th>{s.tr('When', 'إمتى')}</th><th>{s.tr('Athlete', 'الرياضي')}</th><th>{s.tr('Clinician', 'الأخصائي')}</th><th></th></tr></thead>
-          <tbody>{appts.map((x) => { const a = s.db.athletes.find((y) => y.id === x.e.athleteId)!; return <tr key={x.id}><td>{fmtDate(x.at, s.lang, false)} · {fmtTime(x.at, s.lang)}</td><td>{aName(a, s.lang)}</td><td>{s.db.accounts.find((y) => y.id === x.e.clinicianAccountId)?.name}</td><td><Pill k="ok">{s.tr('confirmed', 'مؤكد')}</Pill></td></tr>; })}</tbody>
+          <tbody>{appts.map((x) => { const a = s.db.athletes.find((y) => y.id === x.e.athleteId)!; return <tr key={x.id}><td>{fmtDate(x.at, s.lang, false)} · {fmtTime(x.at, s.lang)}</td><td data-l={s.tr('Athlete', 'الرياضي')}>{aName(a, s.lang)}</td><td data-l={s.tr('Clinician', 'الأخصائي')}>{s.db.accounts.find((y) => y.id === x.e.clinicianAccountId)?.name}</td><td><Pill k="ok">{s.tr('confirmed', 'مؤكد')}</Pill></td></tr>; })}</tbody>
         </table>
       </div>
       <div className="card"><h3>{s.tr('Treating clinicians', 'الأخصائيين المعالجين')}</h3>{clinicians.map((c) => <div key={c.id} className="li"><Av name={s.db.accounts.find((y) => y.id === c.accountId)?.name ?? ''} /><div className="grow">{s.db.accounts.find((y) => y.id === c.accountId)?.name}<div className="xs mu">{s.tr(...ROLE_LABEL[c.role])}</div></div></div>)}</div>

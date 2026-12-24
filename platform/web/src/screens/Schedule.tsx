@@ -2,14 +2,28 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL, activeMembership } from '../data/access';
-import { addDays, cairoDay, cairoTime, cairoToUtc, free, managesSchedule, overlaps, timesFor } from '../data/schedule';
+import { addDays, cairoDay, cairoTime, cairoToUtc, free, managesSchedule, overlaps, timesFor, weekday } from '../data/schedule';
 import type { Booking, Location, Role, ScheduleRule, Slot } from '../data/types';
 import { Av, Empty, Icon, Modal, Pill, aName, fmtDate, fmtDay, fmtTime } from '../ui/ui';
 import { OpenReports } from './Safety';
 
 const DAYS: [string, string][] = [['Sunday', 'الأحد'], ['Monday', 'الاثنين'], ['Tuesday', 'الثلاثاء'], ['Wednesday', 'الأربعاء'], ['Thursday', 'الخميس'], ['Friday', 'الجمعة'], ['Saturday', 'السبت']];
 const WEEK = [6, 0, 1, 2, 3, 4, 5]; // the week starts on Saturday in Egypt
-const dayLabel = (d: string, l: 'en' | 'ar') => fmtDay(d + 'T12:00:00Z', l);
+
+/** Days as a small calendar, one week per row. Days with nothing open are faded, and can only be picked with closedToo. */
+export function DayPicker({ from, to, value, open, closedToo, onChange }: { from: string; to: string; value: string; open(day: string): boolean; closedToo?: boolean; onChange(day: string): void }) {
+  const s = useStore();
+  const days: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  return (
+    <div className="days" role="group" aria-label={s.tr('Day', 'اليوم')}>
+      {WEEK.map((d) => <span key={d} aria-hidden="true">{s.lang === 'ar' ? DAYS[d][1].replace(/^ال/, '') : DAYS[d][0].slice(0, 3)}</span>)}
+      {days.map((d, i) => { const at = d + 'T12:00:00Z', on = open(d); const [n, month] = fmtDate(d, s.lang, false).split(' '); return (
+        <button key={d} data-day={d} className={`day ${d === value ? 'on' : ''} ${on ? '' : 'off'}`} style={i ? undefined : { gridColumnStart: WEEK.indexOf(weekday(d)) + 1 }} disabled={!on && !closedToo} aria-pressed={d === value} aria-label={fmtDay(at, s.lang)} onClick={() => onChange(d)}><b>{n}</b>{month}</button>
+      ); })}
+    </div>
+  );
+}
 
 export function LocationTabs({ value, onChange, list }: { value: string; onChange(id: string): void; list: Location[] }) {
   const s = useStore();
@@ -35,7 +49,6 @@ export function Schedule() {
   const blocks = s.db.scheduleBlocks.filter((b) => b.locationId === loc.id && !b.removedAt && Date.parse(b.end) > now).sort((a, b) => (a.start < b.start ? -1 : 1));
   const live = (x: Slot) => s.db.bookings.filter((b) => b.slotId === x.id && b.status === 'confirmed');
   const stuck = slots.filter((x) => x.blocked).flatMap((x) => live(x).map((b) => ({ b, x })));
-  const days = Array.from({ length: (rule?.weeksAhead ?? 4) * 7 + 1 }, (_, i) => addDays(first, i));
   const bosses = s.db.scheduleManagers.filter((x) => x.locationId === loc.id && !x.end).map((x) => s.db.accounts.find((a) => a.id === x.accountId)?.name).filter(Boolean);
   const allDay = blocks.find((b) => Date.parse(b.start) <= Date.parse(cairoToUtc(day, '00:00')) && Date.parse(b.end) >= Date.parse(cairoToUtc(addDays(day, 1), '00:00')));
   const person = (b: Booking, x: Slot, when?: boolean) => { const a = s.db.athletes.find((y) => y.id === b.athleteId); if (!a) return null; return (
@@ -57,9 +70,7 @@ export function Schedule() {
         <p className="sm mu" style={{ marginTop: 0 }}>{can ? s.tr('Their bookings stand until you move or cancel them. They are told either way.', 'حجوزاتهم زي ما هي لحد ما تنقلها أو تلغيها، وهيتبلغوا في الحالتين.') : s.tr('Waiting for the person in charge to move or cancel them.', 'مستنيين المسؤول ينقلهم أو يلغيهم.')}</p>
         {stuck.map(({ b, x }) => person(b, x, true))}
       </div>}
-      <div className="row" style={{ overflowX: 'auto', paddingBottom: 6 }}>{days.map((d) => { const n = slots.filter((x) => cairoDay(x.start) === d); return (
-        <button key={d} className={`btn sm ${day === d ? 'pri' : ''}`} style={{ opacity: n.some((x) => !x.blocked) || day === d ? 1 : 0.5 }} onClick={() => setDay(d)}>{dayLabel(d, s.lang)}</button>
-      ); })}</div>
+      <DayPicker from={first} to={addDays(first, (rule?.weeksAhead ?? 4) * 7)} value={day} open={(d) => slots.some((x) => !x.blocked && cairoDay(x.start) === d)} closedToo onChange={setDay} />
       {onDay.map((x) => { const bk = live(x); const own = blocks.find((b) => overlaps(x, Date.parse(b.start), Date.parse(b.end))); return (
         <div key={x.id} className="card" data-slot={cairoTime(x.start)} style={{ padding: '12px 14px' }}>
           <div className="row wrap">
@@ -107,7 +118,7 @@ function Hours({ loc, rule, onClose }: { loc: string; rule?: ScheduleRule; onClo
       <div className="col" style={{ gap: 6 }}>{WEEK.map((d) => { const h = r.hours[String(d)]; return (
         <div key={d} className="row wrap" style={{ minHeight: 48 }}>
           <label className="row grow" style={{ minWidth: 120, cursor: 'pointer' }}><input type="checkbox" checked={!!h} style={{ width: 18, height: 18, accentColor: 'var(--ac)' }} onChange={(e) => set(d, e.target.checked ? { from: '16:00', to: '20:30' } : undefined)} />{s.tr(...DAYS[d])}</label>
-          {h ? <div className="row" dir="ltr" style={{ gap: 6 }}><input className="in" style={{ width: 142, padding: '11px 8px' }} type="time" aria-label={`${DAYS[d][0]} from`} value={h.from} onChange={(e) => set(d, { ...h, from: e.target.value })} /><span>–</span><input className="in" style={{ width: 142, padding: '11px 8px' }} type="time" aria-label={`${DAYS[d][0]} to`} value={h.to} onChange={(e) => set(d, { ...h, to: e.target.value })} /></div> : <span className="sm mu">{s.tr('Closed', 'مقفول')}</span>}
+          {h ? <div className="row" dir="ltr" style={{ gap: 6 }}><input className="in" style={{ flex: '0 1 142px', minWidth: 0, padding: '11px 6px' }} type="time" aria-label={`${DAYS[d][0]} from`} value={h.from} onChange={(e) => set(d, { ...h, from: e.target.value })} /><span>–</span><input className="in" style={{ flex: '0 1 142px', minWidth: 0, padding: '11px 6px' }} type="time" aria-label={`${DAYS[d][0]} to`} value={h.to} onChange={(e) => set(d, { ...h, to: e.target.value })} /></div> : <span className="sm mu">{s.tr('Closed', 'مقفول')}</span>}
         </div>
       ); })}</div>
       <div className="hr" />

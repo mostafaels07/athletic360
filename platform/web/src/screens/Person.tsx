@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { controlledAthletes, ROLE_LABEL, sentTo, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
 import { cairoDay, free } from '../data/schedule';
-import { LocationTabs } from './Schedule';
+import { DayPicker, LocationTabs } from './Schedule';
 import { ReportActions } from './ReportActions';
 import { ReportProblem } from './Safety';
 import { MyStudies, StudyInvite } from './Study';
@@ -156,8 +156,8 @@ export function Passport() {
       {ts.length > 0 && (
         <div className="sec">
           <h2>{s.tr('Progress by test', 'التقدم في كل اختبار')}</h2>
-          <div className="scroll card" style={{ padding: 6 }}>
-            <table className="tbl">
+          <div className="card" style={{ padding: 6 }}>
+            <table className="tbl stack" style={{ '--n': Math.min(ts.length, 4) + 1 } as CSSProperties}>
               <thead><tr><th>{s.tr('Test', 'الاختبار')}</th>{ts.slice(-4).map((t) => <th key={t.id}><a href={`#/record/${t.id}`}>{t.label}</a><div className="xs">{fmtDate(t.date, s.lang, false)}</div></th>)}<th>{s.tr('Trend', 'الاتجاه')}</th></tr></thead>
               <tbody>
                 {keys.map((k) => {
@@ -224,7 +224,7 @@ export function RecordView({ id }: { id?: string }) {
       </dl>
       {r.text && <div className="card"><p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{r.text}</p></div>}
       {r.values && r.values.length > 0 && (
-        <div className="card scroll" style={{ padding: 6 }}>
+        <div className="card" style={{ padding: 6 }}>
           <table className="tbl">
             <thead><tr><th>{s.tr('Measure', 'القياس')}</th><th>{s.tr('Result', 'النتيجة')}</th>{prevTest && <th>{s.tr('Change since', 'التغيير من')} {prevTest.label}</th>}</tr></thead>
             <tbody>{r.values.map((v, i) => { const m = metric(v.metric); const pv = prevTest?.values?.find((x) => x.metric === v.metric && x.side === v.side); return (
@@ -541,7 +541,7 @@ export function Book() {
           <h3>{s.tr('2. Pick a place and a time', '٢. اختار المكان والميعاد')}</h3>
           <LocationTabs list={labs} value={loc?.id ?? ''} onChange={(l) => { setLab(l); setDay(''); setSlot(''); }} />
           {!loc && <Empty>{s.tr('No times are open right now. Please check again soon.', 'مفيش مواعيد مفتوحة دلوقتي. جرب تاني قريب.')}</Empty>}
-          <div className="row" style={{ overflowX: 'auto', paddingBottom: 4 }}>{days.map((d) => <button key={d} className={`btn sm ${curDay === d ? 'pri' : ''}`} onClick={() => { setDay(d); setSlot(''); }}>{fmtDay(d + 'T12:00:00Z', s.lang)}</button>)}</div>
+          {days.length > 0 && <DayPicker from={days[0]} to={days[days.length - 1]} value={curDay} open={(d) => days.includes(d)} onChange={(d) => { setDay(d); setSlot(''); }} />}
           <div className="grid g3">
             {open.filter((x) => cairoDay(x.start) === curDay).map((x) => { const full = x.booked >= x.capacity; return (
               <button key={x.id} disabled={full} className={`card ${slot === x.id ? 'hi' : ''}`} style={{ cursor: full ? 'not-allowed' : 'pointer', opacity: full ? 0.45 : 1, textAlign: 'start' }} onClick={() => setSlot(x.id)}>
