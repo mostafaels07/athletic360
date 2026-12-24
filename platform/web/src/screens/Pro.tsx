@@ -54,7 +54,8 @@ export function AthleteView({ id }: { id?: string }) {
   const { openAthlete } = s;
   useEffect(() => { if (a) openAthlete(a.id); }, [a?.id, openAthlete]);
   if (!a) return <Empty>{s.tr('Athlete not found.', 'اللاعب مش موجود.')}</Empty>;
-  const inRoster = rosterFor(s.db, s.session).some((r) => r.athlete.id === a.id) || m.role === 'tester' || m.role === 'lab_admin';
+  const lab = m.role === 'tester' || m.role === 'lab_admin'; // sees the lab's own measurements without asking (canRead)
+  const inRoster = lab || rosterFor(s.db, s.session).some((r) => r.athlete.id === a.id);
   if (!inRoster) return <div className="col"><Back to="/" /><div className="banner ac"><Icon n="lock" />{s.tr('This athlete is not linked to your workspace.', 'اللاعب ده مش مربوط بمساحة العمل بتاعتك.')}</div></div>;
   const recs = visibleRecords(s.db, s.session, a.id);
   const grants = liveGrantsFor(s.db, s.session, a.id);
@@ -64,7 +65,7 @@ export function AthleteView({ id }: { id?: string }) {
   const tests = recs.filter((r) => r.type === 'test_result').sort((x, y) => (x.date < y.date ? -1 : 1));
   const last = tests[tests.length - 1], prev = tests[tests.length - 2];
   const can = (x: GrantAction) => !!canDo(s.db, s.session, a.id, x);
-  const back = m.role === 'tester' ? '/results' : '/';
+  const back = lab ? '/results' : '/';
 
   return (
     <div className="col">
@@ -73,7 +74,7 @@ export function AthleteView({ id }: { id?: string }) {
         <Av name={`${a.firstName} ${a.lastName}`} lg />
         <div className="grow"><div className="xs mu">{a.code} · {ageGroup(a.dob)} · {a.sports.map((x) => sport(x, s.lang)).join(', ')}</div><h1>{aName(a, s.lang)}</h1></div>
         <div className="row wrap">
-          {m.role !== 'tester' && <button className="btn" onClick={() => setReq(true)}><Icon n="share" s={16} />{s.tr('Request access', 'اطلب صلاحية')}</button>}
+          {!lab && <button className="btn" onClick={() => setReq(true)}><Icon n="share" s={16} />{s.tr('Request access', 'اطلب صلاحية')}</button>}
           {can('write_goal') && <button className="btn" onClick={() => setWrite('goal')}><Icon n="target" s={16} />{s.tr('Add goal', 'ضيف هدف')}</button>}
           {can('write_training_note') && <button className="btn" onClick={() => setWrite('training_note')}><Icon n="doc" s={16} />{s.tr('Training note', 'ملاحظة تدريب')}</button>}
           {can('write_training_note') && <button className="btn" onClick={() => setWrite('progress_update')}><Icon n="arrow" s={16} />{s.tr('Publish update', 'انشر تحديث')}</button>}
@@ -85,7 +86,7 @@ export function AthleteView({ id }: { id?: string }) {
         <h3>{s.tr('Your access', 'صلاحيتك')}</h3>
         {grants.length ? grants.map((g) => (
           <div key={g.id} className="sm" style={{ marginBottom: 6 }}><Pill k="ok" dot>{s.tr('Active', 'سارية')}</Pill> {g.purpose} · {g.actions.map((x) => s.tr(...ACTION_LABEL[x])).join(', ')} · {s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div>
-        )) : <p className="sm mu" style={{ margin: 0 }}>{m.role === 'tester' ? s.tr('Lab staff see the lab measurements they produce.', 'فريق المعمل بيشوف القياسات اللي بيعملها.') : s.tr('No active access. Request the items you need; the athlete or guardian decides.', 'مفيش صلاحية سارية. اطلب العناصر اللي محتاجها، والرياضي أو ولي الأمر هو اللي بيقرر.')}</p>}
+        )) : <p className="sm mu" style={{ margin: 0 }}>{lab ? s.tr('You see every result the lab measured. What coaches and clinicians write is not shown to the lab.', 'بتشوف كل النتايج اللي المعمل قاسها. اللي بيكتبه المدربين والأخصائيين مش بيظهر للمعمل.') : s.tr('No active access. Request the items you need; the athlete or guardian decides.', 'مفيش صلاحية سارية. اطلب العناصر اللي محتاجها، والرياضي أو ولي الأمر هو اللي بيقرر.')}</p>}
         {pending.map((g) => <div key={g.id} className="sm"><Pill k="warn" dot>{s.tr('Pending', 'في الانتظار')}</Pill> {g.purpose}</div>)}
       </div>
 
@@ -98,7 +99,7 @@ export function AthleteView({ id }: { id?: string }) {
 
       {last && (
         <div className="card" style={{ padding: 6 }}>
-          <div className="row sb" style={{ padding: '6px 6px 0' }}><h3>{s.tr('Latest shared test', 'آخر اختبار متشارك')} · {last.label}</h3><span className="xs mu">{fmtDate(last.date, s.lang)}</span></div>
+          <div className="row sb" style={{ padding: '6px 6px 0' }}><h3>{lab ? s.tr('Latest test', 'آخر اختبار') : s.tr('Latest shared test', 'آخر اختبار متشارك')} · {last.label}</h3><span className="xs mu">{fmtDate(last.date, s.lang)}</span></div>
           <table className="tbl">
             <tbody>{last.values!.filter((v) => !v.side).map((v) => { const mm = metric(v.metric); const pv = prev?.values?.find((x) => x.metric === v.metric && !x.side); return (
               <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td><span className="num" style={{ fontSize: 19 }}>{fmtVal(v.metric, v.value)}</span> <span className="xs mu">{mm.unit}</span></td><td>{pv && <Delta from={pv.value} to={v.value} better={mm.better} unit={mm.unit} k={v.metric} />}</td></tr>
