@@ -36,7 +36,7 @@ const ins = (table, rows, map = (r) => r, cols) => {
 // Phones as the real system keeps them: digits only in Supabase Auth, +20... in our tables.
 const digits = (p) => p.replace(/\D/g, '');
 // Auth users (phone sign-in) behind each demo account.
-for (const a of db.accounts) lines.push(`insert into auth.users (id, phone) values ('${uuidFor(a.id)}', ${q(digits(a.phone))}) on conflict do nothing;`);
+for (const a of db.accounts) lines.push(`insert into auth.users (id, phone, phone_confirmed_at) values ('${uuidFor(a.id)}', ${q(digits(a.phone))}, now()) on conflict do nothing;`);
 ins('accounts', db.accounts, (a) => ({ ...a, phone: '+' + digits(a.phone), authUserId: uuidFor(a.id) }));
 ins('workspaces', db.workspaces);
 ins('memberships', db.memberships);

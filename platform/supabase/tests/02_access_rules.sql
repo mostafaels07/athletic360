@@ -162,7 +162,7 @@ select test.login('acc_aya', 'm13'); set role authenticated;
 select test.ok(not exists (select 1 from accounts where id in ('acc_salma', 'acc_mona', 'acc_omar')) and not exists (select 1 from workspaces where kind = 'personal' and id <> 'ws_deleted' and id <> all (select workspace_id from memberships where account_id = 'acc_aya')), 'researcher cannot read participants'' names');
 reset role;
 -- A stranger who has only just registered.
-insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000001', '201005559999');   -- digits only, as Supabase Auth keeps it
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-4000-8000-000000000001', '201005559999', now());   -- digits only, as Supabase Auth keeps it
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', false); set role authenticated;
 select test.ok((select count(*) from accounts a where a.id <> 'acc_deleted' and not exists (select 1 from memberships m where m.account_id = a.id and m.role in ('coach','clinician','admin'))) = 0, 'before making an account, a stranger reads professionals'' names only', (select string_agg(id, ',' order by id) from accounts));
 select create_account('New Person', 'guardian');
@@ -191,7 +191,7 @@ select test.login((select id from accounts where name = 'New Person'), (select a
 select test.ok((select count(*) from invitations where note like 'format %') = 6, 'the invited person can read those invitations');
 select test.ok(not exists (select 1 from invitations where note = 'before they register'), 'and not one sent to another number');
 reset role;
-insert into auth.users (id, phone) values ('00000000-0000-4000-8000-000000000002', '971501234567');
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-4000-8000-000000000002', '971501234567', now());
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', false); set role authenticated;
 select create_account('Dubai Person', 'self');
 select test.ok((select phone from my_account()) = '+971501234567', 'a number from another country keeps its own code', (select phone from my_account()));
@@ -542,7 +542,7 @@ select test.ok(test.traces(array['acc_karim', 'acc_khaled', 'acc_omar', 'ath_oma
 select test.ok((select count(*) from audit where action = 'delete' and actor_account_id = 'acc_deleted') = 8, 'the log keeps one line per deletion, without a person');
 select test.ok(not exists (select * from test.missing_names()), 'everyone who is left still reads every name on their screens', (select string_agg(persona || ' ' || what, '; ') from test.missing_names()));
 -- The same phone number can start again.
-insert into auth.users (id, phone) values ('00000000-0000-4000-8000-0000000000aa', '201225550131');
+insert into auth.users (id, phone, phone_confirmed_at) values ('00000000-0000-4000-8000-0000000000aa', '201225550131', now());
 select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000aa', false); set role authenticated;
 select test.ok(create_account('Mona Adel', 'guardian') is not null, 'the same phone number can open a new, empty account');
 select test.ok((select count(*) from athletes) = 0 and (select count(*) from notifications) = 0, 'and finds nothing of the old one');

@@ -13,7 +13,7 @@ which it does not change.
 | Go 1 | Front end: every screen for all roles, English and Arabic, on sample data | Done (this folder) |
 | Go 2 | Back end: database, permission rules enforced in the database, TecnoBody import, PDF reports | Done (22 Dec 2026): `supabase/`, `services/report-pdf/`, live mode in `web/` |
 | App stores | What Apple and Google ask for that needs no store account yet | Done (24 Dec 2026), see "App stores" |
-| Go 3 | Connect to the production hosting account | Waiting |
+| Go 3 | Connect to the production hosting account | Database, rules and made-up people are on the real project since 25 Dec 2026, see "The real project". WhatsApp, phone notifications, backups and the TecnoBody file are still to come |
 | Go 4 | Testing | Waiting |
 
 ## Front end (`web/`)
@@ -197,6 +197,15 @@ bucket (the migration does it), set the app's config (`siteUrl` too, once the we
 first head office account with `select app.add_staff('+20...', 'ws_lab', 'lab_admin');` in the SQL editor.
 Check on the real project that *Delete my account* also removes the sign-in (`auth.users`), and keep backups no longer
 than the 30 days that the app and the website promise.
+
+## The real project
+
+Supabase project **Athlete 360** (`zqshghqlzyyxyajllizh`, Frankfurt, free plan), with made-up people only for now.
+- `web/scripts/publish.mjs` writes both pages after `npm run build`: `platform/` on sample data and `platform/live/` on this database.
+- The migrations are recorded in `supabase_migrations.schema_migrations` under their file names, so `supabase db push` adds only new ones.
+- The seed was loaded there for testing. Remove its people, and the test phone numbers in Authentication, before the first real athlete.
+- Both database test files also pass there, run inside a transaction that is undone at the end. (One notification check
+  needs separate transactions, because `now()` stands still inside one.)
 
 ## Security
 
