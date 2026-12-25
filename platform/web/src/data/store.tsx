@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { seed } from './seed';
 import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
 import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
-import { activeMembership, controls, canRead, canDo, mayPublish, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
+import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
 import { showDemoNews } from './push';
 
@@ -177,6 +177,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (accountId === 'acc_deleted' || d.accountBlocks.some((b) => b.accountId === accountId && b.blockedAccountId === from)) return;
       d.notifications.unshift({ id: uid('n'), accountId, at: today(), text, textAr, read: false, link, fromAccountId: from, athleteId });
     };
+    const tellFamily = (d: DB, athleteId: string, text: string, textAr: string) => {
+      d.authorities.filter((a) => a.athleteId === athleteId && controls(d, a.controllerAccountId, athleteId)).forEach((a) => notify(d, a.controllerAccountId, text, textAr, '/access', athleteId));
+    };
+    const tellFamilyAccess = (d: DB, g: AccessGrant) => tellFamily(d, g.athleteId,
+      `The Athlete 360° lab gave ${name(g.recipientAccountId)} access to ${athleteName(g.athleteId)}'s passport until ${g.expiry}. You can end it any time.`,
+      `معمل Athlete 360° إدى ${name(g.recipientAccountId)} صلاحية على جواز ${athleteName(g.athleteId)} حتى ${g.expiry}. تقدر تنهيها في أي وقت.`);
     const headOffice = (d: DB) => [...new Set(d.memberships.filter((x) => x.role === 'lab_admin' && x.status === 'active').map((x) => x.accountId))];
     const mayRun = (locationId?: string) => {
       if (locationId && managesSchedule(db, session, locationId)) return true;
@@ -253,26 +259,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       approveRequest(grantId, opts) {
         mutate((d) => {
           const g = d.grants.find((x) => x.id === grantId);
-          if (!g || !controls(d, session!.accountId, g.athleteId)) return;
+          if (!g || g.status !== 'pending' || !mayShare(d, session, g.athleteId) || (labTeam(d, session) && blockedByFamily(d, g.athleteId, g.recipientAccountId))) return;
           Object.assign(g, { status: 'active', itemIds: opts.itemIds, expiry: opts.expiry, actions: opts.actions.filter((a) => a !== 'read_new_tests' || opts.actions.includes('read_new_tests')), approvedBy: session!.accountId, start: day() });
           d.invitations.filter((i) => i.grantId === grantId && i.status === 'pending').forEach((i) => { i.status = 'accepted'; i.usedAt = today(); });
-          notify(d, g.recipientAccountId, `${athleteName(g.athleteId)} approved your request (${opts.itemIds.length} items until ${opts.expiry}).`, `${athleteName(g.athleteId)} وافق على طلبك (${opts.itemIds.length} عناصر حتى ${opts.expiry}).`);
+          notify(d, g.recipientAccountId, `${athleteName(g.athleteId)}: your request was approved (${opts.itemIds.length} items until ${opts.expiry}).`, `${athleteName(g.athleteId)}: طلبك اتوافق عليه (${opts.itemIds.length} عناصر حتى ${opts.expiry}).`);
+          if (labTeam(d, session)) tellFamilyAccess(d, g);
           audit(d, { action: 'approve', targetType: 'grant', targetId: grantId, athleteId: g.athleteId });
         });
       },
       declineRequest(grantId) {
         mutate((d) => {
           const g = d.grants.find((x) => x.id === grantId);
-          if (!g || !controls(d, session!.accountId, g.athleteId)) return;
+          if (!g || g.status !== 'pending' || !mayShare(d, session, g.athleteId)) return;
           g.status = 'declined';
           d.invitations.filter((i) => i.grantId === grantId).forEach((i) => { i.status = 'declined'; i.usedAt = today(); });
-          notify(d, g.recipientAccountId, `${athleteName(g.athleteId)} declined your request.`, `${athleteName(g.athleteId)} رفض طلبك.`);
+          notify(d, g.recipientAccountId, `${athleteName(g.athleteId)}: your request was declined.`, `${athleteName(g.athleteId)}: طلبك اترفض.`);
           audit(d, { action: 'decline', targetType: 'grant', targetId: grantId, athleteId: g.athleteId });
         });
       },
       offerGrant(input) {
+        if (labTeam(db, session) && blockedByFamily(db, input.athleteId, input.recipientAccountId)) { setToast(tr('Not allowed: the athlete or guardian blocked this person', 'غير مسموح: الرياضي أو ولي الأمر عمل حظر للشخص ده')); return Promise.resolve(null); }
         const g: AccessGrant = { id: uid('g'), ...input, start: day(), approvedBy: session!.accountId, status: 'pending', onwardSharing: false };
         mutate((d) => {
+          if (labTeam(d, session)) { // the lab team gives access at once, and the family is told
+            if (blockedByFamily(d, g.athleteId, g.recipientAccountId)) return;
+            g.status = 'active'; d.grants.push(g);
+            notify(d, g.recipientAccountId, `The Athlete 360° lab gave you access to ${athleteName(g.athleteId)}'s passport until ${g.expiry}.`, `معمل Athlete 360° إداك صلاحية على جواز ${athleteName(g.athleteId)} حتى ${g.expiry}.`);
+            tellFamilyAccess(d, g);
+            audit(d, { action: 'approve', targetType: 'grant', targetId: g.id, athleteId: g.athleteId, reason: 'Given by the lab team' });
+            return;
+          }
           if (!controls(d, session!.accountId, input.athleteId)) return;
           d.grants.push(g);
           const acc = d.accounts.find((a) => a.id === input.recipientAccountId)!;
@@ -295,10 +311,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       revokeGrant(grantId) {
         mutate((d) => {
           const g = d.grants.find((x) => x.id === grantId);
-          if (!g || !controls(d, session!.accountId, g.athleteId)) return;
+          if (!g || !mayShare(d, session, g.athleteId)) return;
           g.status = 'revoked'; g.revokedAt = today();
           d.invitations.filter((i) => i.grantId === grantId && i.status === 'pending').forEach((i) => { i.status = 'revoked'; });
           notify(d, g.recipientAccountId, `Access to ${athleteName(g.athleteId)}'s passport has ended.`, `انتهت صلاحية الوصول لجواز ${athleteName(g.athleteId)}.`);
+          if (labTeam(d, session)) tellFamily(d, g.athleteId, `The Athlete 360° lab ended ${name(g.recipientAccountId)}'s access to ${athleteName(g.athleteId)}'s passport.`, `معمل Athlete 360° أنهى صلاحية ${name(g.recipientAccountId)} على جواز ${athleteName(g.athleteId)}.`);
           audit(d, { action: 'revoke', targetType: 'grant', targetId: grantId, athleteId: g.athleteId });
         });
       },

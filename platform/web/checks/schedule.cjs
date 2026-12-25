@@ -14,7 +14,7 @@ const click = async (n, scope = p) => { await scope.getByRole('button', { name: 
 const wide = async (n) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), n + ': nothing runs off the screen');
 
 // Khaled runs New Cairo only
-await as('Khaled Rizk'); ok(await p.locator('nav.tabs a').count() === 4 && !/Publish|Import/.test(await p.locator('nav.tabs').innerText()), 'location manager has logistics only, no results');
+await as('Khaled Rizk'); ok(await p.locator('nav.tabs a').count() === 5 && !/Publish|Import/.test(await p.locator('nav.tabs').innerText()), 'reception and location managers see everything but do not publish or import');
 await go('/schedule'); ok(/You run this schedule/.test(await main()), 'Khaled runs New Cairo'); await wide('schedule'); await shot('sched');
 await click('Sheikh Zayed'); ok(/View only/.test(await main()) && !(await p.getByRole('button', { name: 'Block time' }).count()), 'and can only look at Sheikh Zayed'); await click('New Cairo');
 // the day of Salma's booking

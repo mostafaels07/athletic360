@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Ctx, type ImportRow, type Lang, type Store } from './store';
 import { setting, supabase } from './backend';
 import type { DeletionPlan } from './deletion';
-import { ACTION_TABLES, ALL_TABLES, emptyDb, loadMe, loadTables, missingAthlete, toCamel, type Table } from './load';
+import { ACTION_TABLES, ALL_TABLES, LAB_ROLES, emptyDb, loadMe, loadTables, missingAthlete, toCamel, type Table } from './load';
 import type { DB, PassportRecord } from './types';
 import type { Session } from './access';
 import { canRead, shown } from './access';
@@ -244,7 +244,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       },
       reset() { void sb.auth.signOut(); goHome(); },
       openAthlete(id) {
-        if (!['tester', 'lab_admin'].includes(db.memberships.find((m) => m.id === session?.membershipId)?.role ?? '') || opened.current.has(id)) return;
+        if (!LAB_ROLES.includes(db.memberships.find((m) => m.id === session?.membershipId)?.role ?? '') || opened.current.has(id)) return;
         opened.current.add(id);
         void reload(['records']);
       },

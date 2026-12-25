@@ -1,10 +1,11 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
-import { controlledAthletes, ROLE_LABEL, sentTo, visibleRecords, grantIsLive } from '../data/access';
+import { controlledAthletes, labTeam, ROLE_LABEL, sentTo, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
 import { bookingProblem, cairoDay, free, MAX_AHEAD } from '../data/schedule';
 import { DayPicker, LocationTabs } from './Schedule';
 import { ReportActions } from './ReportActions';
+import { Activity } from './People';
 import { ReportProblem } from './Safety';
 import { MyStudies, StudyInvite } from './Study';
 import { METRICS, metric } from '../data/metrics';
@@ -76,7 +77,7 @@ export function Home() {
       </div>
       {pending.length > 0 && (
         <a className="banner ac" href="#/inbox" style={{ textDecoration: 'none' }}>
-          <Icon n="inbox" s={18} /><div className="grow"><b>{pending.length} {s.tr('request(s) waiting for your decision', 'طلب مستني قرارك')}</b><div className="xs mu">{s.tr('Nobody sees anything until you approve.', 'محدش بيشوف حاجة لحد ما توافق.')}</div></div><Icon n="arrow" s={16} />
+          <Icon n="inbox" s={18} /><div className="grow"><b>{pending.length} {s.tr('request(s) waiting for your decision', 'طلب مستني قرارك')}</b><div className="xs mu">{s.tr('No coach, club or clinic sees anything until you or our lab team approves.', 'مفيش مدرب أو نادي أو عيادة بيشوف حاجة لحد ما إنت أو فريق المعمل يوافق.')}</div></div><Icon n="arrow" s={16} />
         </a>
       )}
       <div className="grid g4">
@@ -194,7 +195,7 @@ export function Passport() {
             {!shown.length && <Empty>{s.tr('Nothing here yet.', 'مفيش حاجة هنا لسه.')}</Empty>}
           </div>
         </div>
-        <p className="xs mu">{s.tr('Private working notes written by physios or coaches stay with them and are not shown here. You see what they publish to you.', 'الملاحظات الخاصة اللي بيكتبها الأخصائي أو المدرب بتفضل معاهم ومش بتظهر هنا. إنت بتشوف اللي بينشروه ليك.')}</p>
+        <p className="xs mu">{s.tr('Private working notes written by physios or coaches are not shown here; they and the Athlete 360° lab team see them. You see what they publish to you.', 'الملاحظات الخاصة اللي بيكتبها الأخصائي أو المدرب مش بتظهر هنا؛ هما وفريق معمل Athlete 360° بس اللي بيشوفوها. إنت بتشوف اللي بينشروه ليك.')}</p>
       </div>
     </div>
   );
@@ -235,7 +236,8 @@ export function RecordView({ id }: { id?: string }) {
       )}
       <div className="card">
         <h3>{s.tr('Who can see this item', 'مين يقدر يشوف العنصر ده')}</h3>
-        {who.length ? who.map((g) => <div key={g.id} className="li"><Av name={s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name ?? ''} /><div className="grow"><div>{s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name}</div><div className="xs mu">{s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div></div></div>) : <p className="sm mu" style={{ margin: 0 }}>{s.tr('Only you.', 'إنت بس.')}</p>}
+        {who.length ? who.map((g) => <div key={g.id} className="li"><Av name={s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name ?? ''} /><div className="grow"><div>{s.db.accounts.find((x) => x.id === g.recipientAccountId)?.name}</div><div className="xs mu">{s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div></div></div>) : <p className="sm mu" style={{ margin: 0 }}>{s.tr('Nobody you shared with.', 'محدش من اللي شاركت معاهم.')}</p>}
+        <p className="xs mu" style={{ margin: '8px 0 0' }}>{s.tr('You and the Athlete 360° lab team always see it.', 'إنت وفريق معمل Athlete 360° بتشوفوه دايماً.')}</p>
       </div>
       <ReportProblem type="record" id={r.id} from={r.authorAccountId} block={r.source !== 'lab'} />
     </div>
@@ -243,7 +245,7 @@ export function RecordView({ id }: { id?: string }) {
 }
 
 /* ---------------- Who has access ---------------- */
-function GrantCard({ g, onRevoke }: { g: AccessGrant; onRevoke?(): void }) {
+export function GrantCard({ g, onRevoke }: { g: AccessGrant; onRevoke?(): void }) {
   const s = useStore();
   const acc = s.db.accounts.find((x) => x.id === g.recipientAccountId);
   const ws = s.db.workspaces.find((x) => x.id === g.recipientWorkspaceId);
@@ -299,8 +301,8 @@ export function Access() {
     <div className="col">
       <ActingFor a={a} />
       <div className="row sb wrap"><h1>{s.tr('Who has access?', 'مين عنده صلاحية؟')}</h1><a className="btn pri" href="#/share"><Icon n="plus" s={16} />{s.tr('Share with someone', 'شارك مع حد')}</a></div>
-      <p className="mu" style={{ margin: 0 }}>{s.tr('Each person sees only the items you chose, until the date you set. You can end any access at any time. Ending access stops future views; it cannot recall copies already downloaded.', 'كل شخص بيشوف العناصر اللي اخترتها بس، لحد التاريخ اللي حددته. تقدر تنهي أي صلاحية في أي وقت. إنهاء الصلاحية بيوقف المشاهدة بعد كده، ومش بيرجع نسخ اتحملت قبل كده.')}</p>
-      <div className="sec"><h2>{s.tr('Active', 'سارية')} <span className="num mu">{live.length}</span></h2><div className="col">{live.map((g) => <GrantCard key={g.id} g={g} onRevoke={() => setConfirm(g)} />)}{!live.length && <Empty>{s.tr('Nobody can see this passport right now.', 'محدش يقدر يشوف الجواز ده دلوقتي.')}</Empty>}</div></div>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('Each person here sees only the chosen items, until the date shown. The Athlete 360° lab team sees the whole passport and can also give or end access; you are told every time. You can end any access at any time. Ending access stops future views; it cannot recall copies already downloaded.', 'كل شخص هنا بيشوف العناصر المختارة بس، لحد التاريخ المكتوب. فريق معمل Athlete 360° بيشوف الجواز كله ويقدر كمان يدي أو ينهي صلاحية، وبنبلغك كل مرة. تقدر تنهي أي صلاحية في أي وقت. إنهاء الصلاحية بيوقف المشاهدة بعد كده، ومش بيرجع نسخ اتحملت قبل كده.')}</p>
+      <div className="sec"><h2>{s.tr('Active', 'سارية')} <span className="num mu">{live.length}</span></h2><div className="col">{live.map((g) => <GrantCard key={g.id} g={g} onRevoke={() => setConfirm(g)} />)}{!live.length && <Empty>{s.tr('Only you and the lab team can see this passport right now.', 'إنت وفريق المعمل بس اللي تقدروا تشوفوا الجواز ده دلوقتي.')}</Empty>}</div></div>
       {pend.length > 0 && <div className="sec"><h2>{s.tr('Pending', 'في الانتظار')}</h2><div className="col">{pend.map((g) => <GrantCard key={g.id} g={g} onRevoke={() => setConfirm(g)} />)}</div></div>}
       {ended.length > 0 && <div className="sec"><h2>{s.tr('Ended', 'منتهية')}</h2><div className="col">{ended.map((g) => <GrantCard key={g.id} g={g} />)}</div></div>}
       <a className="btn ghost" href="#/history"><Icon n="log" s={16} />{s.tr('Access history', 'سجل الوصول')}</a>
@@ -315,9 +317,13 @@ export function Access() {
 }
 
 /* ---------------- Share wizard ---------------- */
-export function Share() {
+export function Share({ athleteId }: { athleteId?: string }) {
   const s = useStore();
-  const a = useActiveAthlete();
+  const own = useActiveAthlete();
+  const lab = labTeam(s.db, s.session); // gives access to any passport, at once
+  const a = lab ? s.db.athletes.find((x) => x.id === athleteId) : own;
+  const { openAthlete } = s;
+  useEffect(() => { if (lab && athleteId) openAthlete(athleteId); }, [lab, athleteId, openAthlete]);
   const [step, setStep] = useState(0);
   const [to, setTo] = useState<{ accountId: string; workspaceId: string; role: AccessGrant['role'] } | null>(null);
   const [q, setQ] = useState('');
@@ -327,8 +333,9 @@ export function Share() {
   const [weeks, setWeeks] = useState(8);
   const [purpose, setPurpose] = useState('');
   const dir = useMemo(() => s.db.memberships.filter((m) => m.status === 'active' && ['coach', 'clinician', 'admin'].includes(m.role) && s.db.workspaces.find((w) => w.id === m.workspaceId)?.verifiedAt), [s.db]);
-  if (!a) return <NoPassport />;
-  const recs = visibleRecords(s.db, s.session, a.id).filter((r) => r.type !== 'goal');
+  if (!a) return lab ? <Empty>{s.tr('Athlete not found.', 'اللاعب مش موجود.')}</Empty> : <NoPassport />;
+  const home = lab ? `/athlete/${a.id}` : '/access';
+  const recs = visibleRecords(s.db, s.session, a.id).filter((r) => r.type !== 'goal' && r.visibility === 'published');
   const found = dir.filter((m) => { const acc = s.db.accounts.find((x) => x.id === m.accountId)!; const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!; return (acc.name + ws.name).toLowerCase().includes(q.toLowerCase()); });
   const toAcc = to && s.db.accounts.find((x) => x.id === to.accountId);
   const toWs = to && s.db.workspaces.find((x) => x.id === to.workspaceId);
@@ -337,9 +344,9 @@ export function Share() {
 
   return (
     <div className="col" style={{ maxWidth: 680 }}>
-      <Back to="/access" />
+      <Back to={home} />
       <ActingFor a={a} />
-      <h1>{s.tr('Share from the passport', 'شارك من الجواز')}</h1>
+      <h1>{lab ? s.tr(`Give access to ${aName(a, s.lang)}`, `ادي صلاحية على جواز ${aName(a, s.lang)}`) : s.tr('Share from the passport', 'شارك من الجواز')}</h1>
       <Steps n={4} at={step} />
       {step === 0 && (
         <>
@@ -376,8 +383,8 @@ export function Share() {
           <h3>{s.tr('3. What can they do, and until when?', '٣. يقدروا يعملوا إيه، ولحد إمتى؟')}</h3>
           <label className="chk on"><input type="checkbox" checked readOnly /><div>{s.tr('Read the chosen items', 'يقرا العناصر المختارة')}</div></label>
           {to?.role === 'coach' && <>
-            <label className={`chk ${acts.includes('write_goal') ? 'on' : ''}`}><input type="checkbox" checked={acts.includes('write_goal')} onChange={() => setActs(toggle(acts, 'write_goal'))} /><div>{s.tr('Add training goals to my passport', 'يضيف أهداف تدريب لجوازي')}</div></label>
-            <label className={`chk ${acts.includes('write_training_note') ? 'on' : ''}`}><input type="checkbox" checked={acts.includes('write_training_note')} onChange={() => setActs(toggle(acts, 'write_training_note'))} /><div>{s.tr('Publish progress updates to me', 'ينشرلي تحديثات عن تقدمي')}</div></label>
+            <label className={`chk ${acts.includes('write_goal') ? 'on' : ''}`}><input type="checkbox" checked={acts.includes('write_goal')} onChange={() => setActs(toggle(acts, 'write_goal'))} /><div>{s.tr('Add training goals to the passport', 'يضيف أهداف تدريب للجواز')}</div></label>
+            <label className={`chk ${acts.includes('write_training_note') ? 'on' : ''}`}><input type="checkbox" checked={acts.includes('write_training_note')} onChange={() => setActs(toggle(acts, 'write_training_note'))} /><div>{s.tr('Publish progress updates to the athlete', 'ينشر للرياضي تحديثات عن تقدمه')}</div></label>
           </>}
           {to?.role === 'clinician' && <label className={`chk ${acts.includes('write_episode') ? 'on' : ''}`}><input type="checkbox" checked={acts.includes('write_episode')} onChange={() => setActs(toggle(acts, 'write_episode'))} /><div>{s.tr('Open a care episode and record assessments', 'يفتح حلقة علاجية ويسجل تقييمات')}</div></label>}
           <div className="seg">{[4, 8, 12, 26].map((w) => <button key={w} className={weeks === w ? 'on' : ''} onClick={() => setWeeks(w)}>{w} {s.tr('weeks', 'أسبوع')}</button>)}</div>
@@ -397,9 +404,9 @@ export function Share() {
             <div className="sm"><b>{s.tr('Until', 'لحد')}:</b> {fmtDate(expiry, s.lang)}</div>
             <div className="sm"><b>{s.tr('Not included', 'مش مشمول')}:</b> {s.tr('everything else, other people’s notes, and passing it on to anyone else.', 'أي حاجة تانية، ملاحظات الناس التانية، ومشاركتها مع أي حد تاني.')}</div>
           </div>
-          <p className="xs mu">{s.tr('They get an invitation. Access starts only after they accept from their verified account.', 'هيوصلهم دعوة. الصلاحية بتبدأ بس بعد ما يقبلوا من حسابهم الموثق.')}</p>
+          <p className="xs mu">{lab ? s.tr('Access starts at once. The athlete or parent is told, sees it under Who has access, and can end it.', 'الصلاحية بتبدأ فوراً. الرياضي أو ولي الأمر بيتبلغ، وبيشوفها في "مين يشوف"، ويقدر ينهيها.') : s.tr('They get an invitation. Access starts only after they accept from their verified account.', 'هيوصلهم دعوة. الصلاحية بتبدأ بس بعد ما يقبلوا من حسابهم الموثق.')}</p>
           <div className="row"><button className="btn ghost" onClick={() => setStep(2)}>{s.tr('Back', 'رجوع')}</button>
-            <button className="btn pri" onClick={() => { s.offerGrant({ athleteId: a.id, recipientAccountId: to.accountId, recipientWorkspaceId: to.workspaceId, role: to.role, itemIds: items, actions: newTests ? [...acts, 'read_new_tests'] : acts, expiry, purpose: purpose || s.tr('Shared by the athlete', 'مشاركة من الرياضي') }); s.say(s.tr('Invitation sent.', 'الدعوة اتبعتت.')); go('/access'); }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button></div>
+            <button className="btn pri" onClick={async () => { const id = await s.offerGrant({ athleteId: a.id, recipientAccountId: to.accountId, recipientWorkspaceId: to.workspaceId, role: to.role, itemIds: items, actions: newTests ? [...acts, 'read_new_tests'] : acts, expiry, purpose: purpose || (lab ? s.tr('Given by the lab team', 'من فريق المعمل') : s.tr('Shared by the athlete', 'مشاركة من الرياضي')) }); if (!id) return; s.say(lab ? s.tr('Access given. The family has been told.', 'الصلاحية اتفتحت، والأسرة اتبلغت.') : s.tr('Invitation sent.', 'الدعوة اتبعتت.')); go(home); }}>{lab ? s.tr('Give access now', 'ادي الصلاحية دلوقتي') : s.tr('Send invitation', 'ابعت الدعوة')}</button></div>
         </>
       )}
     </div>
@@ -417,7 +424,7 @@ export function Inbox() {
   return (
     <div className="col">
       <h1>{s.tr('Inbox', 'الوارد')}</h1>
-      <p className="mu" style={{ margin: 0 }}>{s.tr('Requests and invitations for you and your children. Nothing is shared until you approve.', 'الطلبات والدعوات ليك ولأولادك. مفيش حاجة بتتشارك لحد ما توافق.')}</p>
+      <p className="mu" style={{ margin: 0 }}>{s.tr('Requests and invitations for you and your children. Nothing is shared with them until you or our lab team approves.', 'الطلبات والدعوات ليك ولأولادك. مفيش حاجة بتتشارك معاهم لحد ما إنت أو فريق المعمل يوافق.')}</p>
       {open.map((i) => (i.purpose === 'study' ? <StudyInvite key={i.id} i={i} /> : <InviteCard key={i.id} id={i.id} />))}
       {!open.length && <Empty>{s.tr('No open requests.', 'مفيش طلبات مفتوحة.')}</Empty>}
       {done.length > 0 && <div className="sec"><h2>{s.tr('Earlier', 'قبل كده')}</h2><div className="card" style={{ padding: '4px 14px' }}>{done.map((i) => { const from = s.db.accounts.find((x) => x.id === i.fromAccountId); return <div key={i.id} className="li"><Av name={from?.name ?? ''} /><div className="grow"><div>{from?.name}</div><div className="xs mu">{fmtDate(i.createdAt, s.lang)}</div></div><Pill k={i.status === 'accepted' ? 'ok' : undefined}>{i.status}</Pill></div>; })}</div></div>}
@@ -425,14 +432,14 @@ export function Inbox() {
   );
 }
 
-function InviteCard({ id }: { id: string }) {
+export function InviteCard({ id }: { id: string }) {
   const s = useStore();
   const i = s.db.invitations.find((x) => x.id === id)!;
   const g = i.grantId ? s.db.grants.find((x) => x.id === i.grantId) : undefined;
   const a = s.db.athletes.find((x) => x.id === i.athleteId)!;
   const from = s.db.accounts.find((x) => x.id === i.fromAccountId)!;
   const ws = s.db.workspaces.find((x) => x.id === i.fromWorkspaceId)!;
-  const recsAll = visibleRecords(s.db, s.session, a.id).filter((r) => r.type !== 'goal');
+  const recsAll = visibleRecords(s.db, s.session, a.id).filter((r) => r.type !== 'goal' && r.visibility === 'published');
   const asked = recsAll.filter((r) => g && (g.itemIds.includes(r.id) || g.requestedTypes?.includes(r.type)));
   const [items, setItems] = useState<string[]>(g ? (g.itemIds.length ? g.itemIds : asked.map((r) => r.id)) : []);
   const [acts, setActs] = useState<GrantAction[]>(g?.actions ?? ['read']);
@@ -463,7 +470,7 @@ function InviteCard({ id }: { id: string }) {
           ) : (
             <div className="banner sp col" style={{ alignItems: 'stretch' }}>
               <div>{s.tr('Share', 'هتشارك')} <b>{items.length}</b> {s.tr('items from', 'عناصر من جواز')} <b>{aName(a, s.lang)}</b> {s.tr('with', 'مع')} <b>{from.name}</b> {s.tr('until', 'لحد')} <b>{fmtDate(expiry, s.lang)}</b>?</div>
-              <div className="row"><button className="btn ghost sm" onClick={() => setConfirmName(false)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri sm" onClick={() => { s.approveRequest(g.id, { itemIds: items, expiry, actions: ['read', ...acts.filter((x) => x !== 'read')] }); s.say(s.tr('Approved. You can end it any time in Who has access.', 'تمت الموافقة. تقدر تنهيها في أي وقت من "مين يشوف".')); }}>{s.tr('Confirm', 'تأكيد')}</button></div>
+              <div className="row"><button className="btn ghost sm" onClick={() => setConfirmName(false)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri sm" onClick={() => { s.approveRequest(g.id, { itemIds: items, expiry, actions: ['read', ...acts.filter((x) => x !== 'read')] }); s.say(s.tr('Approved. It can be ended any time.', 'تمت الموافقة. ممكن تتنهي في أي وقت.')); }}>{s.tr('Confirm', 'تأكيد')}</button></div>
             </div>
           )}
         </>
@@ -700,7 +707,6 @@ export function History() {
   const a = useActiveAthlete();
   if (!a) return <NoPassport />;
   const ev = s.db.audit.filter((e) => e.athleteId === a.id);
-  const verb: Record<string, [string, string]> = { view: ['viewed', 'شاف'], export: ['exported', 'صدّر'], download: ['downloaded', 'حمّل'], approve: ['approved', 'وافق على'], decline: ['declined', 'رفض'], create: ['created', 'أنشأ'], update: ['updated', 'عدّل'], publish: ['published', 'نشر'], revoke: ['ended', 'أنهى'], invite: ['sent a request for', 'بعت طلب لـ'], accept: ['accepted', 'قبل'], check_in: ['checked in', 'سجّل حضور'], deny: ['was refused', 'اترفض له'], send: ['sent', 'بعت'], import: ['imported', 'استورد'], sign_in: ['signed in', 'دخل'] };
   return (
     <div className="col">
       <Back to="/access" />
@@ -708,18 +714,7 @@ export function History() {
       <h1>{s.tr('Access history', 'سجل الوصول')}</h1>
       <p className="mu" style={{ margin: 0 }}>{s.tr('Every view, approval, change and refusal on this passport.', 'كل مشاهدة وموافقة وتعديل ورفض على الجواز ده.')}</p>
       <div className="card" style={{ padding: '4px 14px' }}>
-        {ev.map((e) => {
-          const who = s.db.accounts.find((x) => x.id === e.actorAccountId)?.name ?? '—';
-          const rec = e.targetType === 'record' ? s.db.records.find((r) => r.id === e.targetId) : undefined;
-          return (
-            <div key={e.id} className="li">
-              <Icon n={e.outcome === 'denied' ? 'lock' : 'log'} />
-              <div className="grow"><div><b>{who}</b> {s.tr(...(verb[e.action] ?? [e.action, e.action]))} {rec ? `${rec.label} · ${rec.title}` : e.targetType}{e.reason ? ` · ${e.reason}` : ''}</div><div className="xs mu">{fmtDate(e.at, s.lang)} · {fmtTime(e.at, s.lang)}</div></div>
-              {e.outcome === 'denied' && <Pill k="ac">{s.tr('refused', 'مرفوض')}</Pill>}
-            </div>
-          );
-        })}
-        {!ev.length && <Empty>{s.tr('No activity yet.', 'مفيش نشاط لسه.')}</Empty>}
+        <Activity events={ev} />
       </div>
     </div>
   );

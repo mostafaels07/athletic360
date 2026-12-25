@@ -27,6 +27,7 @@ function About({ st }: { st: Study }) {
     <div className="col" style={{ gap: 10 }} data-study-text>
       <div><b>{st.title}</b><div className="xs mu">{s.tr(`${st.visits} visits, until ${fmtDate(st.approvalTo, s.lang)}`, `${st.visits} زيارات، لحد ${fmtDate(st.approvalTo, s.lang)}`)} · {st.variables.map((v) => mLabel(v, s.lang)).join(s.tr(', ', '، '))} · {s.tr('version', 'نسخة')} {st.protocolVersion}</div></div>
       {STUDY_PARTS.map((k) => line(k, s.tr(PART[k][0], PART[k][1]), t[k]))}
+      {line('lab', s.tr('Athlete 360° lab team', 'فريق معمل Athlete 360°'), s.tr('Our lab team runs the platform and can see who takes part and the numbers collected.', 'فريق المعمل بتاعنا بيشغّل المنصة ويقدر يشوف مين بيشارك والأرقام اللي بتتجمع.'))}
       {line('leave', s.tr('Leaving', 'الخروج'), s.tr('It is your choice, and saying no changes nothing for you. You can leave at any time under Account, Consents, without a reason. Nothing new is collected after that; the numbers already collected stay in the study under the code.', 'القرار ليك، ولو قلت لأ مفيش حاجة هتتغير بالنسبالك. تقدر تخرج في أي وقت من الحساب، الموافقات، من غير سبب. بعدها مش بيتجمع حاجة جديدة، والأرقام اللي اتجمعت بتفضل في الدراسة تحت الكود.'))}
     </div>
   );

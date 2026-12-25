@@ -1,9 +1,10 @@
 import { useEffect, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
-import { ROLE_LABEL, visibleRecords, controlledAthletes, sentTo } from '../data/access';
+import { ROLE_LABEL, visibleRecords, controlledAthletes, labTeam, sentTo } from '../data/access';
 import { metric } from '../data/metrics';
 import { compareRows } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
+import { navFor, tabsFor } from '../nav';
 import { siteLink, type SitePage } from '../data/links';
 import { OnThisPhone, PhoneHint } from './Phone';
 import { ReportActions } from './ReportActions';
@@ -27,6 +28,7 @@ export function Account() {
   const me = s.db.accounts.find((a) => a.id === s.session!.accountId)!;
   const mems = s.db.memberships.filter((m) => m.accountId === me.id && m.status === 'active');
   const cur = mems.find((m) => m.id === s.session!.membershipId)!;
+  const { more } = tabsFor(navFor(s.db.workspaces.find((w) => w.id === cur.workspaceId)!.kind, cur.role));
   const person = cur.role === 'athlete' || cur.role === 'guardian';
   return (
     <div className="col" style={{ maxWidth: 680 }}>
@@ -56,6 +58,7 @@ export function Account() {
           {s.mode === 'demo' && <div className="li"><Icon n="lock" /><div className="grow">{s.tr('Private Lounge', 'الصالة الخاصة')}<div className="xs mu">{s.tr('Coming later', 'قريباً')}</div></div></div>}
         </div>
       )}
+      {more.length > 0 && <div className="card mobile-only" style={{ padding: '4px 14px' }} data-more>{more.map((n) => <a key={n.to} className="li click" href={'#' + n.to}><Icon n={n.icon} /><div className="grow">{s.tr(n.en, n.ar)}</div><Icon n="arrow" s={16} /></a>)}</div>}
       <OnThisPhone />
       <BlockedPeople />
       <div className="card" style={{ padding: '4px 14px' }}>
@@ -142,11 +145,14 @@ export function Report({ id }: { id?: string }) {
   const s = useStore();
   const a = s.db.athletes.find((x) => x.id === id);
   const { last } = useReport(a);
+  const { openAthlete } = s;
+  useEffect(() => { if (a) openAthlete(a.id); }, [a?.id, openAthlete]);
   if (!a) return <Empty>{s.tr('Not found.', 'مش موجود.')}</Empty>;
-  if (!last) return <div className="col"><Back to="/passport" /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
+  const back = labTeam(s.db, s.session) ? `/athlete/${a.id}` : '/passport';
+  if (!last) return <div className="col"><Back to={back} /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
   return (
     <div className="col" style={{ maxWidth: 820 }}>
-      <div className="row sb wrap noprint"><Back to="/passport" /><ReportActions a={a} save /></div>
+      <div className="row sb wrap noprint"><Back to={back} /><ReportActions a={a} save /></div>
       <ReportPages a={a} />
     </div>
   );

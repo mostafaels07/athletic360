@@ -34,7 +34,7 @@ select test.ok(add_record('ath_salma', 'goal', 'CMJ 34 cm by March') is not null
 select test.ok(add_record('ath_salma', 'training_note', 'Plyo block') is null, 'coach without write_training_note is refused');
 reset role;
 select test.ok(exists (select 1 from audit where action = 'deny' and actor_account_id = 'acc_maya' and athlete_id = 'ath_salma'), 'the refusal is in the audit log');
-select test.ok(exists (select 1 from notifications where account_id = 'acc_maya' and text like '%approved your request%'), 'coach was notified of the approval');
+select test.ok(exists (select 1 from notifications where account_id = 'acc_maya' and text like '%your request was approved%'), 'coach was notified of the approval');
 select test.login('acc_maya', 'm5'); set role authenticated;
 select test.ok((select count(*) from records where athlete_id = 'ath_salma') = 0, 'same coach, other workspace (club): grant does not apply');
 reset role;
@@ -238,7 +238,7 @@ select test.login('acc_khaled', 'm19'); set role authenticated;
 select fill_schedule();
 select test.ok((select count(*) from slots where location_id = 'loc_zayed' and start > now()) > 10, 'weekly hours make the slots by themselves', (select count(*)::text from slots where location_id = 'loc_zayed'));
 select test.ok((select bool_and(to_char(start at time zone 'Africa/Cairo', 'HH24:MI') in ('15:00','16:30','18:00','19:30')) from slots where location_id = 'loc_zayed'), 'at Cairo times, inside the opening hours');
-select test.ok((select count(*) from records) = 0, 'a location manager sees no results');
+select test.ok((select count(*) from records) > 20, 'lab reception sees the results too');
 create temp table sl as select id, start, minutes from slots where location_id = 'loc_newcairo' and start > now() and booked < capacity and not exists (select 1 from bookings b where b.slot_id = slots.id) order by start limit 3;
 select block_time('loc_newcairo', (select min(start) from sl), (select min(start) + interval '90 minutes' from sl), 'Device repair');
 select test.ok((select blocked from slots where id = (select id from sl order by start limit 1)), 'the person in charge blocks a time');

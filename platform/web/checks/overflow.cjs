@@ -12,6 +12,7 @@ const extra = {
   acc_mona: ['/children', '/report/ath_youssef', '/share', '/history', '/goals', '/consents'],
   acc_maya: ['/athlete/ath_omar', '/athlete/ath_salma'], acc_tarek: ['/episode/ep_e7', '/athlete/ath_salma'],
   acc_hany: ['/family-report/ath_youssef'], acc_ahmed: ['/athlete/ath_salma'],
+  acc_nadia: ['/people/accounts', '/people/organisations', '/people/studies', '/people/activity', '/athlete/ath_salma', '/athlete/ath_youssef', '/share/ath_omar', '/report/ath_salma', '/episode/ep_e7'], acc_khaled: ['/athlete/ath_laila', '/people/accounts'],
 };
 const everyone = ['/account', '/notifications', '/delete-account', '/onboard'];
 

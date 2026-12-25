@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../data/store';
-import { activeMembership, canDo, grantIsLive, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
+import { activeMembership, canDo, grantIsLive, labTeam, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
 import type { GrantAction, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
 import { ACTION_LABEL } from './Person';
+import { Activity, LabSide } from './People';
 import { ReportProblem } from './Safety';
 import { Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Visibility, aName, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, typeLabel } from '../ui/ui';
 
@@ -38,7 +39,7 @@ export function Roster() {
         })}
         {!shown.length && <Empty>{s.tr('No athletes yet. Ask an athlete to share, or request access from their profile.', 'مفيش لاعبين لسه. اطلب من اللاعب يشارك، أو اطلب صلاحية من ملفه.')}</Empty>}
       </div>
-      <p className="xs mu">{s.tr('You see an athlete’s name when they are in your squad or share with you. Results appear only for the items they approved.', 'بتشوف اسم اللاعب لما يكون في فريقك أو يشاركك. النتايج بتظهر بس للعناصر اللي وافق عليها.')}</p>
+      <p className="xs mu">{s.tr('You see an athlete’s name when they are in your squad or share with you. Results appear only for the items you were given access to.', 'بتشوف اسم اللاعب لما يكون في فريقك أو يشاركك. النتايج بتظهر بس للعناصر اللي خدت صلاحية عليها.')}</p>
     </div>
   );
 }
@@ -54,18 +55,18 @@ export function AthleteView({ id }: { id?: string }) {
   const { openAthlete } = s;
   useEffect(() => { if (a) openAthlete(a.id); }, [a?.id, openAthlete]);
   if (!a) return <Empty>{s.tr('Athlete not found.', 'اللاعب مش موجود.')}</Empty>;
-  const lab = m.role === 'tester' || m.role === 'lab_admin'; // sees the lab's own measurements without asking (canRead)
+  const lab = labTeam(s.db, s.session); // sees everything without asking, and gives access
   const inRoster = lab || rosterFor(s.db, s.session).some((r) => r.athlete.id === a.id);
   if (!inRoster) return <div className="col"><Back to="/" /><div className="banner ac"><Icon n="lock" />{s.tr('This athlete is not linked to your workspace.', 'اللاعب ده مش مربوط بمساحة العمل بتاعتك.')}</div></div>;
   const recs = visibleRecords(s.db, s.session, a.id);
   const grants = liveGrantsFor(s.db, s.session, a.id);
   const summaries = recs.filter((r) => r.type === 'summary');
   const pending = s.db.grants.filter((g) => g.athleteId === a.id && g.recipientAccountId === m.accountId && g.recipientWorkspaceId === m.workspaceId && g.status === 'pending');
-  const eps = s.db.episodes.filter((e) => e.athleteId === a.id && e.workspaceId === m.workspaceId);
+  const eps = s.db.episodes.filter((e) => e.athleteId === a.id && (lab || e.workspaceId === m.workspaceId));
   const tests = recs.filter((r) => r.type === 'test_result').sort((x, y) => (x.date < y.date ? -1 : 1));
   const last = tests[tests.length - 1], prev = tests[tests.length - 2];
   const can = (x: GrantAction) => !!canDo(s.db, s.session, a.id, x);
-  const back = lab ? '/results' : '/';
+  const back = lab ? '/people' : '/';
 
   return (
     <div className="col">
@@ -75,6 +76,7 @@ export function AthleteView({ id }: { id?: string }) {
         <div className="grow"><div className="xs mu">{a.code} · {ageGroup(a.dob)} · {a.sports.map((x) => sport(x, s.lang)).join(', ')}</div><h1>{aName(a, s.lang)}</h1></div>
         <div className="row wrap">
           {!lab && <button className="btn" onClick={() => setReq(true)}><Icon n="share" s={16} />{s.tr('Request access', 'اطلب صلاحية')}</button>}
+          {lab && last && <a className="btn" href={`#/report/${a.id}`}><Icon n="doc" s={16} />{s.tr('Report', 'التقرير')}</a>}
           {can('write_goal') && <button className="btn" onClick={() => setWrite('goal')}><Icon n="target" s={16} />{s.tr('Add goal', 'ضيف هدف')}</button>}
           {can('write_training_note') && <button className="btn" onClick={() => setWrite('training_note')}><Icon n="doc" s={16} />{s.tr('Training note', 'ملاحظة تدريب')}</button>}
           {can('write_training_note') && <button className="btn" onClick={() => setWrite('progress_update')}><Icon n="arrow" s={16} />{s.tr('Publish update', 'انشر تحديث')}</button>}
@@ -82,13 +84,13 @@ export function AthleteView({ id }: { id?: string }) {
         </div>
       </div>
 
-      <div className="card">
+      {lab ? <LabSide a={a} /> : <div className="card">
         <h3>{s.tr('Your access', 'صلاحيتك')}</h3>
         {grants.length ? grants.map((g) => (
           <div key={g.id} className="sm" style={{ marginBottom: 6 }}><Pill k="ok" dot>{s.tr('Active', 'سارية')}</Pill> {g.purpose} · {g.actions.map((x) => s.tr(...ACTION_LABEL[x])).join(', ')} · {s.tr('until', 'لحد')} {fmtDate(g.expiry, s.lang)}</div>
-        )) : <p className="sm mu" style={{ margin: 0 }}>{lab ? s.tr('You see every result the lab measured. What coaches and clinicians write is not shown to the lab.', 'بتشوف كل النتايج اللي المعمل قاسها. اللي بيكتبه المدربين والأخصائيين مش بيظهر للمعمل.') : s.tr('No active access. Request the items you need; the athlete or guardian decides.', 'مفيش صلاحية سارية. اطلب العناصر اللي محتاجها، والرياضي أو ولي الأمر هو اللي بيقرر.')}</p>}
+        )) : <p className="sm mu" style={{ margin: 0 }}>{s.tr('No active access. Request the items you need; the athlete, the guardian or the lab team decides.', 'مفيش صلاحية سارية. اطلب العناصر اللي محتاجها، والرياضي أو ولي الأمر أو فريق المعمل هو اللي بيقرر.')}</p>}
         {pending.map((g) => <div key={g.id} className="sm"><Pill k="warn" dot>{s.tr('Pending', 'في الانتظار')}</Pill> {g.purpose}</div>)}
-      </div>
+      </div>}
 
       {m.role === 'coach' && (
         <div className="card">
@@ -116,10 +118,11 @@ export function AthleteView({ id }: { id?: string }) {
       )}
 
       <div className="card" style={{ padding: '4px 14px' }}>
-        <h3 style={{ marginTop: 10 }}>{s.tr('Items you can open', 'العناصر اللي تقدر تفتحها')}</h3>
+        <h3 style={{ marginTop: 10 }}>{lab ? s.tr('Everything in the passport', 'كل اللي في الجواز') : s.tr('Items you can open', 'العناصر اللي تقدر تفتحها')}</h3>
         {recs.map((r) => <RecordRow key={r.id} r={r} />)}
-        {!recs.length && <Empty>{s.tr('Nothing shared with you.', 'مفيش حاجة متشاركة معاك.')}</Empty>}
+        {!recs.length && <Empty>{lab ? s.tr('Nothing here yet.', 'مفيش حاجة هنا لسه.') : s.tr('Nothing shared with you.', 'مفيش حاجة متشاركة معاك.')}</Empty>}
       </div>
+      {lab && <div className="card" style={{ padding: '4px 14px' }}><h3 style={{ marginTop: 10 }}>{s.tr('Access history', 'سجل الوصول')}</h3><Activity events={s.db.audit.filter((e) => e.athleteId === a.id)} /></div>}
 
       <RequestModal open={req} onClose={() => setReq(false)} athleteId={a.id} />
       <WriteModal kind={write} onClose={() => setWrite(null)} athleteId={a.id} />
@@ -199,7 +202,7 @@ function WriteModal({ kind, onClose, athleteId }: { kind: null | 'goal' | 'train
         {kind === 'goal' ? (
           <div className="grid g2"><label className="f">{s.tr('Test', 'الاختبار')}<select className="in" value={mk} onChange={(e) => setMk(e.target.value)}>{METRICS.map((m) => <option key={m.key} value={m.key}>{s.lang === 'ar' ? m.ar : m.en}</option>)}</select></label><label className="f">{s.tr('Target', 'الهدف')} ({metric(mk).unit})<input className="in" value={val} onChange={(e) => setVal(e.target.value)} inputMode="decimal" /></label></div>
         ) : <label className="f">{s.tr('Text', 'النص')}<textarea className="in" value={text} onChange={(e) => setText(e.target.value)} /></label>}
-        <div className="xs mu">{kind === 'training_note' ? s.tr('Stays private to you and your workspace.', 'بتفضل خاصة ليك ولمساحة عملك.') : s.tr('Appears on the athlete’s passport.', 'بتظهر في جواز الرياضي.')}</div>
+        <div className="xs mu">{kind === 'training_note' ? s.tr('Not shown to the athlete. You and the Athlete 360° lab team see it.', 'مش بتظهر للرياضي. إنت وفريق معمل Athlete 360° بتشوفوها.') : s.tr('Appears on the athlete’s passport.', 'بتظهر في جواز الرياضي.')}</div>
         <button className="btn pri" disabled={!title} onClick={async () => { const r = await s.addRecord({ athleteId, type: kind, title, text: text || undefined, values: kind === 'goal' && val ? [{ metric: mk, value: +val }] : undefined }); if (r) { s.say(s.tr('Saved.', 'اتحفظ.')); onClose(); setTitle(''); setText(''); setVal(''); } }}>{s.tr('Save', 'حفظ')}</button>
       </div>
     </Modal>
@@ -310,7 +313,7 @@ export function EpisodeView({ id }: { id?: string }) {
   const canWrite = !!canDo(s.db, s.session, e.athleteId, 'write_episode') && e.status === 'open';
   return (
     <div className="col">
-      <Back to="/" />
+      <Back to={labTeam(s.db, s.session) ? `/athlete/${e.athleteId}` : '/'} />
       <div className="row sb wrap"><div><div className="xs mu">{a ? `${aName(a, s.lang)} · ${a.code}` : noLongerShared(s)} · {e.label}</div><h1>{e.title}</h1></div><Pill k={e.status === 'open' ? 'ok' : undefined} dot>{e.status}</Pill></div>
       <div className="grid g2 st" style={{ alignItems: 'start' }}>
         <div className="col">
@@ -319,16 +322,17 @@ export function EpisodeView({ id }: { id?: string }) {
             {notes.map((r) => <div key={r.id} className="li top"><span className="num" style={{ width: 30 }}>{r.label}</span><div className="grow"><div>{r.title} <span className="xs mu">v{r.version}</span></div><div className="sm mu">{r.text}</div>{r.values && <div className="xs">{r.values.map((v) => `${mLabel(v.metric, s.lang)} ${v.side ?? ''}: ${fmtVal(v.metric, v.value)} ${metric(v.metric).unit}`).join(' · ')}</div>}<div className="xs mu2">{fmtDate(r.date, s.lang)}</div></div></div>)}
             {!notes.length && <Empty>{s.tr('No notes.', 'مفيش ملاحظات.')}</Empty>}
           </div>
+          <p className="xs mu" style={{ margin: 0 }}>{s.tr('The athlete does not see these. The clinician who wrote them and the Athlete 360° lab team do.', 'الرياضي مش بيشوف دي. الأخصائي اللي كتبها وفريق معمل Athlete 360° بيشوفوها.')}</p>
           {canWrite && <div className="card col"><label className="f">{s.tr('New private note', 'ملاحظة خاصة جديدة')}<textarea className="in" value={note} onChange={(ev) => setNote(ev.target.value)} /></label><button className="btn" disabled={!note} onClick={() => { s.addRecord({ athleteId: e.athleteId, type: 'clinical_note', title: s.tr('Session note', 'ملاحظة جلسة'), text: note, episodeId: e.id }); setNote(''); }}>{s.tr('Save note', 'احفظ الملاحظة')}</button></div>}
         </div>
         <div className="col">
           <div className="card">
             <h3>{s.tr('Summary for the athlete', 'ملخص للرياضي')}</h3>
             {summaries.map((r) => <div key={r.id} style={{ marginBottom: 10 }}><div className="row sb wrap"><b>{r.label} · {r.title}</b><Visibility r={r} /></div><p className="sm" style={{ marginBottom: 0 }}>{r.text}</p></div>)}
-            {canWrite && <div className="col"><textarea className="in" placeholder={s.tr('Plain-language summary the athlete can share with a coach', 'ملخص بلغة بسيطة الرياضي يقدر يشاركه مع المدرب')} value={sum} onChange={(ev) => setSum(ev.target.value)} /><button className="btn pri" disabled={!sum} onClick={async () => { const r = await s.addRecord({ athleteId: e.athleteId, type: 'summary', title: s.tr('Return-to-training summary', 'ملخص العودة للتدريب'), text: sum, episodeId: e.id }); if (r) await s.publishRecord(r); setSum(''); s.say(s.tr('Summary released to the athlete. Your notes stay private.', 'الملخص اتنشر للرياضي. ملاحظاتك بتفضل خاصة.')); }}>{s.tr('Release summary', 'انشر الملخص')}</button></div>}
+            {canWrite && <div className="col"><textarea className="in" placeholder={s.tr('Plain-language summary the athlete can share with a coach', 'ملخص بلغة بسيطة الرياضي يقدر يشاركه مع المدرب')} value={sum} onChange={(ev) => setSum(ev.target.value)} /><button className="btn pri" disabled={!sum} onClick={async () => { const r = await s.addRecord({ athleteId: e.athleteId, type: 'summary', title: s.tr('Return-to-training summary', 'ملخص العودة للتدريب'), text: sum, episodeId: e.id }); if (r) await s.publishRecord(r); setSum(''); s.say(s.tr('Summary released to the athlete. Your notes stay hidden from the athlete.', 'الملخص اتنشر للرياضي. ملاحظاتك مش بتظهر للرياضي.')); }}>{s.tr('Release summary', 'انشر الملخص')}</button></div>}
           </div>
           {mine && e.status === 'open' && <button className="btn" onClick={() => setClosing(true)}>{s.tr('Close episode', 'اقفل الحلقة')}</button>}
-          <p className="xs mu">{s.tr('Closing an episode does not authorise anyone else. The athlete decides who sees the summary.', 'قفل الحلقة مش بيدي صلاحية لحد تاني. الرياضي هو اللي بيقرر مين يشوف الملخص.')}</p>
+          <p className="xs mu">{s.tr('Closing an episode does not authorise anyone else. The athlete or the lab team decides who sees the summary.', 'قفل الحلقة مش بيدي صلاحية لحد تاني. الرياضي أو فريق المعمل هو اللي بيقرر مين يشوف الملخص.')}</p>
         </div>
       </div>
       <Modal open={closing} onClose={() => setClosing(false)} title={s.tr('Close this episode?', 'تقفل الحلقة دي؟')}>
@@ -367,7 +371,7 @@ export function RehabSchedule() {
   return (
     <div className="col">
       <h1>{s.tr('Appointments', 'المواعيد')}</h1>
-      <div className="banner"><Icon n="lock" s={16} />{s.tr('Reception sees names, times and clinicians only. Clinical records are visible to the treating clinician.', 'الاستقبال بيشوف الأسماء والمواعيد والأخصائيين بس. السجلات العلاجية بيشوفها الأخصائي المعالج.')}</div>
+      <div className="banner"><Icon n="lock" s={16} />{s.tr('Reception sees names, times and clinicians only. Clinical records are visible to the treating clinician and the Athlete 360° lab team.', 'الاستقبال بيشوف الأسماء والمواعيد والأخصائيين بس. السجلات العلاجية بيشوفها الأخصائي المعالج وفريق معمل Athlete 360°.')}</div>
       <div className="card" style={{ padding: 6 }}>
         <table className="tbl cards">
           <thead><tr><th>{s.tr('When', 'إمتى')}</th><th>{s.tr('Athlete', 'الرياضي')}</th><th>{s.tr('Clinician', 'الأخصائي')}</th><th></th></tr></thead>
