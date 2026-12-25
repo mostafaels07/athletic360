@@ -7,7 +7,7 @@ DB=a360_test_$$
 trap 'psql -q -d postgres -c "drop database if exists $DB" >/dev/null' EXIT
 run() { psql -q -v ON_ERROR_STOP=1 -d $DB -f "$1" >/dev/null; }
 # Each file starts from a fresh copy of the sample data.
-for t in tests/02_access_rules.sql tests/03_attacks.sql; do
+for t in tests/02_access_rules.sql tests/03_attacks.sql tests/04_who_sees_what.sql; do
   psql -q -d postgres -c "drop database if exists $DB" -c "create database $DB" >/dev/null 2>&1
   run tests/00_local_supabase_stub.sql
   for f in migrations/*.sql; do run "$f"; done

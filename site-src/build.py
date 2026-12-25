@@ -40,8 +40,8 @@ PAGES = [
      'What you are tested on, how your numbers compare with athletes your age, and how retests show real progress.',
      'ماذا نقيس، وكيف تقارن أرقامك بمن هم في عمرك، وكيف تثبت إعادة القياس تقدمك الحقيقي.'),
     ('parents', 'Parents', 'أولياء الأمور', 'For parents', 'لأولياء الأمور',
-     'Safe, age-appropriate testing for children from about 8 years, read by growth and not only by birthday. You decide who sees the results.',
-     'قياسات آمنة ومناسبة للعمر للأطفال من حوالي ٨ سنوات، تُقرأ حسب النمو لا تاريخ الميلاد فقط. وأنت تقرر من يرى النتائج.'),
+     'Safe, age-appropriate testing for children from about 8 years, read by growth and not only by birthday. You see who has access and can end it.',
+     'قياسات آمنة ومناسبة للعمر للأطفال من حوالي ٨ سنوات، تُقرأ حسب النمو لا تاريخ الميلاد فقط. وترى من لديه صلاحية وتقدر تنهيها.'),
     ('professionals', 'Coaches and physios', 'المدربون وأخصائيو العلاج', 'For coaches and physios', 'للمدربين وأخصائيي العلاج الطبيعي',
      'See your athletes\' lab-verified results when they share them with you, set goals and add training notes in one place.',
      'شاهد نتائج لاعبيك الموثّقة من المعمل عندما يشاركونها معك، وحدد الأهداف وأضف ملاحظات التدريب في مكان واحد.'),
@@ -267,7 +267,7 @@ def home(c):
             ('sample-report', 'Sample report', 'نموذج التقرير', 'Your performance passport', 'جواز الأداء', 'See the report every athlete receives, with rank for age and growth.', 'شاهد التقرير الذي يستلمه كل رياضي، مع الترتيب حسب العمر والنمو.'),
             ('prices', 'Prices', 'الأسعار', 'Packages', 'الباقات', 'Baseline, 12-week tracking, elite, and squad testing for teams.', 'تقييم أساسي، ومتابعة ١٢ أسبوعاً، والنخبة، وقياس الفرق.'),
             ('locations', 'Where', 'أين', 'Testing days and branches', 'أيام القياس والفروع', 'Branches, open testing days and the mobile lab.', 'الفروع وأيام القياس المفتوحة والمعمل المتنقل.'),
-            ('parents', 'Parents', 'أولياء الأمور', 'Growth, not just birthday', 'النمو لا تاريخ الميلاد فقط', 'Safe, age-appropriate testing, and you control who sees results.', 'قياسات آمنة ومناسبة للعمر، وأنت تتحكم في من يرى النتائج.'),
+            ('parents', 'Parents', 'أولياء الأمور', 'Growth, not just birthday', 'النمو لا تاريخ الميلاد فقط', 'Safe, age-appropriate testing, and you see who has access and can end it.', 'قياسات آمنة ومناسبة للعمر، وترى من لديه صلاحية وتقدر تنهيها.'),
             ('professionals', 'Coaches and physios', 'المدربون والأخصائيون', 'Your athletes\' data', 'بيانات لاعبيك', 'See shared results, set goals and add notes. Free account.', 'شاهد النتائج المشاركة وحدد الأهداف وأضف الملاحظات. حساب مجاني.'),
         ]) + '</div>')
     faq = sub1(SEC['faq'], '<div id="faqs"></div>', '<div id="faqs"></div>\n <p style="margin-top:18px"><a class="btn gh" href="%s" data-ar="كل الأسئلة">All questions</a></p>' % c.u('faq'))
@@ -289,13 +289,13 @@ def athletes(c):
 
 def parents(c):
     return (phero(c, 'Parents', 'أولياء الأمور', 'See how your child <em>really</em> develops', 'اعرف كيف يتطور طفلك <em>فعلاً</em>',
-                  'Age-appropriate tests from about 8 years old, a growth check that shows where your child is in their growth spurt, and a plain-language report. You control the account and who sees it.',
-                  'اختبارات مناسبة للعمر من حوالي ٨ سنوات، وفحص نمو يوضح أين طفلك من طفرة النمو، وتقرير بكلام بسيط. وأنت تتحكم في الحساب ومن يراه.',
+                  'Age-appropriate tests from about 8 years old, a growth check that shows where your child is in their growth spurt, and a plain-language report. You hold the account, see who has access and can end it.',
+                  'اختبارات مناسبة للعمر من حوالي ٨ سنوات، وفحص نمو يوضح أين طفلك من طفرة النمو، وتقرير بكلام بسيط. والحساب معك، وترى من لديه صلاحية وتقدر تنهيها.',
                   btn(c.u('book'), 'Book for my child', 'احجز لطفلي') + btn(c.u('sample-report'), 'See a sample report', 'شاهد نموذج التقرير', True))
             + band(h2('Safe, simple, and yours', 'آمن وبسيط وتحت تحكمك') + tiles([
                 ('A safety check first', 'فحص أمان أولاً', 'A short safety check when you book, and the official PAR-Q+ form on paper at check-in, which you sign for under-18s.', 'فحص أمان قصير عند الحجز، ونموذج PAR-Q+ الرسمي ورقياً عند الحضور، وتوقّعه أنت لمن هم أقل من ١٨.'),
                 ('Tests chosen for the age', 'اختبارات حسب العمر', 'Coordination and balance for beginners, speed and power for competitive players. Maximal tests only after eligibility checks.', 'التوافق والتوازن للمبتدئين، والسرعة والقوة للاعبي البطولات. والاختبارات القصوى بعد التحقق من الأهلية فقط.'),
-                ('You hold the account', 'الحساب معك', 'Your child\'s passport sits in your account. A coach or school sees results only after you approve, and you can end access at any time.', 'جواز طفلك في حسابك. المدرب أو المدرسة يرى النتائج فقط بعد موافقتك، وتقدر تنهي الصلاحية في أي وقت.')]))
+                ('You hold the account', 'الحساب معك', 'Your child\'s passport sits in your account. A coach or school sees results only after you or our lab team gives them access, and you can end it at any time.', 'جواز طفلك في حسابك. المدرب أو المدرسة يرى النتائج فقط بعد أن تعطيه أنت أو فريق المعمل صلاحية، وتقدر تنهيها في أي وقت.')]))
             + SEC['growth']
             + band(h2('On test day', 'يوم القياس') + steps([
                 ('Arrive 15 minutes early with your child', 'احضر قبل الموعد بـ١٥ دقيقة مع طفلك', 'Training clothes, running shoes, water. No big meal in the 3 hours before.', 'ملابس تدريب وحذاء جري ومياه. ولا وجبة كبيرة قبلها بـ٣ ساعات.'),
@@ -312,15 +312,15 @@ def professionals(c):
                   btn(c.platform, 'Create a free account', 'أنشئ حساباً مجانياً') + btn(c.u('sample-report'), 'See a sample report', 'شاهد نموذج التقرير', True))
             + band(h2('How sharing works', 'كيف تعمل المشاركة') + steps([
                 ('Create your free professional account', 'أنشئ حسابك المهني المجاني', 'Sign in with your phone number and a one-time code.', 'ادخل برقم موبايلك وكود لمرة واحدة.'),
-                ('Ask your athletes to share, or send a request', 'اطلب من لاعبيك المشاركة أو أرسل طلباً', 'Request the kinds of results you need, for a set number of weeks. You never see anything before they approve.', 'اطلب أنواع النتائج التي تحتاجها لعدد محدد من الأسابيع. ولا ترى شيئاً قبل موافقتهم.'),
-                ('The athlete or parent approves', 'الرياضي أو ولي الأمر يوافق', 'They pick exactly which results you see and for how long, and can end access at any time.', 'يختارون بالضبط ما تراه ولأي مدة، ويقدرون إنهاء الصلاحية في أي وقت.'),
+                ('Ask your athletes to share, or send a request', 'اطلب من لاعبيك المشاركة أو أرسل طلباً', 'Request the kinds of results you need, for a set number of weeks. You never see anything before you are given access.', 'اطلب أنواع النتائج التي تحتاجها لعدد محدد من الأسابيع. ولا ترى شيئاً قبل أن تأخذ الصلاحية.'),
+                ('The athlete, parent or our lab team approves', 'الرياضي أو ولي الأمر أو فريق المعمل يوافق', 'They pick exactly which results you see and for how long. The family can end access at any time.', 'يختارون بالضبط ما تراه ولأي مدة، ويقدرون إنهاء الصلاحية في أي وقت.'),
                 ('Follow, set goals and add notes', 'تابع وحدد الأهداف وأضف الملاحظات', 'New tests appear when the athlete allows it. Your goals and notes show on their passport.', 'الاختبارات الجديدة تظهر لو سمح الرياضي. وأهدافك وملاحظاتك تظهر في جوازه.')]))
             + band(h2('What you can and cannot see', 'ما تراه وما لا تراه') + tiles([
                 ('You see', 'ترى', 'Only the results the athlete shared with you, each marked lab-verified or self-reported, and later tests if they allowed it.', 'فقط النتائج التي شاركها الرياضي معك، وكل نتيجة موضح إن كانت موثّقة من المعمل أو مسجلة ذاتياً، والاختبارات اللاحقة لو سمح.'),
                 ('You add', 'تضيف', 'Goals, training notes and progress updates, if the athlete gave you that permission.', 'أهدافاً وملاحظات تدريب وتحديثات تقدّم، لو أعطاك الرياضي هذه الصلاحية.'),
                 ('You never see', 'لا ترى أبداً', 'Anything not shared, notes written by other professionals, or results after access ends.', 'أي شيء لم يُشارَك، ولا ملاحظات أخصائيين آخرين، ولا النتائج بعد انتهاء الصلاحية.')], 'grid3'), 'band', 'background:var(--p1)')
-            + band(h2('Physios and rehab', 'العلاج الطبيعي والتأهيل') + lead('Open a care episode for a patient, keep your clinical notes private, and release a short summary to the athlete when you choose. Retests on the same protocol show return-to-play progress.',
-                                                                        'افتح ملف علاج للمريض، واحتفظ بملاحظاتك السريرية خاصة، وأرسل ملخصاً قصيراً للرياضي متى اخترت. وإعادة القياس بنفس البروتوكول توضح التقدم نحو العودة للملعب.'))
+            + band(h2('Physios and rehab', 'العلاج الطبيعي والتأهيل') + lead('Open a care episode for a patient, keep your clinical notes hidden from the athlete and other professionals (our lab team can read them), and release a short summary to the athlete when you choose. Retests on the same protocol show return-to-play progress.',
+                                                                        'افتح ملف علاج للمريض، واحتفظ بملاحظاتك السريرية مخفية عن الرياضي وباقي الأخصائيين (فريق معملنا يقدر يقرأها)، وأرسل ملخصاً قصيراً للرياضي متى اخترت. وإعادة القياس بنفس البروتوكول توضح التقدم نحو العودة للملعب.'))
             + cta_band(c, 'Bring your athletes on board', 'انضم مع لاعبيك', 'Create a free account, then invite your athletes or send them a request.', 'أنشئ حساباً مجانياً، ثم ادعُ لاعبيك أو أرسل لهم طلباً.', (c.platform, 'Create a free account', 'أنشئ حساباً مجانياً')))
 
 def org_form():
@@ -403,7 +403,7 @@ def prices(c):
             + band(h2('What every package includes', 'ما تشمله كل باقة') + tiles([
                 ('Lab-verified results', 'نتائج موثّقة', 'Measured by our testers on calibrated TecnoBody equipment.', 'يقيسها مختبِرونا على أجهزة TecnoBody معايَرة.'),
                 ('Your digital passport', 'جوازك الرقمي', 'Results within days, ranked for age and sex, kept for every retest.', 'النتائج خلال أيام، مرتبة حسب العمر والجنس، ومحفوظة مع كل إعادة قياس.'),
-                ('Sharing and privacy', 'المشاركة والخصوصية', 'You decide who sees your results. We never sell data.', 'أنت تقرر من يرى نتائجك. ولا نبيع البيانات أبداً.')]), 'band', 'background:var(--p1)')
+                ('Sharing and privacy', 'المشاركة والخصوصية', 'Our lab team sees your results. You see who else does, and can end their access. We never sell data.', 'فريق معملنا يرى نتائجك. وترى من غيره يراها وتقدر تنهي صلاحيته. ولا نبيع البيانات أبداً.')]), 'band', 'background:var(--p1)')
             + cta_band(c, 'Testing a whole team?', 'تقيس فريقاً كاملاً؟', 'Ask for a squad price with the mobile lab at your ground.', 'اطلب سعر الفريق مع المعمل المتنقل في ملعبكم.', (c.u('organisations') + '#request', 'Request a quote', 'اطلب عرض سعر'), (c.u('book'), 'Book for myself', 'احجز لنفسي')))
 
 def locations(c):
@@ -594,11 +594,11 @@ ORG_JS = r'''
 # ---------------------------------------------------------------- JS patches
 FAQ_NEW = r"""const FAQ=[[{en:'What happens on test day?',ar:'ماذا يحدث يوم القياس؟'},{en:'A warm-up, then stations: sprint gates, force-plate jumps, throws, balance, joint ranges and reaction lights. It takes 60 to 90 minutes. Before any maximal test you fill in the official PAR-Q+ form on paper.',ar:'إحماء ثم محطات: بوابات السرعة، القفز على منصة القوة، الرمي، التوازن، مدى حركة المفاصل، والأضواء. من ٦٠ إلى ٩٠ دقيقة. وقبل أي اختبار بأقصى مجهود تملأ نموذج '+PQ+' الرسمي ورقياً.'}],
  [{en:'How do I see my results?',ar:'إزاي أشوف نتائجي؟'},{en:'Sign in with your phone number and a one-time code. Your results appear in your passport within days of the test, each one ranked against athletes of your age and sex.',ar:'ادخل برقم موبايلك وكود لمرة واحدة. نتائجك تظهر في جوازك خلال أيام من القياس، وكل نتيجة مرتبة مقارنة برياضيين من نفس العمر والجنس.'}],
- [{en:'Who sees my data?',ar:'مين يشوف بياناتي؟'},{en:'You, and for under-18s your parent or guardian. A coach, club or physio sees only what you share with them from your passport, for as long as you choose, and you can end access at any time. You can ask us to show, correct or delete your data, or withdraw consent, at any time. We never sell data.',ar:'أنت، وولي الأمر لمن هم أقل من ١٨. المدرب أو النادي أو أخصائي العلاج يرى فقط ما تشاركه معه من جوازك وللمدة التي تختارها، وتقدر تنهي الصلاحية في أي وقت. ومن حقك تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها أو سحب موافقتك في أي وقت. ولا نبيع البيانات أبداً.'}],
+ [{en:'Who sees my data?',ar:'مين يشوف بياناتي؟'},{en:'You, and for under-18s your parent or guardian. The Athlete 360° lab team that tests you sees your whole passport, including notes that coaches and physios write in it. A coach, club or physio sees only the items that you or our lab team give them access to, until a set date. You are told every time and can end access at any time. You can ask us to show, correct or delete your data, or withdraw consent, at any time. We never sell data.',ar:'أنت، وولي الأمر لمن هم أقل من ١٨. فريق معمل Athlete 360° الذي يقيسك يرى جوازك كاملاً، بما فيه ملاحظات المدربين وأخصائيي العلاج. المدرب أو النادي أو أخصائي العلاج يرى فقط العناصر التي تعطيه أنت أو فريق المعمل صلاحية عليها وحتى تاريخ محدد. ونبلغك في كل مرة، وتقدر تنهي الصلاحية في أي وقت. ومن حقك تطلب الاطلاع على بياناتك أو تصحيحها أو حذفها أو سحب موافقتك في أي وقت. ولا نبيع البيانات أبداً.'}],
  [{en:'How should I prepare?',ar:'كيف أستعد؟'},{en:'No big meal in the 3 hours before and no hard training in the 24 hours before. Wear training clothes and running shoes, and bring water. If anything about your health changes after you book, tell us before you come.',ar:'لا وجبة كبيرة قبل القياس بـ٣ ساعات، ولا تمرين شاق قبله بـ٢٤ ساعة. البس ملابس تدريب وحذاء جري وأحضر مياه. لو تغيّر أي شيء في صحتك بعد الحجز، أخبرنا قبل الحضور.'}],
  [{en:'What do I pay, and when?',ar:'أدفع كام ومتى؟'},{en:'Nothing online. You book a slot here and pay at the lab on test day. Prices are announced at launch.',ar:'لا شيء أونلاين. تحجز موعدك هنا وتدفع في المعمل يوم القياس. الأسعار تُعلن عند الافتتاح.'}],
  [{en:'Can you test our whole team at our ground?',ar:'ممكن تقيسوا الفريق كله في ملعبنا؟'},{en:'Yes. Our mobile lab brings timing gates, force plates and the other stations to your club, academy or school. Request a testing day and we call you about dates, squad size and price.',ar:'نعم. المعمل المتنقل يجلب بوابات التوقيت ومنصات القوة وباقي المحطات إلى ناديك أو أكاديميتك أو مدرستك. اطلب يوم قياس ونتصل بك لتحديد المواعيد وعدد اللاعبين والسعر.'}],
- [{en:'Can my child\'s coach see the results?',ar:'هل يقدر مدرب طفلي يشوف النتائج؟'},{en:'Only if you approve. The coach asks for access, you choose which results they see and for how long, and you can end access at any time.',ar:'فقط لو وافقت. المدرب يطلب الصلاحية، وأنت تختار أي نتائج يراها ولأي مدة، وتقدر تنهي الصلاحية في أي وقت.'}],
+ [{en:'Can my child\'s coach see the results?',ar:'هل يقدر مدرب طفلي يشوف النتائج؟'},{en:'Only with access. The coach asks, and you or our lab team choose which results they see and for how long. You are told every time and can end access at any time.',ar:'فقط بصلاحية. المدرب يطلبها، وأنت أو فريق المعمل تختارون أي نتائج يراها ولأي مدة. ونبلغك في كل مرة، وتقدر تنهي الصلاحية في أي وقت.'}],
  [{en:'Can I cancel or change my slot?',ar:'أقدر ألغي أو أغيّر موعدي؟'},{en:'Yes. Sign in and cancel or rebook from your bookings, or message us on WhatsApp. Tell us as early as you can so someone else can take the place.',ar:'نعم. ادخل لحسابك وألغِ أو أعد الحجز من مواعيدك، أو راسلنا على واتساب. أخبرنا مبكراً قدر الإمكان ليستفيد غيرك من المكان.'}],
 """
 

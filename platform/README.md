@@ -209,6 +209,10 @@ Supabase project **Athlete 360** (`zqshghqlzyyxyajllizh`, Frankfurt, free plan),
 
 ## Security
 
+**Who sees what:** the lab team (head office, testers, reception: `app.is_lab()`, `labTeam()` in `access.ts`) reads everything, never asks for access, and
+can give, approve or end it for any passport; the family is told and can end it. Everyone else reads only their own or what a live grant covers.
+`supabase/tests/04_who_sees_what.sql` holds the exact list for every sample person, and `web/checks/access.cjs` checks the screens.
+
 `supabase/tests/03_attacks.sql` tries the common attacks on the database (other people's ids, approving your own request, booking
 again and again, impossible values, making yourself head office, scripts in names, tables left open) and
 `web/checks/security.cjs` tries them in the app. Both must pass after any change. Rules for new code:

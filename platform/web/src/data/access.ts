@@ -18,6 +18,18 @@ export function activeMembership(db: DB, s: Session | null): Membership | undefi
   return m && m.status === 'active' && m.accountId === s.accountId ? m : undefined;
 }
 
+/** The Athlete 360° lab team: head office, testers and reception. They see everything and give access; they never ask for it.
+ *  Mirrored in the database: app.is_lab(). */
+export function labTeam(db: DB, s: Session | null): boolean {
+  const m = activeMembership(db, s);
+  return !!m && ['tester', 'lab_admin', 'reception'].includes(m.role) && db.workspaces.find((w) => w.id === m.workspaceId)?.kind === 'lab';
+}
+
+/** Who may approve, give or end access to a passport: its athlete or guardian, and the lab team. */
+export const mayShare = (db: DB, s: Session | null, athleteId: string) => labTeam(db, s) || (!!s && controls(db, s.accountId, athleteId));
+/** The family blocked this person, so the lab team cannot let them in either. */
+export const blockedByFamily = (db: DB, athleteId: string, accountId: string) => db.accountBlocks.some((b) => b.blockedAccountId === accountId && controls(db, b.accountId, athleteId));
+
 /** Athletes this account controls (self or verified guardian, not revoked, still valid). */
 export function controlledAthletes(db: DB, accountId: string): Athlete[] {
   const now = today();
@@ -109,6 +121,7 @@ export type Decision = { ok: true; via: string } | { ok: false; reason: string }
 export function canRead(db: DB, s: Session | null, r: PassportRecord): Decision {
   const m = activeMembership(db, s);
   if (!s || !m) return { ok: false, reason: 'Not signed in' };
+  if (labTeam(db, s)) return { ok: true, via: 'lab' };
   if (m.role === 'reception') return { ok: false, reason: 'Reception sees logistics only' };
   if (m.role === 'researcher' || m.role === 'coordinator') return { ok: false, reason: 'Research roles cannot look up live passports' };
   // The person (or guardian) sees what is published, plus anything they wrote themselves.
@@ -117,8 +130,6 @@ export function canRead(db: DB, s: Session | null, r: PassportRecord): Decision 
     return { ok: false, reason: 'Private working note of the professional who wrote it' };
   }
   if (r.authorAccountId === s.accountId && r.workspaceId === m.workspaceId) return { ok: true, via: 'author' };
-  // Lab staff see lab measurements they produce.
-  if ((m.role === 'tester' || m.role === 'lab_admin') && r.workspaceId === m.workspaceId) return { ok: true, via: 'lab' };
   const g = liveGrantsFor(db, s, r.athleteId).find((x) => x.actions.includes('read') && grantCovers(x, r));
   if (g) return { ok: true, via: g.id };
   return { ok: false, reason: 'No active grant covers this item' };

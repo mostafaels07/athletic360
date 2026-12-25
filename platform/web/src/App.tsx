@@ -4,6 +4,8 @@ import { activeMembership, controlledAthletes, ROLE_LABEL } from './data/access'
 import { badge, refreshPhone } from './data/push';
 import type { Role, WorkspaceKind } from './data/types';
 import { Icon, Logo, useRoute, aName } from './ui/ui';
+import { navFor, tabsFor } from './nav';
+import { People } from './screens/People';
 import { SignIn, Onboard } from './screens/SignIn';
 import * as Person from './screens/Person';
 import * as Pro from './screens/Pro';
@@ -14,79 +16,6 @@ import * as Sched from './screens/Schedule';
 import * as Common from './screens/Common';
 import { DeleteAccount } from './screens/DeleteAccount';
 import { ErrorBoundary } from './ui/ErrorBoundary';
-
-type NavItem = { to: string; icon: string; en: string; ar: string; sEn?: string; sAr?: string };
-
-function navFor(kind: WorkspaceKind, role: Role): NavItem[] {
-  const acc: NavItem = { to: '/account', icon: 'user', en: 'Account', ar: 'الحساب' };
-  if (role === 'athlete' || role === 'guardian')
-    return [
-      { to: '/', icon: 'home', en: 'Home', ar: 'الرئيسية' },
-      { to: '/passport', icon: 'pass', en: 'Passport', ar: 'الجواز' },
-      { to: '/access', icon: 'shield', en: 'Who has access', ar: 'مين يشوف', sEn: 'Access', sAr: 'الصلاحيات' },
-      { to: '/book', icon: 'cal', en: 'Book', ar: 'احجز' },
-      { to: '/inbox', icon: 'inbox', en: 'Inbox', ar: 'الوارد' },
-      acc,
-    ];
-  if (kind === 'lab') {
-    const checkin = { to: '/', icon: 'check', en: 'Check-in', ar: 'تسجيل الحضور', sAr: 'الحضور' };
-    const schedule = { to: '/schedule', icon: 'cal', en: 'Schedule', ar: 'المواعيد' };
-    const days = { to: '/days', icon: 'users', en: 'Testing days', ar: 'أيام القياس' };
-    const results = [
-      { to: '/import', icon: 'upload', en: 'Import results', ar: 'استيراد النتائج', sEn: 'Import', sAr: 'استيراد' },
-      { to: '/results', icon: 'pass', en: 'Publish', ar: 'النشر' },
-    ];
-    // Reception and location managers run logistics only; they never open results.
-    if (role === 'reception') return [checkin, schedule, days, acc];
-    if (role === 'lab_admin') return [checkin, schedule, { to: '/team', icon: 'team', en: 'Team', ar: 'الفريق' }, ...results, days, acc];
-    return [checkin, ...results, schedule, days, acc];
-  }
-  if (role === 'reception')
-    return [
-      { to: '/', icon: 'cal', en: 'Schedule', ar: 'المواعيد' },
-      { to: '/staff', icon: 'users', en: 'Clinicians', ar: 'الأخصائيين' },
-      acc,
-    ];
-  if (role === 'clinician')
-    return [
-      { to: '/', icon: 'pulse', en: 'Patients', ar: 'المرضى' },
-      { to: '/invite', icon: 'plus', en: 'Invite athlete', ar: 'دعوة رياضي' },
-      { to: '/inbox', icon: 'inbox', en: 'Inbox', ar: 'الوارد' },
-      acc,
-    ];
-  if (kind === 'study')
-    return [
-      { to: '/', icon: 'flask', en: 'Study', ar: 'الدراسة' },
-      { to: '/participants', icon: 'users', en: 'Participants', ar: 'المشاركين' },
-      { to: '/data', icon: 'chart', en: 'Data', ar: 'البيانات' },
-      { to: '/export', icon: 'upload', en: 'Export', ar: 'التصدير' },
-      acc,
-    ];
-  if (kind === 'university')
-    return [
-      { to: '/', icon: 'school', en: 'Portfolio', ar: 'المشروعات' },
-      { to: '/approvals', icon: 'check', en: 'Approvals', ar: 'الموافقات' },
-      { to: '/equipment', icon: 'cal', en: 'Equipment', ar: 'الأجهزة' },
-      { to: '/staff', icon: 'users', en: 'Staff', ar: 'الفريق' },
-      acc,
-    ];
-  if (role === 'coach')
-    return [
-      { to: '/', icon: 'users', en: 'Roster', ar: 'اللاعبين' },
-      { to: '/requests', icon: 'share', en: 'Requests', ar: 'الطلبات' },
-      { to: '/inbox', icon: 'inbox', en: 'Inbox', ar: 'الوارد' },
-      acc,
-    ];
-  // club, academy, school administration
-  return [
-    { to: '/', icon: 'chart', en: 'Overview', ar: 'نظرة عامة' },
-    { to: '/teams', icon: 'team', en: kind === 'school' ? 'Classes' : 'Squads', ar: kind === 'school' ? 'الفصول' : 'الفرق' },
-    { to: '/invites', icon: 'inbox', en: 'Invitations', ar: 'الدعوات', sEn: 'Invites' },
-    { to: '/days', icon: 'cal', en: 'Testing days', ar: 'أيام القياس' },
-    { to: '/staff', icon: 'users', en: 'Staff', ar: 'الفريق' },
-    acc,
-  ];
-}
 
 function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[] }) {
   const [a, b] = r;
@@ -112,7 +41,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
     }
   }
   if (kind === 'lab') {
-    if (role === 'reception' && !(a === undefined || a === 'schedule' || a === 'days')) return <Common.NotFound />;
+    if (role === 'reception' && (a === 'import' || a === 'results')) return <Common.NotFound />;
     if (a === 'team' && role !== 'lab_admin') return <Common.NotFound />;
     switch (a) {
       case undefined: return <Lab.CheckIn />;
@@ -121,6 +50,10 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
       case 'schedule': return <Sched.Schedule />;
       case 'team': return <Sched.Team />;
       case 'days': return <Lab.Days />;
+      case 'people': return <People tab={b} />;
+      case 'share': return <Person.Share athleteId={b} />;
+      case 'episode': return <Pro.EpisodeView id={b} />;
+      case 'report': return <Common.Report id={b} />;
       case 'athlete': return <Pro.AthleteView id={b} />;
     }
   }
@@ -237,7 +170,7 @@ export function App() {
         <ErrorBoundary key={r.join('/')} tr={s.tr}><Screen kind={ws.kind} role={m.role} r={r} /></ErrorBoundary>
       </main>
       <nav className="tabs">
-        {(nav.length > 6 ? [...nav.slice(0, 5), nav[nav.length - 1]] : nav).map((n) => (
+        {tabsFor(nav).bar.map((n) => (
           <a key={n.to} href={'#' + n.to} className={here === n.to ? 'on' : ''}><Icon n={n.icon} /><span>{s.tr(n.sEn ?? n.en, n.sAr ?? n.ar)}</span></a>
         ))}
       </nav>

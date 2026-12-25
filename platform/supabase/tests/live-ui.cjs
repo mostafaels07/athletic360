@@ -70,6 +70,17 @@ const read = (m) => {
   await ctx.close();
 
   // Schedule: head office puts the tester in charge of one location; the tester blocks a time there.
+  ({ p, ctx } = await as('acc_khaled', 'm19'));
+  const see = async (r) => { await p.goto(base + '#' + r); await p.waitForTimeout(900); return text(p); };
+  t('live: lab reception sees every account with its phone number', /Mona Adel\s+\+20\s?122\s?555\s?0131/.test(await see('/people/accounts')));
+  const page = await see('/athlete/ath_salma');
+  t('live: and an athlete with the private notes, nothing to request', /Initial assessment notes/.test(page) && !/Request access/i.test(page));
+  await see('/share/ath_omar'); await p.locator('main button.li', { hasText: 'Dr. Tarek Nabil' }).click();
+  const next = (n) => p.locator('main').getByRole('button', { name: n }).click();
+  await next('Next'); await p.locator('main .chk input').first().check(); await next('Next'); await next('Preview'); await next('Give access now'); await p.waitForTimeout(1500);
+  t('live: and gives access that starts at once', sql("select count(*) from grants where athlete_id = 'ath_omar' and recipient_account_id = 'acc_tarek' and status = 'active' and approved_by = 'acc_khaled'") === '1');
+  await ctx.close();
+
   ({ p, ctx } = await as('acc_nadia', 'm17'));
   await p.goto(base + '#/team'); await p.locator('[data-person="acc_ahmed"] label', { hasText: 'Sheikh Zayed' }).click(); await p.waitForTimeout(1200);
   t('live: head office puts someone in charge of a location', sql("select count(*) from schedule_managers where account_id='acc_ahmed' and location_id='loc_zayed'") === '1');

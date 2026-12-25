@@ -66,6 +66,8 @@ export const ACTION_TABLES: Partial<Record<string, readonly Table[]>> = {
 const PAGE = 1000;
 /** The lab starts with drafts and this many days of results; opening an athlete reads the rest of theirs. */
 const LAB_DAYS = 120;
+/** Reception of a clinic has the same role name; for them the database answers with nothing extra. */
+export const LAB_ROLES = ['tester', 'lab_admin', 'reception'];
 const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
 
 export interface Me { row: Record<string, unknown> | null; session: Session | null }
@@ -111,12 +113,14 @@ export async function loadTables(tables: readonly Table[], me: Me, opened: Reado
   const sb = supabase();
   if (tables === ALL_TABLES) await sb.rpc('fill_schedule'); // keeps the coming weeks open for booking
   let recent: string | undefined;
-  if (tables.includes('records') && me.session) {
+  let lab = false;
+  if ((tables.includes('records') || tables.includes('accounts')) && me.session) {
     const { data, error } = await sb.from('memberships').select('role').eq('id', me.session.membershipId).maybeSingle();
     if (error) throw error;
-    if (data?.role === 'tester' || data?.role === 'lab_admin') {
+    lab = LAB_ROLES.includes(data?.role);
+    if (lab) {
       const since = daysAgo(LAB_DAYS).slice(0, 10);
-      recent = `visibility.eq.private,date.gte.${since},published_at.gte.${since}`;
+      recent = `and(visibility.eq.private,source.eq.lab),date.gte.${since},published_at.gte.${since}`;
       if (opened.size) recent += `,athlete_id.in.(${[...opened].join(',')})`;
     }
   }
@@ -126,6 +130,12 @@ export async function loadTables(tables: readonly Table[], me: Me, opened: Reado
     out[t] = rows.map((r) => toCamel(r));
   }));
   if (out.slots) (out.slots as DB['slots']).sort((a, b) => (a.start < b.start ? -1 : 1));
+  if (out.accounts && lab) { // phone numbers and emails: only the lab team gets an answer
+    const { data, error } = await sb.rpc('lab_contacts');
+    if (error) throw error;
+    const contact = (data ?? {}) as Record<string, Row>;
+    out.accounts = (out.accounts as DB['accounts']).map((a) => ({ ...a, ...toCamel<Partial<DB['accounts'][number]>>(contact[a.id] ?? {}) }));
+  }
   if (out.accounts && me.row) { // the only row with your own phone number
     const self = toCamel<DB['accounts'][number]>(me.row);
     out.accounts = [...(out.accounts as DB['accounts']).filter((a) => a.id !== self.id), self];

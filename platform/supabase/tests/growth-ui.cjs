@@ -12,6 +12,9 @@ const [DB, PGRST] = process.argv.slice(2);
   const ms = Date.now() - t0; await settle(p);
   t('the Publish screen opens', /review and publish/i.test(await text(p)), `${ms} ms, ${net.asked.length} requests, ${(net.bytes / 1e6).toFixed(2)} MB`);
   t('the newest athlete\'s new result is there', /Newest Athlete/.test(await text(p)));
+  await p.goto(base + '#/people'); await p.locator('main input').fill('A360'); t0 = Date.now(); await p.locator('main input').fill('Newest'); await p.waitForFunction(() => document.querySelectorAll('main a.li').length < 5, null, { timeout: 5000 });
+  t('the lab finds one athlete among thousands', /Newest Athlete/.test(await text(p)), `${Date.now() - t0} ms`);
+  await p.goto(base + '#/people/accounts'); t0 = Date.now(); await p.waitForSelector('[data-account]'); t('and every account opens', /Show more/.test(await text(p)), `${Date.now() - t0} ms`);
   await p.goto(base + '#/athlete/ath_x7'); await settle(p);
   t('opening an athlete shows their old tests too', /T1\b/.test(await text(p)) && /T3\b/.test(await text(p)));
 
