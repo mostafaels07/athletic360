@@ -98,6 +98,7 @@ export interface Invitation {
   recipientAccountId?: ID;
   athleteId?: ID;
   grantId?: ID;                 // for access_request / grant_offer
+  recipientName?: string;       // private links: the name as the sender typed it
   note?: string;
   role?: Role;                  // staff invitations: the role they get
   locationIds?: ID[];           // staff invitations: schedules they will be in charge of
@@ -105,6 +106,15 @@ export interface Invitation {
   expiresAt: ISODate;
   status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked';
   usedAt?: ISODate;
+}
+
+/** One link for a whole organisation or one of its teams, shared in a WhatsApp group. Its id is the address. */
+export interface InviteLink { id: ID; workspaceId: ID; teamId?: ID; createdBy: ID; createdAt: ISODate; expiresAt: ISODate; endedAt?: ISODate }
+/** Someone who opened a group link and asks to join. The organisation's office approves each name. */
+export interface JoinRequest {
+  id: ID; linkId: ID; workspaceId: ID; teamId?: ID; athleteId: ID; askedBy: ID; createdAt: ISODate;
+  status: 'pending' | 'accepted' | 'declined' | 'withdrawn';
+  decidedBy?: ID; decidedAt?: ISODate;
 }
 
 export interface Team {
@@ -375,6 +385,8 @@ export interface DB {
   athletes: Athlete[];
   authorities: Authority[];
   invitations: Invitation[];
+  inviteLinks: InviteLink[];
+  joinRequests: JoinRequest[];
   teams: Team[];
   affiliations: Affiliation[];
   grants: AccessGrant[];

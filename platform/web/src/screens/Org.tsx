@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, grantIsLive, visibleRecords, ROLE_LABEL } from '../data/access';
+import { invitationState } from '../data/invites';
 import type { Role } from '../data/types';
 import { metric } from '../data/metrics';
+import { GroupLink, PersonLink, PersonLinks, Waiting } from './Invite';
 import { Av, Back, Delta, Empty, Icon, Modal, Pill, Stat, aName, ageGroup, fmtDate, fmtVal, mLabel, sport } from '../ui/ui';
 
 function useOrg() {
@@ -21,10 +23,12 @@ export function Overview() {
   const days = s.db.testingDays.filter((d) => d.workspaceId === ws.id);
   const testedIds = new Set(days.flatMap((d) => d.participants));
   const coverage = acc.length ? Math.round((acc.filter((a) => testedIds.has(a.athleteId)).length / acc.length) * 100) : 0;
-  const invites = s.db.invitations.filter((i) => i.fromWorkspaceId === ws.id && i.status === 'pending');
+  const waiting = s.db.joinRequests.filter((j) => j.workspaceId === ws.id && j.status === 'pending').length;
+  const invites = s.db.invitations.filter((i) => i.fromWorkspaceId === ws.id && invitationState(i) === 'pending');
   return (
     <div className="col">
       <div><div className="xs mu">{s.tr(school ? 'School' : academy ? 'Academy' : 'Club', school ? 'مدرسة' : academy ? 'أكاديمية' : 'نادي')}</div><h1>{s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name}</h1></div>
+      {waiting > 0 && <a className="card hi row" href="#/invites" style={{ textDecoration: 'none' }} data-waiting-names><Icon n="users" /><div className="grow"><b>{s.tr('Names are waiting for your approval', 'فيه أسامي مستنية موافقتك')}</b><div className="xs mu">{s.tr(`${waiting} from your invitation link`, `${waiting} من لينك الدعوة`)}</div></div><Icon n="arrow" s={16} /></a>}
       <div className="grid g4">
         <Stat v={acc.length} l={s.tr('Linked athletes', 'رياضيين مربوطين')} />
         <Stat v={teams.length} l={s.tr(school ? 'Classes' : 'Squads', school ? 'فصول' : 'فرق')} />
@@ -61,6 +65,8 @@ export function Teams() {
   const [coach, setCoach] = useState('');
   const [moving, setMoving] = useState<string | null>(null);
   const [to, setTo] = useState('');
+  const [removing, setRemoving] = useState('');
+  const loose = affs.filter((x) => !teams.some((t) => t.id === x.teamId) && s.db.athletes.some((a) => a.id === x.athleteId));
   return (
     <div className="col">
       <div className="row sb wrap"><h1>{s.tr(school ? 'Classes' : 'Squads', school ? 'الفصول' : 'الفرق')}</h1><button className="btn pri" onClick={() => setAdding(true)}><Icon n="plus" s={16} />{s.tr('New group', 'مجموعة جديدة')}</button></div>
@@ -70,12 +76,20 @@ export function Teams() {
           <div key={t.id} className="card">
             <div className="row sb wrap"><div><h3 style={{ margin: 0 }}>{t.name}</h3><div className="xs mu">{sport(t.sport, s.lang)} · {t.ageGroup} · {t.season} · {s.tr('Coach', 'المدرب')}: {s.db.accounts.find((a) => a.id === t.coachAccountId)?.name ?? '—'}</div></div><Pill>{members.length}</Pill></div>
             {members.map((a) => (
-              <div key={a!.id} className="li"><Av name={`${a!.firstName} ${a!.lastName}`} /><div className="grow">{aName(a, s.lang)}<div className="xs mu">{a!.code} · {ageGroup(a!.dob)}</div></div><button className="btn sm ghost" onClick={() => { setMoving(a!.id); setTo(''); }}><Icon n="swap" s={14} />{s.tr('Move', 'نقل')}</button></div>
+              <div key={a!.id} className="li"><Av name={`${a!.firstName} ${a!.lastName}`} /><div className="grow">{aName(a, s.lang)}<div className="xs mu">{a!.code} · {ageGroup(a!.dob)}</div></div><button className="btn sm ghost" onClick={() => { setMoving(a!.id); setTo(''); }}><Icon n="swap" s={14} />{s.tr('Move', 'نقل')}</button><button className="btn sm danger" onClick={() => setRemoving(affs.find((x) => x.athleteId === a!.id)!.id)}>{s.tr('Remove', 'شيل')}</button></div>
             ))}
-            {!members.length && <p className="sm mu" style={{ margin: '8px 0 0' }}>{s.tr('No athletes yet. Invite passports from Invitations.', 'مفيش رياضيين لسه. ادعي جوازات من الدعوات.')}</p>}
+            {!members.length && <p className="sm mu" style={{ margin: '8px 0 0' }}>{s.tr('No athletes yet. Share a link from Invitations.', 'مفيش رياضيين لسه. شارك لينك الدعوة من صفحة الدعوات.')}</p>}
           </div>
         );
       })}
+      {loose.length > 0 && <div className="card" data-loose>
+        <h3 style={{ margin: 0 }}>{s.tr('Not in a group yet', 'لسه مش في مجموعة')}</h3>
+        {loose.map((x) => { const a = s.db.athletes.find((y) => y.id === x.athleteId)!; return <div key={x.id} className="li"><Av name={`${a.firstName} ${a.lastName}`} /><div className="grow">{aName(a, s.lang)}<div className="xs mu">{a.code} · {ageGroup(a.dob)}</div></div><button className="btn sm ghost" onClick={() => { setMoving(a.id); setTo(''); }}><Icon n="swap" s={14} />{s.tr('Move', 'نقل')}</button><button className="btn sm danger" onClick={() => setRemoving(x.id)}>{s.tr('Remove', 'شيل')}</button></div>; })}
+      </div>}
+      <Modal open={!!removing} onClose={() => setRemoving('')} title={s.tr('Take off your list?', 'تشيله من قائمتك؟')}>
+        <p>{s.tr('Your organisation’s people lose their access to this passport now, and the family is told. The passport stays with the family.', 'ناس مؤسستك بتفقد صلاحيتها على الجواز ده دلوقتي، وبنبلغ الأسرة. الجواز بيفضل مع الأسرة.')}</p>
+        <div className="row wrap"><button className="btn ghost" onClick={() => setRemoving('')}>{s.tr('Keep', 'سيبه')}</button><button className="btn pri" onClick={async () => { const id = removing; setRemoving(''); if (await s.endAffiliation(id)) s.say(s.tr('Removed. Their access ended.', 'اتشال. والصلاحية انتهت.')); }}>{s.tr('Remove now', 'شيله دلوقتي')}</button></div>
+      </Modal>
       <Modal open={adding} onClose={() => setAdding(false)} title={s.tr('New group', 'مجموعة جديدة')}>
         <div className="col">
           <label className="f">{s.tr('Name', 'الاسم')}<input className="in" value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -101,32 +115,14 @@ export function Teams() {
 /* ---------------- Invitations ---------------- */
 export function Invites() {
   const { s, ws, school } = useOrg();
-  const [phone, setPhone] = useState('');
-  const [note, setNote] = useState('');
-  const invs = s.db.invitations.filter((i) => i.fromWorkspaceId === ws.id && i.purpose !== 'staff');
-  const affs = s.db.affiliations.filter((a) => a.workspaceId === ws.id);
-  const st: Record<string, 'ok' | 'warn' | undefined> = { accepted: 'ok', pending: 'warn' };
+  const invs = s.db.invitations.filter((i) => i.fromWorkspaceId === ws.id && i.purpose === 'affiliation' && i.status !== 'revoked');
   return (
     <div className="col">
       <h1>{s.tr('Invitations', 'الدعوات')}</h1>
-      <div className="card col">
-        <h3>{school ? s.tr('Invite a family', 'ادعي أسرة') : s.tr('Invite an athlete or family', 'ادعي رياضي أو أسرة')}</h3>
-        <label className="f">{s.tr(school ? 'Guardian’s mobile' : 'Mobile of the adult athlete or guardian', school ? 'موبايل ولي الأمر' : 'موبايل الرياضي البالغ أو ولي الأمر')}<input className="in" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 1xx xxx xxxx" /></label>
-        <label className="f">{s.tr('Message', 'رسالة')}<input className="in" value={note} onChange={(e) => setNote(e.target.value)} /></label>
-        <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9} onClick={() => { s.invite({ purpose: 'affiliation', contact: phone, note }); setPhone(''); setNote(''); s.say(s.tr('Private link sent.', 'اللينك الخاص اتبعت.')); }}>{s.tr('Send private link', 'ابعت لينك خاص')}</button>
-        <p className="xs mu" style={{ margin: 0 }}>{s.tr('They link their existing passport or create one. A declined invitation stays off your lists.', 'بيربطوا جوازهم الموجود أو يعملوا واحد. الدعوة المرفوضة مش بتظهر في قوائمك.')}</p>
-      </div>
-      <div className="grid g3">
-        <Stat v={affs.filter((a) => a.status === 'pending').length + invs.filter((i) => i.status === 'pending').length} l={s.tr('Pending', 'مستنية')} />
-        <Stat v={affs.filter((a) => a.status === 'accepted').length} l={s.tr('Accepted', 'مقبولة')} />
-        <Stat v={affs.filter((a) => a.status === 'declined').length + invs.filter((i) => i.status === 'declined').length} l={s.tr('Declined', 'مرفوضة')} />
-      </div>
-      <div className="card" style={{ padding: '4px 14px' }}>
-        {invs.map((i) => { const a = i.athleteId ? s.db.athletes.find((x) => x.id === i.athleteId) : undefined; return (
-          <div key={i.id} className="li"><Icon n="inbox" /><div className="grow"><div>{a ? aName(a, s.lang) : <span dir="ltr">{i.recipientContact}</span>}</div><div className="xs mu">{i.note} · {fmtDate(i.createdAt, s.lang)}</div></div><Pill k={st[i.status]} dot>{i.status}</Pill></div>
-        ); })}
-        {!invs.length && <Empty>{s.tr('No invitations yet.', 'مفيش دعوات لسه.')}</Empty>}
-      </div>
+      <Waiting workspaceId={ws.id} />
+      <GroupLink workspaceId={ws.id} />
+      <PersonLink title={school ? s.tr('Invite one family', 'ادعي أسرة واحدة') : s.tr('Invite one person', 'ادعي شخص واحد')} />
+      <PersonLinks list={invs} />
     </div>
   );
 }

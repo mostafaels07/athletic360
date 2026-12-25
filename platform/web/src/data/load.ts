@@ -18,6 +18,7 @@ const SOURCE: Record<Table, { from: string; key?: string; cols?: string }> = {
   accounts: { from: 'accounts', cols: 'id,name,locale,verified_at' },
   workspaces: { from: 'workspaces' }, memberships: { from: 'memberships' }, athletes: { from: 'athletes' },
   authorities: { from: 'authorities' }, invitations: { from: 'invitations' }, teams: { from: 'teams' },
+  inviteLinks: { from: 'invite_links' }, joinRequests: { from: 'join_requests' },
   affiliations: { from: 'affiliations' }, grants: { from: 'grants' }, records: { from: 'records' },
   episodes: { from: 'episodes' }, locations: { from: 'locations' }, packages: { from: 'packages' },
   slots: { from: 'slots' }, bookings: { from: 'bookings' },
@@ -59,6 +60,8 @@ export const ACTION_TABLES: Partial<Record<string, readonly Table[]>> = {
   set_consent: ['consents', ...LOG],
   report_content: ['contentReports', ...LOG],
   request_testing_day: [...LOG],
+  make_invite_link: ['inviteLinks', ...LOG],
+  stop_invite_link: ['inviteLinks', ...LOG],
   mark_read: ['notifications'],
 };
 

@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { useStore } from '../data/store';
+import { ORG_KINDS } from '../data/invites';
 import { controls, isMinor, ROLE_LABEL } from '../data/access';
 import type { Athlete, AuditEvent, Membership, Workspace, WorkspaceKind } from '../data/types';
 import { GrantCard, InviteCard } from './Person';
+import { GroupLink, PersonLinks, Waiting } from './Invite';
 import { StudyInfo } from './Study';
 import { Av, Empty, Icon, Pill, aName, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
 
@@ -26,8 +28,10 @@ function Long<T>({ all, row, empty }: { all: T[]; row(x: T): ReactNode; empty: s
   return <>{all.slice(0, n).map(row)}{!all.length && <Empty>{empty}</Empty>}{all.length > n && <button className="btn sm" style={{ margin: '10px 0' }} onClick={() => setN(n + 50)}>{s.tr(`Show more (${all.length - n})`, `اعرض أكتر (${all.length - n})`)}</button>}</>;
 }
 
-export function People({ tab }: { tab?: string }) {
+export function People({ tab, open }: { tab?: string; open?: string }) {
   const s = useStore();
+  const wsName = useWs();
+  const names = [...new Set(s.db.joinRequests.filter((j) => j.status === 'pending').map((j) => j.workspaceId))];
   const at = TABS.find(([k]) => k === tab)?.[0] ?? 'athletes';
   const waiting = s.db.invitations.filter((i) => i.purpose === 'access_request' && i.status === 'pending' && i.athleteId);
   const asking = [...new Map(waiting.map((i) => [i.grantId, i])).values()];
@@ -39,10 +43,14 @@ export function People({ tab }: { tab?: string }) {
         <h3 style={{ marginTop: 10 }}>{s.tr('Asking for access', 'طالبين صلاحية')} <span className="num mu">{asking.length}</span></h3>
         {asking.map((i) => <a key={i.id} className="li click" href={`#/athlete/${i.athleteId}`}><Icon n="shield" /><div className="grow"><div>{s.db.accounts.find((x) => x.id === i.fromAccountId)?.name}</div><div className="xs mu">{s.tr('for', 'على جواز')} {aName(s.db.athletes.find((x) => x.id === i.athleteId), s.lang)} · {fmtDate(i.createdAt, s.lang)}</div></div><Icon n="arrow" s={16} /></a>)}
       </div>}
+      {names.length > 0 && <div className="card" style={{ padding: '4px 14px' }} data-names-waiting>
+        <h3 style={{ marginTop: 10 }}>{s.tr('Asking to join', 'طالبين ينضموا')}</h3>
+        {names.map((id) => <a key={id} className="li click" href={`#/people/organisations/${id}`}><Icon n="users" /><div className="grow">{wsName(id)}<div className="xs mu">{s.tr('Their office or you can approve', 'إدارتهم أو إنتو تقدروا توافقوا')}</div></div><span className="num">{s.db.joinRequests.filter((j) => j.status === 'pending' && j.workspaceId === id).length}</span><Icon n="arrow" s={16} /></a>)}
+      </div>}
       <div className="row wrap" role="tablist">{TABS.map(([k, en, ar]) => <a key={k} role="tab" aria-selected={k === at} className={`btn sm ${k === at ? 'pri' : ''}`} href={`#/people/${k}`}>{s.tr(en, ar)}</a>)}</div>
       {at === 'athletes' && <Athletes />}
       {at === 'accounts' && <Accounts />}
-      {at === 'organisations' && <Organisations />}
+      {at === 'organisations' && <Organisations key={open} at={open} />}
       {at === 'studies' && <Studies />}
       {at === 'activity' && <div className="card" style={{ padding: '4px 14px' }}><Activity events={s.db.audit} /></div>}
     </div>
@@ -112,12 +120,13 @@ function Accounts() {
   </>;
 }
 
-function Organisations() {
+function Organisations({ at }: { at?: string }) {
   const s = useStore();
   const wsName = useWs();
-  const [open, setOpen] = useState('');
+  const [open, setOpen] = useState(at ?? '');
   const list = s.db.workspaces.filter((w) => w.kind !== 'personal' && w.kind !== 'study' && w.id !== 'ws_deleted');
   const name = (id?: string) => s.db.accounts.find((x) => x.id === id)?.name ?? '';
+  const invites = (id: string) => s.db.invitations.filter((i) => i.fromWorkspaceId === id && i.purpose === 'affiliation' && !i.athleteId && i.status === 'pending');
   const inside = (w: Workspace) => {
     const staff = s.db.memberships.filter((m) => m.workspaceId === w.id && m.status === 'active');
     const teams = s.db.teams.filter((t) => t.workspaceId === w.id);
@@ -125,6 +134,8 @@ function Organisations() {
     const days = s.db.testingDays.filter((d) => d.workspaceId === w.id);
     return (
       <div className="col" style={{ gap: 10, paddingBottom: 12 }}>
+        {ORG_KINDS.includes(w.kind) && <><Waiting workspaceId={w.id} /><GroupLink workspaceId={w.id} /></>}
+        {invites(w.id).length > 0 && <PersonLinks list={invites(w.id)} />}
         <div><div className="xs mu">{s.tr('Staff', 'الفريق')}</div>{staff.map((m) => <div key={m.id} className="sm">{name(m.accountId)} · {s.tr(...ROLE_LABEL[m.role])}</div>)}{!staff.length && <div className="sm mu">—</div>}</div>
         {teams.length > 0 && <div><div className="xs mu">{s.tr('Teams', 'الفرق')}</div>{teams.map((t) => <div key={t.id} className="sm">{t.name}{t.coachAccountId ? ` · ${name(t.coachAccountId)}` : ''}</div>)}</div>}
         {people.length > 0 && <div><div className="xs mu">{s.tr('Athletes', 'الرياضيين')}</div><Long all={people} empty="" row={(x) => <div key={x.id} className="li"><a className="grow" href={`#/athlete/${x.athleteId}`}>{aName(s.db.athletes.find((a) => a.id === x.athleteId), s.lang)}</a><Pill k={x.status === 'accepted' ? 'ok' : undefined}>{s.tr(...(AFFILIATION[x.status] ?? [x.status, x.status]))}</Pill></div>} /></div>}

@@ -1,10 +1,13 @@
 -- LOCAL TESTS ONLY: exactly what each of the 15 sample people can read, role by role, and who can give access.
 -- "Exactly" on purpose: a change that shows anyone one record more, or one less, fails here.
+delete from join_requests; delete from invite_links; -- the sample ones: a pending name is tested in 05
+insert into invite_links (id, workspace_id, created_by, expires_at) values ('g_test', 'ws_academy', 'acc_hany', now() + interval '9 days');
+insert into join_requests (id, link_id, workspace_id, athlete_id, asked_by, status) values ('jr_test', 'g_test', 'ws_academy', 'ath_laila', 'acc_mona', 'declined');
 create temp table seen (who text, what text, ids text[]); grant all on seen to public;
 do $$ declare m record; t text; ids text[]; begin
   for m in select id, account_id from memberships where status = 'active' loop
     perform test.login(m.account_id, m.id); perform set_config('role', 'authenticated', true);
-    foreach t in array array['athletes','records','authorities','grants','episodes','affiliations','consents','invitations','bookings','studies','enrollments','observations','audit'] loop
+    foreach t in array array['athletes','records','authorities','grants','episodes','affiliations','consents','invitations','bookings','studies','enrollments','observations','audit','invite_links','join_requests'] loop
       execute format('select coalesce(array_agg(id order by id), ''{}'') from %I', t) into ids;
       insert into seen values (m.id, t, ids);
     end loop;
@@ -15,7 +18,7 @@ do $$ declare m record; t text; ids text[]; begin
 end $$;
 create temp table every (what text, ids text[]);
 do $$ declare t text; ids text[]; begin
-  foreach t in array array['athletes','records','authorities','grants','episodes','affiliations','consents','invitations','bookings','studies','enrollments','observations','audit'] loop
+  foreach t in array array['athletes','records','authorities','grants','episodes','affiliations','consents','invitations','bookings','studies','enrollments','observations','audit','invite_links','join_requests'] loop
     execute format('select array_agg(id order by id) from %I', t) into ids; insert into every values (t, ids);
   end loop;
   insert into every select 'identity_links', array_agg(enrollment_id order by enrollment_id) from identity_links;
@@ -44,6 +47,8 @@ from (values
   ('m14', 'university coordinator Hesham: no passport and no record', '{}', '{}'),
   ('m15', 'study coordinator Hesham: no passport and no record', '{}', '{}')) x(m, n, a, r);
 select test.ok(not exists (select 1 from seen where what = 'phones' and who not in ('m16','m17','m19') and ids <> '{}'), 'only the lab team gets phone numbers');
+select test.ok((select array_agg(who order by who) from seen where what = 'invite_links' and ids <> '{}') = '{m16,m17,m19,m7}', 'an invitation link: its own office and the lab team');
+select test.ok((select array_agg(who order by who) from seen where what = 'join_requests' and ids <> '{}') = '{m16,m17,m19,m2,m7}', 'a request to join: the same, and the family');
 select test.ok((select ids from seen where who = 'm13' and what = 'identity_links') = '{}', 'the researcher cannot match a code to a name');
 select test.ok(not exists (select 1 from test.missing_names()), 'nobody meets a blank name', (select string_agg(persona || ' ' || what, '; ') from test.missing_names()));
 

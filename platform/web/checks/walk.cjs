@@ -15,7 +15,7 @@ for (const lang of ['en','ar']) {
     await p.evaluate(id => { const s = { accountId: id, membershipId: null }; localStorage.setItem('a360-platform-session-v1', 'null'); }, id);
     await p.goto(url + '#/'); await p.reload();
     // sign in through the persona button
-    const name = await p.evaluate(id => JSON.parse(localStorage.getItem('a360-platform-db-v5')||'null')?.accounts?.find(a=>a.id===id)?.name, id);
+    const name = await p.evaluate(id => JSON.parse(localStorage.getItem('a360-platform-db-v6')||'null')?.accounts?.find(a=>a.id===id)?.name, id);
     await p.locator('button.persona', { hasText: name }).first().click();
     await p.waitForTimeout(150);
     const links = await p.$$eval('nav.tabs a', as => as.map(a => a.getAttribute('href')));

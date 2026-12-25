@@ -159,7 +159,7 @@ const read = (m) => {
   await p.goto(base + '#/participants'); await p.locator('input[dir=ltr]').fill('+20 111 555 0140'); await p.getByRole('button', { name: 'Send invitation' }).click(); await settle(p);
   t('live: an invitation to a study reaches the person', sql("select count(*) from notifications where account_id = 'acc_omar' and link = '/inbox' and text like '%take part in a study%'") === '1');
   await ctx.close();
-  await mona.p.evaluate(() => { location.hash = '#/'; }); await mona.p.locator('select[aria-label="Active child"]').selectOption({ label: 'Laila Adel' }); await settle(mona.p);
+  await mona.p.evaluate(() => { location.hash = '#/'; }); await mona.p.locator('select[aria-label="Whose passport"]').selectOption({ label: 'Laila Adel' }); await settle(mona.p);
   await mona.p.goto(base + '#/consents'); await mona.p.getByRole('button', { name: 'Leave' }).click(); await mona.p.locator('.modal .btn.pri').click(); await settle(mona.p);
   t('live: and she can leave again', code('P-015') === 'withdrawn 1.2 ath_laila', code('P-015'));
   await mona.p.locator('main .card', { hasText: 'Storing and processing' }).getByRole('button', { name: 'Off' }).click(); await mona.p.locator('.modal .btn.pri').click(); await settle(mona.p);
@@ -167,6 +167,34 @@ const read = (m) => {
   await mona.p.goto(base + '#/onboard'); await mona.p.locator('main .btn.pri').click(); await mona.p.locator('main input.in').nth(0).fill('Nour'); await mona.p.locator('main input.in').nth(1).fill('Adel'); await mona.p.locator('input[type=date]').fill('2016-05-04'); await mona.p.locator('main .btn.pri').click();
   const create = mona.p.locator('main .btn.pri'), locked = await create.isDisabled(); await mona.p.locator('main .chk').click(); await create.click(); await settle(mona.p); const nour = sql("select id from athletes where first_name = 'Nour'");
   t('live: a passport is made after the tick, and the agreement is kept', locked && sql(`select purpose || given_by from consents where subject_athlete_id = '${nour}'`) === 'data_processingacc_mona', nour);
+
+  // Invitation link: the academy makes it, a parent asks, the academy approves, and the parent leaves again. The link answers before sign-in.
+  ({ p, ctx } = await as('acc_hany', 'm7'));
+  await p.goto(base + '#/invites'); await p.getByLabel('Who is it for?').selectOption(''); await p.getByRole('button', { name: 'Make the link' }).click(); await p.locator('[data-whatsapp]').first().waitFor(); await settle(p);
+  const link = sql("select id from invite_links where team_id is null and workspace_id = 'ws_academy'"), sent = decodeURIComponent(await p.locator('[data-whatsapp]').first().getAttribute('href'));
+  t('live: the academy makes a group link and WhatsApp gets it with a message', /^g[0-9a-f]{20}$/.test(link) && sent.startsWith('https://wa.me/?text=') && sent.endsWith('#/join/' + link), sent);
+  const guest = await mona.ctx.browser().newContext(); await guest.addInitScript((c) => { window.A360_CONFIG = c; }, { supabaseUrl: base.slice(0, -1), supabaseAnonKey: jwt({ role: 'anon' }) }); const g = await guest.newPage(); await g.goto(base + '#/join/' + link); await g.getByRole('heading', { name: 'Join Delta Squash Academy' }).waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: anyone with the link sees who invites, before signing in', await g.locator('[data-link=open]').count() === 1 && !/Hany|Laila|Youssef/.test(await text(g)), await text(g));
+  await g.goto(base + '#/join/nothing'); await g.locator('[data-link=closed]').waitFor({ timeout: 8000 }).catch(() => {}); t('live: a wrong link says so', await g.locator('[data-link=closed]').count() === 1); await guest.close();
+  await mona.p.goto(base + '#/join/' + link); await settle(mona.p); await mona.p.locator('[data-join=group]').waitFor();
+  t('live: a member is not asked again, and the sample request waits', /Already a member/.test(await text(mona.p)) && /Waiting/.test(await text(mona.p)));
+  await mona.p.getByRole('button', { name: 'Take back' }).click(); await settle(mona.p); await mona.p.locator('.chk', { hasText: 'Laila' }).locator('input').check(); await mona.p.getByRole('button', { name: 'Ask to join' }).click(); await settle(mona.p); await mona.p.locator('[data-asked]').waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: she takes the request back and asks with the new link', sql(`select status from join_requests where link_id = '${link}' and athlete_id = 'ath_laila'`) === 'pending' && sql("select status from join_requests where id = 'jr1'") === 'withdrawn');
+  await p.reload(); await settle(p); await p.locator('[data-waiting] .chk', { hasText: 'Laila' }).locator('input').check(); await p.getByRole('button', { name: /^Approve/ }).click(); await settle(p);
+  t('live: the academy reads the name and approves it', sql("select status from affiliations where athlete_id = 'ath_laila' and workspace_id = 'ws_academy'") === 'accepted');
+  const priv = async (name, number) => { await p.goto(base + '#/invites'); const f = p.locator('[data-person-link]'); await f.getByLabel('Name').fill(name); await f.getByLabel(/^Mobile/).fill(number); await f.getByRole('button').click(); await p.locator('[data-person-ready]').waitFor(); return decodeURIComponent(await p.locator('[data-person-ready] [data-whatsapp]').getAttribute('href')); };
+  const to = await priv('Omar', '0111 555 0140'), one = to.split('/join/')[1]; await ctx.close();
+  t('live: a private link opens WhatsApp on that number', to.startsWith('https://wa.me/201115550140?text='), to);
+  await mona.p.goto(base + '#/join/' + one); await mona.p.locator('[data-link=other]').waitFor({ timeout: 8000 }).catch(() => {}); t('live: someone else cannot answer it', await mona.p.locator('[data-link=other]').count() === 1);
+  ({ p, ctx } = await as('acc_omar', 'm3')); await p.locator(`[data-open-link="${one}"]`).click(); await p.locator('.chk input').first().check(); await p.getByRole('button', { name: 'Accept' }).click(); await p.locator('[data-answered=yes]').waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: the right person accepts and is in', sql("select status from affiliations where athlete_id = 'ath_omar' and workspace_id = 'ws_academy'") === 'accepted' && sql(`select status from invitations where id = '${one}'`) === 'accepted');
+  await ctx.close();
+  await mona.p.evaluate(() => { location.hash = '#/'; }); await settle(mona.p); await mona.p.locator('select[aria-label="Whose passport"]').selectOption({ label: 'Laila Adel' }); await settle(mona.p); await mona.p.goto(base + '#/access'); await mona.p.locator('[data-organisations] .li', { hasText: 'Delta' }).getByRole('button', { name: 'Leave' }).click(); await mona.p.getByRole('button', { name: 'Leave now' }).click(); await settle(mona.p);
+  t('live: the parent takes her child out again', sql("select status from affiliations where athlete_id = 'ath_laila' and workspace_id = 'ws_academy'") === 'ended');
+  // The coach has only a work role: the link gives them a space of their own.
+  ({ p, ctx } = await as('acc_maya', 'm4')); await p.goto(base + '#/join/' + link); await p.locator('[data-own-space]').waitFor(); await p.getByRole('button', { name: 'My child' }).click(); await p.locator('[data-join=group]').waitFor({ timeout: 8000 }).catch(() => {});
+  t('live: someone with a work role gets their own space and stays on the invitation', await p.locator('[data-join=group]').count() === 1 && sql("select count(*) from memberships where account_id = 'acc_maya' and role = 'guardian'") === '1');
+  await ctx.close();
 
   // No connection: it says so, changes nothing, opens anyway, and comes back by itself.
   ({ p, ctx } = await as('acc_salma', 'm1')); const before = sql("select count(*) from grants where status = 'active'");

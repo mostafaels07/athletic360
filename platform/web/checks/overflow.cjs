@@ -8,11 +8,11 @@ const out = process.argv[2];
 const WIDTHS = [320, 360, 390, 430];
 const personas = ['acc_salma', 'acc_mona', 'acc_omar', 'acc_maya', 'acc_karim', 'acc_hany', 'acc_rania', 'acc_tarek', 'acc_dina', 'acc_sherif', 'acc_aya', 'acc_hesham', 'acc_ahmed', 'acc_nadia', 'acc_khaled'];
 const extra = {
-  acc_salma: ['/record/r_s_t9', '/share', '/history', '/goals', '/consents', '/report/ath_salma'],
-  acc_mona: ['/children', '/report/ath_youssef', '/share', '/history', '/goals', '/consents'],
-  acc_maya: ['/athlete/ath_omar', '/athlete/ath_salma'], acc_tarek: ['/episode/ep_e7', '/athlete/ath_salma'],
+  acc_salma: ['/join/g5b0c9e2a7d4f41c8a36e', '/join/not-a-link', '/record/r_s_t9', '/share', '/history', '/goals', '/consents', '/report/ath_salma'],
+  acc_mona: ['/children', '/join/g5b0c9e2a7d4f41c8a36e', '/report/ath_youssef', '/share', '/history', '/goals', '/consents'],
+  acc_maya: ['/join/g5b0c9e2a7d4f41c8a36e', '/athlete/ath_omar', '/athlete/ath_salma'], acc_tarek: ['/episode/ep_e7', '/athlete/ath_salma'],
   acc_hany: ['/family-report/ath_youssef'], acc_ahmed: ['/athlete/ath_salma'],
-  acc_nadia: ['/people/accounts', '/people/organisations', '/people/studies', '/people/activity', '/athlete/ath_salma', '/athlete/ath_youssef', '/share/ath_omar', '/report/ath_salma', '/report/ath_salma/r_s_t7', '/episode/ep_e7'], acc_khaled: ['/athlete/ath_laila', '/people/accounts'],
+  acc_nadia: ['/people/accounts', '/people/organisations', '/people/organisations/ws_academy', '/people/studies', '/people/activity', '/athlete/ath_salma', '/athlete/ath_youssef', '/share/ath_omar', '/report/ath_salma', '/report/ath_salma/r_s_t7', '/episode/ep_e7'], acc_khaled: ['/athlete/ath_laila', '/people/accounts'],
 };
 const everyone = ['/account', '/notifications', '/delete-account', '/onboard'];
 
@@ -64,11 +64,14 @@ async function pass({ lang, widths, half }, found, count) {
   await p.goto(url);
   await p.evaluate((l) => { localStorage.clear(); localStorage.setItem('a360-platform-lang', JSON.stringify(l)); }, lang);
   await p.reload(); await p.waitForTimeout(150);
-  if (half === undefined) await look(`${lang} sign-in`);
+  if (half === undefined) {
+    await look(`${lang} sign-in`);
+    await p.goto(url + '#/join/g5b0c9e2a7d4f41c8a36e'); await p.reload(); await p.waitForTimeout(150); await look(`${lang} invitation`);
+  }
   for (const id of personas.filter((_, i) => half === undefined || i % 2 === half)) {
     await p.evaluate(() => localStorage.setItem('a360-platform-session-v1', 'null'));
     await p.goto(url + '#/'); await p.reload();
-    const name = await p.evaluate((i) => JSON.parse(localStorage.getItem('a360-platform-db-v5')).accounts.find((a) => a.id === i).name, id);
+    const name = await p.evaluate((i) => JSON.parse(localStorage.getItem('a360-platform-db-v6')).accounts.find((a) => a.id === i).name, id);
     await p.locator('button.persona', { hasText: name }).first().click();
     await p.waitForTimeout(80);
     const links = await p.$$eval('.side nav a', (as) => as.map((a) => a.getAttribute('href').slice(1)));

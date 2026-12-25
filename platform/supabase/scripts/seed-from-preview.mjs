@@ -48,6 +48,8 @@ ins('episodes', db.episodes);
 ins('records', db.records);
 ins('grants', db.grants);
 ins('invitations', db.invitations, (i) => ({ ...i, recipientContact: '+' + digits(i.recipientContact) }));
+ins('invite_links', db.inviteLinks);
+ins('join_requests', db.joinRequests);
 ins('locations', db.locations);
 ins('packages', db.packages);
 ins('slots', db.slots);

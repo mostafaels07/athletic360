@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { controlledAthletes, labTeam, ROLE_LABEL, sentTo, visibleRecords, grantIsLive } from '../data/access';
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
+import { openLinksFor } from '../data/invites';
 import { bookingProblem, cairoDay, free, MAX_AHEAD } from '../data/schedule';
 import { DayPicker, LocationTabs } from './Schedule';
 import { ReportList } from './Common';
 import { ReportActions } from './ReportActions';
 import { Activity } from './People';
 import { ReportProblem } from './Safety';
+import { OpenLinks, Organisations } from './Join';
 import { MyStudies, StudyInvite } from './Study';
 import { METRICS, metric } from '../data/metrics';
 import {
@@ -27,9 +29,10 @@ function NoPassport() {
   const s = useStore();
   return (
     <div className="col" style={{ maxWidth: 520 }}>
+      <OpenLinks />
       <h1>{s.tr('No passport yet', 'مفيش جواز لسه')}</h1>
-      <p className="mu">{s.tr('Find an existing passport with an invitation code, or create a new one.', 'دوّر على جواز موجود بكود دعوة، أو اعمل جواز جديد.')}</p>
-      <button className="btn pri" onClick={() => go('/onboard')}>{s.tr('Find or create a passport', 'دوّر أو اعمل جواز')}</button>
+      <p className="mu">{s.tr('Open the invitation link you were sent, or create a new passport.', 'افتح لينك الدعوة اللي وصلك، أو اعمل جواز جديد.')}</p>
+      <button className="btn pri" onClick={() => go('/onboard')}>{s.tr('Continue', 'متابعة')}</button>
     </div>
   );
 }
@@ -38,7 +41,7 @@ function NoPassport() {
 function ActingFor({ a }: { a: Athlete }) {
   const s = useStore();
   const guardian = s.db.memberships.find((m) => m.id === s.session?.membershipId)?.role === 'guardian';
-  if (!guardian) return null;
+  if (!guardian && controlledAthletes(s.db, s.session!.accountId).length < 2) return null;
   return <div className="banner sp" style={{ marginBottom: 12 }}><Icon n="user" s={16} />{s.tr('You are acting for', 'إنت بتتصرف نيابة عن')} <b>{aName(a, s.lang)}</b> · {a.code}</div>;
 }
 
@@ -69,6 +72,7 @@ export function Home() {
   return (
     <div className="col">
       <ActingFor a={a} />
+      <OpenLinks />
       <div className="row top sb wrap">
         <div>
           <div className="xs mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)}</div>
@@ -308,6 +312,7 @@ export function Access() {
       <div className="sec"><h2>{s.tr('Active', 'سارية')} <span className="num mu">{live.length}</span></h2><div className="col">{live.map((g) => <GrantCard key={g.id} g={g} onRevoke={() => setConfirm(g)} />)}{!live.length && <Empty>{s.tr('Only you and the lab team can see this passport right now.', 'إنت وفريق المعمل بس اللي تقدروا تشوفوا الجواز ده دلوقتي.')}</Empty>}</div></div>
       {pend.length > 0 && <div className="sec"><h2>{s.tr('Pending', 'في الانتظار')}</h2><div className="col">{pend.map((g) => <GrantCard key={g.id} g={g} onRevoke={() => setConfirm(g)} />)}</div></div>}
       {ended.length > 0 && <div className="sec"><h2>{s.tr('Ended', 'منتهية')}</h2><div className="col">{ended.map((g) => <GrantCard key={g.id} g={g} />)}</div></div>}
+      <Organisations a={a} />
       <a className="btn ghost" href="#/history"><Icon n="log" s={16} />{s.tr('Access history', 'سجل الوصول')}</a>
       <Modal open={!!confirm} onClose={() => setConfirm(null)} title={s.tr('End access?', 'تنهي الصلاحية؟')}>
         {confirm && <>
@@ -428,8 +433,9 @@ export function Inbox() {
     <div className="col">
       <h1>{s.tr('Inbox', 'الوارد')}</h1>
       <p className="mu" style={{ margin: 0 }}>{s.tr('Requests and invitations for you and your children. Nothing is shared with them until you or our lab team approves.', 'الطلبات والدعوات ليك ولأولادك. مفيش حاجة بتتشارك معاهم لحد ما إنت أو فريق المعمل يوافق.')}</p>
+      <OpenLinks />
       {open.map((i) => (i.purpose === 'study' ? <StudyInvite key={i.id} i={i} /> : <InviteCard key={i.id} id={i.id} />))}
-      {!open.length && <Empty>{s.tr('No open requests.', 'مفيش طلبات مفتوحة.')}</Empty>}
+      {!open.length && !openLinksFor(s.db, me).length && <Empty>{s.tr('No open requests.', 'مفيش طلبات مفتوحة.')}</Empty>}
       {done.length > 0 && <div className="sec"><h2>{s.tr('Earlier', 'قبل كده')}</h2><div className="card" style={{ padding: '4px 14px' }}>{done.map((i) => { const from = s.db.accounts.find((x) => x.id === i.fromAccountId); return <div key={i.id} className="li"><Av name={from?.name ?? ''} /><div className="grow"><div>{from?.name}</div><div className="xs mu">{fmtDate(i.createdAt, s.lang)}</div></div><Pill k={i.status === 'accepted' ? 'ok' : undefined}>{i.status}</Pill></div>; })}</div></div>}
     </div>
   );

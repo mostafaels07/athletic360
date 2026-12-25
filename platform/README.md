@@ -64,7 +64,7 @@ supabase/
     _shared/             the file parser, WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/               seed-from-preview.mjs, make-push-keys.mjs, backup.py (one file with everything, loaded back and compared)
-  tests/                 database tests (212 role checks, 44 attack checks), deletion tests and live-mode browser tests
+  tests/                 database tests (212 role checks, 44 attack checks, who sees what, 63 invitation-link checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -110,6 +110,17 @@ How it fits together
 - **Phone notifications:** web push, on Android and on iPhones once the platform is on the home screen. Off until
   the person taps *Turn on*; four kinds with a switch each. The database queues them with the notification in the
   app, the app calls `send-push`, and each is encrypted for one phone. The lock screen never shows a name or a result.
+- **Invitation links** (`web/src/data/invites.ts`, `web/src/screens/Invite.tsx` and `Join.tsx`, migration `20261225001700`):
+  the platform makes the link and writes the message; a person sends it from their own WhatsApp (`wa.me`), so nothing is
+  sent automatically and nothing is paid. The address is `#/join/<code>`. Opening it changes nothing, so WhatsApp's preview
+  cannot use it up. `link_info` is the only function that answers before sign-in: the organisation's name, and for a
+  private link the last two digits of the number.
+  - A *group link* belongs to an organisation or one team, works for 7, 30 or 90 days and can be stopped. People ask to
+    join with a passport they have or a new one; the office (or the lab team) approves each name. Joining opens no results.
+  - A *private link* is for one mobile number, works once, for 14 days. An organisation's invitation joins at once; a
+    clinician's gives 12 weeks to keep a treatment file and shows no earlier results.
+  - The family can leave, and the office can take someone off its list (`end_affiliation`): that organisation's access ends.
+  - New people can only sign in once a sender for the codes is connected (test numbers work without one).
 - **Report and block:** on notes, results, requests and invitations that someone else wrote. Reports go to head
   office on the Team page, who can take the item down. A blocked person loses access, cannot reach the person
   again, and is not told.
@@ -127,7 +138,7 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 212 allowed/refused cases across all roles, then 44 attacks.
+  and checks 212 allowed/refused cases across all roles, then 44 attacks, who sees what, and 63 checks on invitation links (`05_invite_links.sql`).
 - `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
   and compares what is left, table by table.
 - `deno test supabase/functions/_shared/` checks the file parser, the WhatsApp message and the push encryption.
@@ -135,6 +146,7 @@ Tests (local, no real data)
 - `node web/checks/stores.cjs OUTDIR` checks what the app stores ask for, in both languages, home screen and no connection included.
 - `node web/checks/overflow.cjs [OUTDIR]` opens every screen of every role at four phone widths in both languages, presses its buttons,
   and fails if anything is wider than the phone, scrolls sideways, or splits a word. Run it after any screen change (about a minute).
+- `node web/checks/invite.cjs [OUTDIR]` walks an invitation link from the academy to the parent and back, private links included.
 - `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
 - `node web/checks/schedule.cjs OUTDIR` checks the schedule, team and booking screens.
 - `PGHOST=... supabase/tests/live.sh` drives the real app in live mode against PostgREST (the API Supabase uses) and the

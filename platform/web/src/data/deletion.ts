@@ -81,6 +81,9 @@ export function eraseAccount(d: DB, me: string, tell: (accountId: string, text: 
   d.contentReports = d.contentReports.filter((r) => !about(r));
   d.grants = d.grants.filter((g) => !shares.has(g.id));
   d.affiliations = d.affiliations.filter((a) => !about(a) && !owned.has(a.workspaceId));
+  d.inviteLinks = d.inviteLinks.filter((l) => !owned.has(l.workspaceId));
+  d.joinRequests = d.joinRequests.filter((j) => !about(j) && !owned.has(j.workspaceId));
+  d.joinRequests.forEach((j) => { if (j.decidedBy === me) delete j.decidedBy; });
   d.bookings = d.bookings.filter((b) => !about(b));
   d.episodes = d.episodes.filter((e) => !about(e));
   d.identityLinks = d.identityLinks.filter((l) => !about(l));
@@ -103,7 +106,7 @@ export function eraseAccount(d: DB, me: string, tell: (accountId: string, text: 
   const sign = <T,>(rows: T[], ...keys: (keyof T)[]) => rows.forEach((r) => keys.forEach((k) => { if (r[k] === me || owned.has(r[k] as string)) (r[k] as string) = r[k] === me ? NOBODY : NOWHERE; }));
   sign(d.records, 'authorAccountId', 'workspaceId'); sign(d.episodes, 'clinicianAccountId', 'workspaceId');
   sign(d.invitations, 'fromAccountId', 'fromWorkspaceId'); sign(d.grants, 'approvedBy'); sign(d.bookings, 'bookedBy');
-  sign(d.consents, 'givenBy'); sign(d.scheduleBlocks, 'createdBy'); sign(d.scheduleManagers, 'givenBy');
+  sign(d.consents, 'givenBy'); sign(d.inviteLinks, 'createdBy'); sign(d.joinRequests, 'askedBy'); sign(d.scheduleBlocks, 'createdBy'); sign(d.scheduleManagers, 'givenBy');
   sign(d.contentReports, 'reporterAccountId', 'reportedAccountId');
   sign(d.audit, 'actorAccountId'); d.audit.forEach((e) => { if (e.workspaceId && owned.has(e.workspaceId)) delete e.workspaceId; });
 }
