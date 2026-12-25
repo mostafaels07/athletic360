@@ -4,12 +4,13 @@ import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, 
 import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
 import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
+import { demo, linkInfo, type Kit, type LinkInfo } from './invites';
 import { showDemoNews } from './push';
 
 // Preview store: keeps everything in this browser (localStorage). Go 2 swaps these
 // actions for calls to the real back end with the same names and arguments.
 
-const DB_KEY = 'a360-platform-db-v5';
+const DB_KEY = 'a360-platform-db-v6';
 const SES_KEY = 'a360-platform-session-v1';
 const LANG_KEY = 'a360-platform-lang';
 
@@ -73,6 +74,23 @@ export interface Store {
   requestAccess(input: { athleteId: string; types: PassportRecord['type'][]; actions: GrantAction[]; purpose: string; weeks: number; note: string }): void;
   invite(input: { purpose: Invitation['purpose']; contact: string; note: string; athleteId?: string }): Promise<string | null>;
   respondAffiliation(invitationId: string, accept: boolean, shareSummary: boolean): void;
+  // invitation links (invites.ts). Sent by people from their own WhatsApp, never by the platform. Each is false or null when refused.
+  /** Who made this link. Works signed out. 'error': could not ask. */
+  linkInfo(code: string): Promise<LinkInfo | null | 'error'>;
+  /** The open link of an organisation or one of its teams, new or with more time. */
+  makeInviteLink(workspaceId: string, teamId: string | undefined, days: number): Promise<string | null>;
+  stopInviteLink(linkId: string): Promise<boolean>;
+  decideJoins(requestIds: string[], accept: boolean, teamId?: string): Promise<boolean>;
+  /** A private link for one number, from a clinician or an organisation's office. */
+  invitePerson(input: { name: string; contact: string; note: string }): Promise<string | null>;
+  cancelInvitation(invitationId: string): Promise<boolean>;
+  /** Switches to the person's own space, and makes one for somebody who only has a work role. */
+  openOwnSpace(kind: 'self' | 'guardian'): Promise<boolean>;
+  requestJoin(code: string, athleteIds: string[]): Promise<boolean>;
+  withdrawJoin(requestId: string): Promise<boolean>;
+  respondLink(invitationId: string, athleteIds: string[], accept: boolean): Promise<boolean>;
+  /** The family leaves an organisation, or its office takes an athlete off the list. Its people lose their access. */
+  endAffiliation(affiliationId: string): Promise<boolean>;
   // bookings
   book(input: { athleteId: string; slotId: string; packageId: string; safetyCheckDone: boolean }): Promise<string | null>;
   cancelBooking(bookingId: string): void;
@@ -194,6 +212,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const name = (accountId: string) => db.accounts.find((a) => a.id === accountId)?.name ?? '';
     const athleteName = (id: string) => { const a = db.athletes.find((x) => x.id === id); return a ? `${a.firstName} ${a.lastName}` : ''; };
 
+    const kit: Kit = { session, notify, audit };
+    /** Runs one of the invitation actions on a copy, keeps the copy when it was allowed. */
+    const run = async <T,>(fn: (d: DB) => T): Promise<T> => {
+      const d = structuredClone(db), r = fn(d);
+      if (r) setDb(d); else setToast(tr('Not allowed.', 'غير مسموح.'));
+      return r;
+    };
+
     return {
       mode: 'demo' as const, busy: false, offline: false, db: view, session, lang, tr, toast,
       sendCode: async () => true,
@@ -228,7 +254,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           d.audit.unshift({ id: uid('au'), at: today(), actorAccountId: accId, action: 'create', targetType: 'account', targetId: accId, outcome: 'ok' });
         });
         setSession({ accountId: accId, membershipId: memId });
-        location.hash = '#/onboard';
+        if (!location.hash.startsWith('#/join/')) location.hash = '#/onboard';
       },
       switchMembership(membershipId) {
         // On switch, clear the previous view and recheck the person and role.
@@ -344,6 +370,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
         return Promise.resolve(inv.id);
       },
+      async linkInfo(code) { return linkInfo(db, session, code); },
+      makeInviteLink: (ws, team, days) => run((d) => demo.makeLink(d, kit, ws, team, days)),
+      stopInviteLink: (id) => run((d) => demo.stopLink(d, kit, id)),
+      decideJoins: (ids, ok, team) => run((d) => demo.decide(d, kit, ids, ok, team)),
+      invitePerson: (i) => run((d) => demo.invitePerson(d, kit, i)),
+      cancelInvitation: (id) => run((d) => demo.cancel(d, kit, id)),
+      async openOwnSpace(kind) { const id = await run((d) => demo.ownSpace(d, kit, kind)); setSession((x) => (x ? { ...x, membershipId: id } : x)); return true; },
+      requestJoin: (code, ids) => run((d) => demo.ask(d, kit, code, ids)),
+      withdrawJoin: (id) => run((d) => demo.withdraw(d, kit, id)),
+      respondLink: (id, ids, ok) => run((d) => demo.respond(d, kit, id, ids, ok)),
+      endAffiliation: (id) => run((d) => demo.leave(d, kit, id)),
       respondAffiliation(invitationId, accept, shareSummary) {
         mutate((d) => {
           const inv = d.invitations.find((i) => i.id === invitationId);

@@ -92,7 +92,7 @@ reset role;
 select test.ok(not exists (select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p') and not relrowsecurity), 'every table has row rules');
 select test.ok(not exists (select 1 from pg_class c, unnest('{SELECT,INSERT,UPDATE,DELETE,TRUNCATE}'::text[]) p where relnamespace = 'public'::regnamespace and relkind in ('r','p','v','m') and has_table_privilege('anon', c.oid, p)), 'without signing in: no table can be read or changed');
 select test.ok(not exists (select 1 from pg_class c, unnest('{INSERT,UPDATE,DELETE,TRUNCATE}'::text[]) p where relnamespace = 'public'::regnamespace and relkind in ('r','p','v','m') and has_table_privilege('authenticated', c.oid, p)), 'signed in: no table can be changed directly');
-select test.ok(not exists (select 1 from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')), 'without signing in: no action can be run');
+select test.ok(not exists (select 1 from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and proname <> 'link_info'), 'without signing in: no action can be run, and only one question is answered (who made this invitation link)');
 
 select case when ok then 'PASS ' else 'FAIL ' end || name || coalesce('  [' || detail || ']', '') from test.results order by n;
 select count(*) filter (where ok) || ' passed, ' || count(*) filter (where not ok) || ' failed' as summary from test.results;

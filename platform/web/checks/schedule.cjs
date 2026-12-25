@@ -8,7 +8,7 @@ p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
 await p.goto(url); await p.evaluate(() => localStorage.clear());
 const as = async (who, lang = 'en') => { await p.evaluate((l) => { localStorage.setItem('a360-platform-session-v1', 'null'); localStorage.setItem('a360-platform-lang', JSON.stringify(l)); }, lang); await p.goto(url + '#/'); await p.reload(); await p.locator('button.persona', { hasText: who }).first().click(); await p.waitForTimeout(100); };
 const go = async (r) => { await p.goto(url + '#' + r); await p.waitForTimeout(120); };
-const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v5')));
+const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v6')));
 const main = () => p.locator('main').innerText(); const shot = (n) => p.screenshot({ path: path.join(out, n + '.png') });
 const click = async (n, scope = p) => { await scope.getByRole('button', { name: n }).first().click(); await p.waitForTimeout(80); };
 const wide = async (n) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), n + ': nothing runs off the screen');

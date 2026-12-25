@@ -7,6 +7,7 @@ import { Icon, Logo, useRoute, aName } from './ui/ui';
 import { navFor, tabsFor } from './nav';
 import { People } from './screens/People';
 import { SignIn, Onboard } from './screens/SignIn';
+import { Join } from './screens/Join';
 import * as Person from './screens/Person';
 import * as Pro from './screens/Pro';
 import * as Org from './screens/Org';
@@ -23,6 +24,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
   if (a === 'account') return <Common.Account />;
   if (a === 'notifications') return <Common.Notifications />;
   if (a === 'onboard') return <Onboard />;
+  if (a === 'join') return <Join key={b} code={b} />;
   if (a === 'delete-account') return <DeleteAccount done={false} />;
   if (role === 'athlete' || role === 'guardian') {
     switch (a) {
@@ -50,7 +52,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
       case 'schedule': return <Sched.Schedule />;
       case 'team': return <Sched.Team />;
       case 'days': return <Lab.Days />;
-      case 'people': return <People tab={b} />;
+      case 'people': return <People tab={b} open={r[2]} />;
       case 'share': return <Person.Share athleteId={b} />;
       case 'episode': return <Pro.EpisodeView id={b} />;
       case 'report': return <Common.Report id={b} test={r[2]} />;
@@ -127,11 +129,11 @@ export function App() {
     </div></div>
   );
   if (s.mode === 'live' && s.busy && !s.session) return <div className="auth"><div className="auth-box"><p className="mu">{s.tr('Loading…', 'جاري التحميل…')}</p></div></div>;
-  if (!s.session || !m || !me) return <>{r[0] === 'delete-account' ? <DeleteAccount done={r[1] === 'done'} /> : <SignIn />}{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
+  if (!s.session || !m || !me) return <>{r[0] === 'delete-account' ? <DeleteAccount done={r[1] === 'done'} /> : <SignIn join={r[0] === 'join' ? r[1] : undefined} />}{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
   const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!;
   const nav = navFor(ws.kind, m.role);
   const here = '/' + (r[0] ?? '');
-  const kids = m.role === 'guardian' ? controlledAthletes(s.db, me.id) : [];
+  const kids = m.role === 'guardian' || m.role === 'athlete' ? controlledAthletes(s.db, me.id) : [];
   const child = kids.find((k) => k.id === s.session!.activeAthleteId);
   const wsName = s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name;
 
@@ -156,8 +158,8 @@ export function App() {
         <div className="top noprint">
           <a className="mobile-only" href="#/" style={{ lineHeight: 0 }}><Logo h={15} /></a>
           <div className="grow" />
-          {m.role === 'guardian' && kids.length > 0 && (
-            <select className="in" style={{ width: 'auto', minWidth: 0, minHeight: 36, padding: '6px 10px' }} value={child?.id ?? ''} onChange={(e) => s.setActiveAthlete(e.target.value)} aria-label={s.tr('Active child', 'الطفل الحالي')}>
+          {kids.length > (m.role === 'guardian' ? 0 : 1) && (
+            <select className="in" style={{ width: 'auto', minWidth: 0, minHeight: 36, padding: '6px 10px' }} value={child?.id ?? ''} onChange={(e) => s.setActiveAthlete(e.target.value)} aria-label={s.tr('Whose passport', 'جواز مين')}>
               {kids.map((k) => <option key={k.id} value={k.id}>{aName(k, s.lang)}</option>)}
             </select>
           )}

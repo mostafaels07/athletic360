@@ -1,3 +1,4 @@
+import { PersonLink, PersonLinks } from './Invite';
 import { useEffect, useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, canDo, grantIsLive, labTeam, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
@@ -278,7 +279,7 @@ export function Patients() {
   const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!;
   const roster = rosterFor(s.db, s.session);
   const eps = s.db.episodes.filter((e) => e.workspaceId === ws.id && e.clinicianAccountId === m.accountId);
-  const pendingInv = s.db.invitations.filter((i) => i.fromAccountId === m.accountId && i.purpose === 'claim_passport' && i.status === 'pending');
+  const sentInv = s.db.invitations.filter((i) => i.fromAccountId === m.accountId && i.purpose === 'claim_passport' && i.status !== 'revoked');
   return (
     <div className="col">
       <div className="row sb wrap"><div><div className="xs mu">{s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name}</div><h1>{s.tr('Rehabilitation', 'التأهيل')}</h1></div><a className="btn pri" href="#/invite"><Icon n="plus" s={16} />{s.tr('Invite athlete', 'دعوة رياضي')}</a></div>
@@ -294,7 +295,7 @@ export function Patients() {
         {eps.map((e) => { const a = s.db.athletes.find((x) => x.id === e.athleteId); return <a key={e.id} className="li click" href={`#/episode/${e.id}`}><span className="num" style={{ width: 30 }}>{e.label}</span><div className="grow"><div>{e.title}</div><div className="xs mu">{a ? aName(a, s.lang) : noLongerShared(s)} · {fmtDate(e.openedAt, s.lang)}</div></div><Pill k={e.status === 'open' ? 'ok' : undefined}>{e.status}</Pill></a>; })}
         {!eps.length && <Empty>{s.tr('No episodes yet.', 'مفيش حلقات لسه.')}</Empty>}
       </div>
-      {pendingInv.length > 0 && <div className="card"><h3>{s.tr('Invitations sent', 'دعوات اتبعتت')}</h3>{pendingInv.map((i) => <div key={i.id} className="li"><Icon n="inbox" /><div className="grow"><div dir="ltr" style={{ textAlign: 'start' }}>{i.recipientContact}</div><div className="xs mu">{s.tr('expires', 'تنتهي')} {fmtDate(i.expiresAt, s.lang)}</div></div><Pill k="warn">{s.tr('pending', 'في الانتظار')}</Pill></div>)}</div>}
+      {sentInv.length > 0 && <PersonLinks list={sentInv} />}
     </div>
   );
 }
@@ -348,17 +349,11 @@ export function EpisodeView({ id }: { id?: string }) {
 
 export function InviteAthlete() {
   const s = useStore();
-  const [phone, setPhone] = useState('');
-  const [note, setNote] = useState('');
-  const [sent, setSent] = useState<string | null>(null);
   return (
     <div className="col" style={{ maxWidth: 560 }}>
       <h1>{s.tr('Invite an athlete', 'ادعي رياضي')}</h1>
-      <p className="mu" style={{ margin: 0 }}>{s.tr('We send a private, single-use link to the adult athlete or the guardian. They find their existing passport or create one, then approve your clinical access. A pending invitation shows you nothing.', 'بنبعت لينك خاص يستخدم مرة واحدة للرياضي البالغ أو ولي الأمر. بيلاقي جوازه أو يعمل واحد، وبعدين يوافق على صلاحيتك العلاجية. الدعوة اللي لسه مستنية مش بتوريك أي حاجة.')}</p>
-      <label className="f">{s.tr('Mobile of the adult athlete or guardian', 'موبايل الرياضي البالغ أو ولي الأمر')}<input className="in" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 1xx xxx xxxx" /></label>
-      <label className="f">{s.tr('Message', 'رسالة')}<textarea className="in" value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9} onClick={async () => { const inv = await s.invite({ purpose: 'claim_passport', contact: phone, note }); setSent(inv); setPhone(''); setNote(''); }}>{s.tr('Send private link', 'ابعت لينك خاص')}</button>
-      {sent && <div className="banner sp">{s.tr('Invitation sent. Code for the preview:', 'الدعوة اتبعتت. الكود للتجربة:')} <b dir="ltr">{sent}</b></div>}
+      <p className="mu" style={{ margin: 0 }}>{s.tr('The adult athlete or the parent opens your link, picks the passport they have or makes one, and accepts. Then you can open a treatment file for 12 weeks. Until they accept you see nothing.', 'الرياضي البالغ أو ولي الأمر بيفتح اللينك، يختار جوازه أو يعمل واحد، ويقبل. بعدها تقدر تفتح ملف علاج لمدة 12 أسبوع. ولحد ما يقبل مش بتشوف أي حاجة.')}</p>
+      <PersonLink title={s.tr('Private link', 'لينك خاص')} />
     </div>
   );
 }

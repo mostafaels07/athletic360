@@ -8,6 +8,8 @@ import type { Session } from './access';
 import { canRead, shown } from './access';
 import { turnOff } from './push';
 import { cairoToUtc } from './schedule';
+import { normalisePhone } from './links';
+import type { LinkInfo } from './invites';
 
 // Live store: same Store interface as the demo, backed by the database.
 // Reading: what the database rules let this person see (load.ts). Everything is read at sign-in, on a
@@ -21,7 +23,8 @@ const REFRESH_AFTER = 2 * 60e3;
 /** Actions that write a notification for someone else. Their phone is told right after (functions/send-push).
  *  checks/load-tables.py compares this list with the database functions. */
 const TELLS = new Set(['approve_request', 'decline_request', 'offer_grant', 'accept_offer', 'revoke_grant', 'request_access', 'respond_affiliation',
-  'add_record', 'publish_record', 'move_booking', 'cancel_booking', 'set_schedule_manager', 'invite_staff', 'respond_staff', 'report_content', 'close_report', 'request_testing_day', 'invite', 'respond_study', 'leave_study']);
+  'add_record', 'publish_record', 'move_booking', 'cancel_booking', 'set_schedule_manager', 'invite_staff', 'respond_staff', 'report_content', 'close_report', 'request_testing_day', 'invite', 'respond_study', 'leave_study',
+  'decide_joins', 'invite_person', 'request_join', 'respond_link', 'end_affiliation']);
 /** The request never reached the server. Every browser words it differently. */
 const noConnection = (msg: string) => !navigator.onLine || /failed to fetch|load failed|network/i.test(msg);
 
@@ -108,6 +111,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
     const explain = (msg: string) => {
       if (noConnection(msg)) return tr('No connection. Nothing was changed. Try again when you are online.', 'مفيش اتصال. مفيش حاجة اتغيرت. جرب تاني لما النت يرجع.');
       if (msg.startsWith('not_allowed:')) return tr('Not allowed: ', 'غير مسموح: ') + msg.slice(12).trim();
+      if (/phone provider|sms|provider/i.test(msg)) return tr('Codes on WhatsApp are not connected yet, so this number cannot sign in today.', 'أكواد واتساب لسه مش متوصلة، فالرقم ده مش هيقدر يدخل النهارده.');
       return msg;
     };
     /** Calls a database action, reads again what it changed, and shows any refusal. Returns the function's result or null. */
@@ -171,7 +175,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         clear();
         return true;
       },
-      createAccount(input) { void call('create_account', { p_name: input.name, p_kind: input.kind, p_locale: lang }).then(() => { location.hash = '#/onboard'; }); },
+      createAccount(input) { void call('create_account', { p_name: input.name, p_kind: input.kind, p_locale: lang }).then(() => { if (!location.hash.startsWith('#/join/')) location.hash = '#/onboard'; }); },
       switchMembership(id) { void call('switch_membership', { p_membership: id }).then(goHome); },
       setActiveAthlete(id) { void call('set_active_athlete', { p_athlete: id }).then(goHome); },
       async createPassport(i) {
@@ -187,6 +191,20 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       revokeGrant(g) { void call('revoke_grant', { p_grant: g }); },
       requestAccess(i) { void call('request_access', { p_athlete: i.athleteId, p_types: i.types, p_actions: i.actions, p_purpose: i.purpose, p_weeks: i.weeks, p_note: i.note }); },
       invite(i) { return call<string>('invite', { p_purpose: i.purpose, p_contact: i.contact, p_note: i.note, p_athlete: i.athleteId ?? null }); },
+      async linkInfo(code) {
+        const { data, error } = await sb.rpc('link_info', { p_link: code });
+        return error ? 'error' : data as LinkInfo | null;
+      },
+      makeInviteLink(ws, team, days) { return call<string>('make_invite_link', { p_workspace: ws, p_team: team ?? null, p_days: days }); },
+      stopInviteLink(l) { return did('stop_invite_link', { p_link: l }); },
+      decideJoins(ids, ok, team) { return did('decide_joins', { p_requests: ids, p_accept: ok, p_team: team ?? null }); },
+      invitePerson(i) { return call<string>('invite_person', { p_name: i.name, p_contact: i.contact, p_note: i.note }); },
+      cancelInvitation(i) { return did('cancel_invitation', { p_invitation: i }); },
+      openOwnSpace(kind) { return did('open_own_space', { p_kind: kind }); },
+      requestJoin(code, ids) { return did('request_join', { p_link: code, p_athletes: ids }); },
+      withdrawJoin(j) { return did('withdraw_join', { p_request: j }); },
+      respondLink(i, ids, ok) { return did('respond_link', { p_invitation: i, p_athletes: ids, p_accept: ok }); },
+      endAffiliation(a) { return did('end_affiliation', { p_affiliation: a }); },
       respondAffiliation(inv, accept, share) { void call('respond_affiliation', { p_invitation: inv, p_accept: accept, p_share_summary: share }); },
       book(i) { return call<string>('book', { p_athlete: i.athleteId, p_slot: i.slotId, p_package: i.packageId, p_safety: i.safetyCheckDone }); },
       async cancelBooking(b) { if (await did('cancel_booking', { p_booking: b })) void sendMessages(); }, // when the lab cancels, the athlete is told
@@ -255,14 +273,4 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   // Signed in with a phone code but no account row yet: the sign-in screen shows "create account".
   void authed;
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
-}
-
-/** Egyptian mobile numbers to E.164 (+20...). Other countries must be typed with +. */
-export function normalisePhone(p: string): string {
-  const d = p.replace(/[^\d+]/g, '');
-  if (d.startsWith('+')) return d;
-  if (d.startsWith('00')) return '+' + d.slice(2);
-  if (d.startsWith('20')) return '+' + d;
-  if (d.startsWith('0')) return '+20' + d.slice(1);
-  return '+20' + d;
 }

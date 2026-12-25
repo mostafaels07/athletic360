@@ -222,6 +222,9 @@ export function seed(): DB {
       { id: 'inv5', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 100 555 0613', createdAt: '2026-12-12T10:00:00Z', expiresAt: '2027-01-12T10:00:00Z', status: 'pending', note: 'Invitation to take part, participant P-013' },
       { id: 'inv6', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 122 555 0131', recipientAccountId: 'acc_mona', createdAt: '2026-12-14T10:00:00Z', expiresAt: '2027-01-14T10:00:00Z', status: 'pending', note: 'Growth, maturity and jump power in U15 racket sports' },
     ],
+    // A link the academy shared in its WhatsApp group, and one parent who used it.
+    inviteLinks: [{ id: 'g5b0c9e2a7d4f41c8a36e', workspaceId: 'ws_academy', teamId: 'tm_a_u13', createdBy: 'acc_hany', createdAt: '2026-12-20T09:00:00Z', expiresAt: '2027-06-30T21:00:00Z' }],
+    joinRequests: [{ id: 'jr1', linkId: 'g5b0c9e2a7d4f41c8a36e', workspaceId: 'ws_academy', teamId: 'tm_a_u13', athleteId: 'ath_laila', askedBy: 'acc_mona', createdAt: '2026-12-21T17:20:00Z', status: 'pending' }],
     locations: [
       { id: 'loc_newcairo', name: 'Athlete 360° Lab, New Cairo', nameAr: 'معمل Athlete 360°، القاهرة الجديدة', area: 'New Cairo', areaAr: 'القاهرة الجديدة', kind: 'lab' },
       { id: 'loc_zayed', name: 'Athlete 360° Lab, Sheikh Zayed (sample)', nameAr: 'معمل Athlete 360°، الشيخ زايد (تجريبي)', area: 'Sheikh Zayed', areaAr: 'الشيخ زايد', kind: 'lab' },

@@ -21,6 +21,7 @@ const LEFT = {
   invitations: ['id', 'fromAccountId', 'fromWorkspaceId', 'status'], grants: ['id', 'approvedBy', 'recipientAccountId', 'recipientWorkspaceId', 'status'],
   records: ['id', 'authorAccountId', 'workspaceId'], episodes: ['id', 'clinicianAccountId', 'workspaceId', 'status'], bookings: ['id', 'bookedBy', 'status'], slots: ['id', 'booked'],
   consents: ['id', 'givenBy'], affiliations: ['id', 'status'], teams: ['id', 'coachAccountId'], testingDays: ['id', 'participants'], enrollments: ['id', 'status'],
+  inviteLinks: ['id', 'createdBy'], joinRequests: ['id', 'askedBy', 'status'],
   identityLinks: ['enrollmentId'], scheduleManagers: ['id', 'givenBy'], scheduleBlocks: ['id', 'createdBy'], notifications: ['accountId', 'text', 'textAr', 'link', 'fromAccountId'], audit: ['actorAccountId', 'action', 'workspaceId'],
 };
 const snake = (k) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());

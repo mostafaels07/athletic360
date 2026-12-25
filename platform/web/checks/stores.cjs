@@ -18,7 +18,7 @@ const serve = () => new Promise((done) => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }); await c.grantPermissions(['notifications'], { origin: new URL(url).origin });
     const p = await c.newPage(), errs = []; p.setDefaultTimeout(6000); p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     await p.goto(url); await p.evaluate((l) => localStorage.setItem('a360-platform-lang', JSON.stringify(l)), lang); await p.reload();
-    const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v5')));
+    const db = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v6')));
     const go = async (r) => { await p.goto(`${url}#${r}`); await p.waitForTimeout(90); };
     const out_ = async () => { await p.evaluate(() => localStorage.setItem('a360-platform-session-v1', 'null')); await p.goto(url + '#/'); await p.reload(); };
     const as = async (id, to = '/') => { await out_(); await p.locator('button.persona', { hasText: (await db()).accounts.find((a) => a.id === id).name }).first().click(); await go(to); };
@@ -42,7 +42,7 @@ const serve = () => new Promise((done) => {
     await t.as('acc_mona', '/account'); say(await links() === want, 'and in Account'); await t.shot('account');
     say(await p.locator('[data-phone]').getAttribute('data-phone') === 'off', 'notifications are off at first');
     await t.click('Turn on', 'شغلها'); say(await p.locator('[data-phone]').getAttribute('data-phone') === 'on', 'on after one tap'); await t.shot('phone');
-    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('a360-platform-db-v5')); const r = d.records.find((x) => x.athleteId === 'ath_youssef' && x.type === 'test_result'); for (const i of [1, 2]) d.records.push({ ...r, id: 'draft' + i, label: 'T9' + i, visibility: 'private', publishedAt: undefined }); localStorage.setItem('a360-platform-db-v5', JSON.stringify(d)); }); await p.reload();
+    await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('a360-platform-db-v6')); const r = d.records.find((x) => x.athleteId === 'ath_youssef' && x.type === 'test_result'); for (const i of [1, 2]) d.records.push({ ...r, id: 'draft' + i, label: 'T9' + i, visibility: 'private', publishedAt: undefined }); localStorage.setItem('a360-platform-db-v6', JSON.stringify(d)); }); await p.reload();
     await publish(); const one = await shown();
     say(one.length === 1 && one[0] === T('New in the passport | Open Athlete 360° to see it.', 'فيه جديد في الجواز | افتح Athlete 360° علشان تشوفه.'), `new results reach the phone without a name: ${one}`);
     await p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((n) => n.close()));
