@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes, labTeam, sentTo } from '../data/access';
 import { metric } from '../data/metrics';
-import { byDate, compareRows } from '../data/compare';
+import { byDate, compareRows, visits } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
 import { navFor, tabsFor } from '../nav';
 import { siteLink, type SitePage } from '../data/links';
@@ -10,7 +10,7 @@ import { OnThisPhone, PhoneHint } from './Phone';
 import { ReportActions } from './ReportActions';
 import { ReportDetail } from './ReportDetail';
 import { BlockedPeople } from './Safety';
-import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport } from '../ui/ui';
+import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, sideOf } from '../ui/ui';
 
 const PAGES: [SitePage, string, string, string][] = [
   ['faq', 'inbox', 'Help and contact', 'المساعدة والتواصل'], ['privacy', 'lock', 'Privacy', 'الخصوصية'], ['terms', 'doc', 'Terms of use', 'شروط الاستخدام'],
@@ -108,32 +108,32 @@ export function useReport(a: Athlete | undefined, test?: string) {
   const recs = next ? every.filter((r) => (r.type === 'test_result' ? tests.includes(r) : day(r) < day(next) || day(r) === day(last))) : every;
   /** Written for this test: from its day until the next one. */
   const words = recs.filter((r) => r.type === 'report' && last && day(r) >= day(last));
-  /** Released since the test before this one. */
-  const summaries = recs.filter((r) => r.type === 'summary' && day(r) > day(tests[at - 1]));
-  return { recs, tests, last, all, next, rep: words[0] as PassportRecord | undefined, summaries };
+  const before = visits(tests).slice(0, -1).pop();
+  /** Released since the visit before this one. */
+  const summaries = recs.filter((r) => r.type === 'summary' && day(r) > day(before));
+  return { recs, tests, last, before, all, next, rep: words[0] as PassportRecord | undefined, summaries };
 }
 
 /** The two pages of the assessment report. The screen, print and the shared PDF all draw this. */
 export function ReportPages({ a, test }: { a: Athlete; test?: string }) {
   const s = useStore();
-  const { recs, tests, last, next, rep, summaries: summ } = useReport(a, test);
+  const { recs, tests, last, before, next, rep, summaries: summ } = useReport(a, test);
   if (!last) return null;
   const goals = recs.filter((r) => r.type === 'goal').slice(0, 5); // the newest first
   const rows = compareRows(tests);
-  const prevLabel = tests.length > 1 ? tests[tests.length - 2].label : '';
   return (
     <>
       <div className="card rp1" style={{ padding: 24 }} data-ready="1">
         <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
         <div className="row wrap top" style={{ gap: 24 }}>
           <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob, last.date)} ({age(a.dob, last.date)})</div></div>
-          <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{prevLabel ? <>{s.tr('Compared with', 'مقارنة بـ')} {prevLabel} {fmtDate(tests[tests.length - 2].date, s.lang)} → {last.label}</> : s.tr('First test', 'أول قياس')}</span></div>
+          <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{before ? <>{s.tr('Compared with', 'مقارنة بـ')} {before.label} {fmtDate(before.date, s.lang)} → {last.label}</> : s.tr('First test', 'أول قياس')}</span></div>
         </div>
         <div className="hr" />
         <table className="tbl rp1-tbl stack" style={{ '--n': 3 } as CSSProperties}>
           <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Previous', 'السابق')}</th><th>{next ? s.tr('This test', 'القياس ده') : s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change since last test', 'التغيير منذ آخر قياس')}</th></tr></thead>
           <tbody>{rows.map((r) => { const m = metric(r.k); return (
-            <tr key={r.k} data-k={r.k} data-ch={r.ch ?? ''} data-prev={r.prev ? r.prev.value : ''} data-cur={r.cur.value}><td>{mLabel(r.k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num mu" style={{ fontSize: 17 }}>{r.prev ? fmtVal(r.k, r.prev.value) : '—'}{r.prev && r.prev.label !== prevLabel ? <span className="xs mu"> ({r.prev.label})</span> : null}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(r.k, r.cur.value)}</td><td>{r.prev ? <Delta from={r.prev.value} to={r.cur.value} better={m.better} unit={m.unit} k={r.k} /> : <span className="xs mu">{s.tr('First test', 'أول قياس')}</span>}</td></tr>
+            <tr key={r.k} data-k={r.k} data-ch={r.ch ?? ''} data-prev={r.prev ? r.prev.value : ''} data-cur={r.cur.value}><td>{mLabel(r.k, s.lang)} <span className="xs mu">{m.unit}{sideOf(r.of, s.tr)}</span></td><td className="num mu" style={{ fontSize: 17 }}>{r.prev ? fmtVal(r.k, r.prev.value) : '—'}{r.prev && r.prev.label !== before?.label ? <span className="xs mu"> ({r.prev.label})</span> : null}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(r.k, r.cur.value)}</td><td>{r.prev ? <Delta from={r.prev.value} to={r.cur.value} better={m.better} unit={m.unit} k={r.k} /> : <span className="xs mu">{s.tr('First test', 'أول قياس')}</span>}</td></tr>
           ); })}</tbody>
         </table>
         {rep?.text && <><div className="hr" /><h3>{s.tr('Tester’s summary', 'ملخص الأخصائي')}</h3><p style={{ marginTop: 0 }}>{rep.text}</p></>}

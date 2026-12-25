@@ -1,4 +1,5 @@
 import { groupFor, change } from '../data/norms';
+import type { Of } from '../data/compare';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore, type Lang } from '../data/store';
 import type { Athlete, PassportRecord } from '../data/types';
@@ -52,6 +53,9 @@ export function fmtVal(key: string, v: number): string {
   return v.toFixed(m.decimals);
 }
 export const mLabel = (key: string, l: Lang) => (l === 'ar' ? metric(key).ar : metric(key).en);
+/** Follows a test's name or unit when each side was tested: which side the number is from. */
+export const sideOf = (of: Of | undefined, tr: (e: string, a: string) => string) =>
+  of ? ` · ${of === 'both' ? tr('average of both sides', 'متوسط الجانبين') : of === 'L' ? tr('left', 'الأيسر') : tr('right', 'الأيمن')}` : '';
 
 export function typeLabel(t: PassportRecord['type'], tr: (e: string, a: string) => string): string {
   const map: Record<PassportRecord['type'], [string, string]> = {
@@ -162,13 +166,13 @@ export function Spark({ values, better, k }: { values: number[]; better: 'higher
  *  typical error are grey: they are within measurement noise. */
 export function Delta({ from, to, better, unit, k, word }: { from: number; to: number; better: 'higher' | 'lower'; unit: string; k?: string; word?: boolean }) {
   const { tr } = useStore();
-  const d = to - from;
-  if (Math.abs(d) < 1e-9) return <span className="xs delta eq">±0{word !== false && <span className="dw"> · {tr('no real change', 'بدون تغيير فعلي')}</span>}</span>;
+  const d = to - from, size = Math.abs(d).toFixed(k ? metric(k).decimals : unit === 's' ? 2 : 1);
+  if (!Number(size)) return <span className="xs delta eq">±0{word !== false && <span className="dw"> · {tr('no real change', 'بدون تغيير فعلي')}</span>}</span>;
   const ch = k ? change(k, from, to) : (better === 'higher' ? d > 0 : d < 0) ? 'improved' : 'declined';
   const cls = ch === 'improved' ? 'up' : ch === 'declined' ? 'down' : 'eq';
   const pct = from ? Math.abs((d / from) * 100) : 0;
   const w = ch === 'improved' ? tr('better', 'أفضل') : ch === 'declined' ? tr('worse', 'أسوأ') : tr('no real change', 'بدون تغيير فعلي');
-  return <span className={`xs delta ${cls}`} title={w}><span style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{d > 0 ? '▲' : '▼'} {Math.abs(d).toFixed(unit === 's' ? 2 : 1)} {unit} ({pct.toFixed(1)}%)</span>{word !== false && <span className="dw"> · {w}</span>}</span>;
+  return <span className={`xs delta ${cls}`} title={w}><span style={{ direction: 'ltr', unicodeBidi: 'isolate' }}>{d > 0 ? '▲' : '▼'} {size} {unit} ({pct.toFixed(1)}%)</span>{word !== false && <span className="dw"> · {w}</span>}</span>;
 }
 export function SourceTag({ r }: { r: PassportRecord }) {
   const { tr } = useStore();

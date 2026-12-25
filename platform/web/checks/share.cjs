@@ -62,6 +62,7 @@ let t = await p.locator('main').innerText(); ok(/new test results are ready/.tes
 await go('/athlete/ath_salma'); ok(!(await p.locator('[data-report-actions]').count()), 'lab has no send or share buttons');
 await as('Salma'); await go('/notifications'); await p.locator('a.li', { hasText: 'New on your passport: Assessment' }).first().click(); await p.waitForTimeout(150); ok(/report\/ath_salma/.test(await p.evaluate(() => location.hash)) && /33\.0/.test(await p.locator('.rp1').innerText()), 'Salma opens the new results from her notification');
 await go('/history'); ok(/Ahmed Zaki sent/.test((await p.locator('main').innerText()).replace(/\s+/g, ' ')), 'the message is in her access history');
+await p.evaluate(() => localStorage.removeItem('a360-platform-db-v6')); // the same file a second time would change nothing
 ok(/سلمى/.test(await publish('ar', 'استخدم ملف تجريبي', /^استيراد \d/, 'راجع وانشر', /^انشر وبلّغ/)), 'works in Arabic');
 await as('Maya Samir'); await go('/athlete/ath_salma'); ok(!(await p.locator('[data-report-actions]').count()), 'coach has no share button');
 await as('Salma'); await go('/passport'); await p.screenshot({ path: path.join(out, 'passport.png') }); await as('Salma', 'ar'); await go('/passport'); await p.screenshot({ path: path.join(out, 'passport-ar.png') });

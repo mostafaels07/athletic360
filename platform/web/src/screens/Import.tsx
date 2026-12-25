@@ -14,7 +14,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const sample = () => {
   const [y, m, d] = today().split('-');
   return `Cognome;Nome;Peso [kg];Data prova;CMJ altezza [cm];Area ellisse SX [mm²];Area ellisse DX [mm²];Perimetro SX [mm];Coppia max estensione ginocchio SX [Nm];Coppia max estensione ginocchio DX [Nm];Tempo di reazione [s]
-Farid A360-0125;Salma;58,0;${d}/${m}/${y} 10:35;33,0;612,4;580,2;1204,5;142,7;149,6;0,389
+Farid A360-0125;Salma;58,0;${d}/${m}/${y} 10:35;33,0;312,4;280,2;1204,5;142,7;149,6;0,389
 Saleh A360-0140;Omar;78,0;${d}/${m}/${y} 11:10;46,4;;;;257,4;266,0;0,340
 Hassan A360-0999;Karim;61,5;${d}/${m}/${y} 11:45;29,1;701,3;688,0;1310,2;129,2;135,3;0,410`;
 };

@@ -11,10 +11,11 @@ import { Activity } from './People';
 import { ReportProblem } from './Safety';
 import { OpenLinks, Organisations } from './Join';
 import { MyStudies, StudyInvite } from './Study';
+import { series, visits } from '../data/compare';
 import { METRICS, metric } from '../data/metrics';
 import {
   Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Spark, Stat, Steps, Visibility,
-  aName, age, ageGroup, fmtDate, fmtDay, fmtShort, fmtTime, fmtVal, go, mLabel, sport, typeLabel,
+  aName, age, ageGroup, fmtDate, fmtDay, fmtShort, fmtTime, fmtVal, go, mLabel, sport, typeLabel, sideOf,
 } from '../ui/ui';
 
 /** The person whose passport is on screen: the athlete themself, or the guardian's active child. */
@@ -45,11 +46,7 @@ function ActingFor({ a }: { a: Athlete }) {
   return <div className="banner sp" style={{ marginBottom: 12 }}><Icon n="user" s={16} />{s.tr('You are acting for', 'إنت بتتصرف نيابة عن')} <b>{aName(a, s.lang)}</b> · {a.code}</div>;
 }
 
-const tests = (rs: PassportRecord[]) => rs.filter((r) => r.type === 'test_result' && r.values?.length).sort((a, b) => (a.date < b.date ? -1 : 1));
-
-function series(rs: PassportRecord[], key: string) {
-  return tests(rs).flatMap((r) => r.values!.filter((v) => v.metric === key && !v.side).map((v) => ({ date: r.date, value: v.value, label: r.label })));
-}
+const tests = (rs: PassportRecord[]) => visits(rs.filter((r) => r.type === 'test_result' && r.values?.length));
 
 /* ---------------- Home ---------------- */
 export function Home() {
@@ -97,11 +94,11 @@ export function Home() {
           <div className="grid g3">
             {keys.map((k) => {
               const m = metric(k);
-              const ser = series(recs, k);
+              const { of, pts: ser } = series(ts, k);
               const cur = ser[ser.length - 1], pv = ser[ser.length - 2];
               return (
                 <a key={k} className="card" href={`#/record/${last.id}`} style={{ textDecoration: 'none' }}>
-                  <div className="xs mu">{mLabel(k, s.lang)}</div>
+                  <div className="xs mu">{mLabel(k, s.lang)}{sideOf(of, s.tr)}</div>
                   <div className="row sb" style={{ alignItems: 'baseline' }}>
                     <div><span className="num" style={{ fontSize: 30 }}>{fmtVal(k, cur.value)}</span> <span className="xs mu">{m.unit}</span></div>
                     {pv && <Delta from={pv.value} to={cur.value} better={m.better} unit={m.unit} k={k} word={false} />}
@@ -139,7 +136,7 @@ export function Passport() {
   const recs = visibleRecords(s.db, s.session, a.id);
   const shown = recs.filter((r) => f === 'all' || (f === 'tests' && (r.type === 'test_result' || r.type === 'report')) || (f === 'goals' && r.type === 'goal') || (f === 'shared' && (r.type === 'summary' || r.type === 'progress_update')));
   const ts = tests(recs);
-  const keys = METRICS.filter((m) => series(recs, m.key).length >= 1).map((m) => m.key);
+  const keys = METRICS.filter((m) => series(ts, m.key).pts.length).map((m) => m.key);
   const affs = s.db.affiliations.filter((x) => x.athleteId === a.id && x.status !== 'declined');
 
   return (
@@ -167,11 +164,11 @@ export function Passport() {
               <thead><tr><th>{s.tr('Test', 'الاختبار')}</th>{ts.slice(-4).map((t) => <th key={t.id}><a href={`#/record/${t.id}`}>{t.label}</a><div className="xs">{fmtDate(t.date, s.lang, false)}</div></th>)}<th>{s.tr('Trend', 'الاتجاه')}</th></tr></thead>
               <tbody>
                 {keys.map((k) => {
-                  const ser = series(recs, k);
+                  const { of, pts: ser } = series(ts, k);
                   return (
                     <tr key={k}>
-                      <td><div>{mLabel(k, s.lang)}</div><div className="xs mu">{metric(k).unit}</div></td>
-                      {ts.slice(-4).map((t) => { const v = t.values!.find((x) => x.metric === k && !x.side); return <td key={t.id} className="num" style={{ fontSize: 18 }}>{v ? fmtVal(k, v.value) : <span className="mu2">—</span>}</td>; })}
+                      <td><div>{mLabel(k, s.lang)}</div><div className="xs mu">{metric(k).unit}{sideOf(of, s.tr)}</div></td>
+                      {ts.slice(-4).map((t) => { const v = ser.find((x) => x.date === t.date); return <td key={t.id} className="num" style={{ fontSize: 18 }}>{v ? fmtVal(k, v.value) : <span className="mu2">—</span>}</td>; })}
                       <td style={{ width: 110 }}><Spark values={ser.map((x) => x.value)} better={metric(k).better} k={k} /></td>
                     </tr>
                   );
@@ -622,7 +619,7 @@ export function Goals() {
       <h1>{s.tr('Goals', 'الأهداف')}</h1>
       {goals.map((g) => {
         const tv = g.values?.[0];
-        const ser = tv ? series(recs, tv.metric) : [];
+        const ser = tv ? series(tests(recs), tv.metric).pts : [];
         const cur = ser[ser.length - 1]?.value;
         const m = tv ? metric(tv.metric) : undefined;
         const pct = tv && cur !== undefined && ser.length ? Math.max(0, Math.min(100, m!.better === 'higher' ? ((cur - ser[0].value) / (tv.value - ser[0].value || 1)) * 100 : ((ser[0].value - cur) / (ser[0].value - tv.value || 1)) * 100)) : 0;

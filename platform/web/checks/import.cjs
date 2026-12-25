@@ -18,7 +18,7 @@ await p.locator('button.persona', { hasText: 'Ahmed Zaki' }).first().click(); aw
 const sample = async () => { await p.getByRole('button', { name: 'Use a sample file' }).click(); await p.waitForTimeout(100); };
 await sample(); ok(/Import 10 values/.test(await main()) && /A360-0999/.test(await main()), 'the sample: ten values, one unknown ID'); await shot('sample'); await send();
 const first = await records();
-ok(first.length === 2 && first[0].values.join() === 'cmj 33,swayL 612.4,swayR 580.2,kneeExtL 2.46,kneeExtR 2.579,reaction 389', 'decimal commas, left and right, Nm by body weight, seconds as ms');
+ok(first.length === 2 && first[0].values.join() === 'cmj 33,swayL 312.4,swayR 280.2,kneeExtL 2.46,kneeExtR 2.579,reaction 389', 'decimal commas, left and right, Nm by body weight, seconds as ms');
 await sample(); await send(); ok(/already there: 10/.test(await main()) && JSON.stringify(await records()) === JSON.stringify(first), 'the same file again changes nothing');
 
 // A jump file that names a person but no ID, and does not say which jump
@@ -40,5 +40,16 @@ ok(day.length === 1 && day[0].values.join() === 'peakPower 39.9,cmj 34' && day[0
 await open('report.pdf', '%PDF-1.7'); ok(/choose Export/.test(await main()), 'a PDF says what to do');
 await open('walk.csv', 'Athlete ID,Date,Step length L (cm),Cadence (step/min)\nA360-0125,24/12/2025,61,112'); ok(/Walking files/.test(await main()) && await p.getByRole('button', { name: /^Import 0/ }).isDisabled(), 'a walking file has nothing we store');
 await open('wrong.csv', 'ID,Date,CMJ (cm)\nA360-0125,24/12/2025,-5\nA360-0125,31/02/2026,30'); ok(/not a possible result/.test(await main()) && /not a possible date/.test(await main()), 'impossible cells are listed'); await shot('wrong');
+
+// From the file to the finished report: tests with only a left and a right result are in the table, the same on both pages
+await p.goto(url + '#/results'); const review = p.getByRole('button', { name: 'Review', exact: true });
+while (await review.count()) { await review.first().click(); await p.locator('.modal').getByRole('button', { name: /^Publish/ }).click(); await p.waitForSelector('[data-told="simulated"]'); }
+await p.goto(url + '#/report/ath_salma'); await p.waitForTimeout(300);
+const rows = (page) => p.evaluate((q) => [...document.querySelectorAll(q + ' tr[data-k]')].map((r) => [r.dataset.k, r.dataset.prev, r.dataset.cur, r.dataset.ch, /average of both sides/.test(r.innerText) ? 'both' : 'one'].join(' ')).join(', '), page);
+const want = 'cmj 32.1 33 unchanged one, reaction 395 389 unchanged one, sway 286 296.3 unchanged both, kneeExt 2.49 2.52 unchanged both', got = [await rows('.rp1'), await rows('.rp2')];
+ok(got.every((g) => g === want), 'the report shows left and right as one average, against the last result of that test' + (got.every((g) => g === want) ? '' : ': ' + got.join(' / '))); await shot('report');
+await p.evaluate(() => localStorage.setItem('a360-platform-session-v1', 'null')); await p.goto(url + '#/'); await p.reload(); await p.locator('button.persona', { hasText: 'Salma Farid' }).first().click(); await p.goto(url + '#/report/ath_salma');
+const [pdf] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.getByRole('button', { name: 'Save PDF' }).click()]); const file = path.join(out, 'import_report.pdf'); await pdf.saveAs(file);
+ok(require('fs').readFileSync(file, 'latin1').includes('/Count 2 '), 'and the PDF she saves is still two pages');
 await b.close(); console.log(bad ? `${bad} FAILED` : 'ALL PASS'); process.exit(bad ? 1 : 0);
 })();

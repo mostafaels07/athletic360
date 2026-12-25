@@ -211,7 +211,9 @@ textarea.in{min-height:90px;resize:vertical}
 .rp-group b{font-size:22px;font-family:'Barlow Condensed','Cairo',sans-serif;font-style:italic;text-transform:uppercase;margin-inline-end:8px}
 .rp-focus{margin:4px 0 0;padding-inline-start:18px}.rp-focus li{margin:3px 0}
 .rp-tbl td{padding:2px 6px;font-size:12px}.rp-tbl th{padding:5px 6px}
-.rp-stdc{display:flex;align-items:center;gap:6px;white-space:nowrap}.rp-stdc .xs{font-size:10.5px}
+.rp-stdc{display:flex;align-items:center;gap:6px;white-space:nowrap}.rp-std{width:120px;min-width:50px}.rp-stdc .xs{font-size:10.5px;line-height:1.15}.rp-stdc small{display:block;font-size:9px}
+/* Little room: just above phone size, and in a small window with the menu beside the table. */
+@media screen and (min-width:641px) and (max-width:700px),screen and (min-width:861px) and (max-width:1000px){.rp-tbl.tbl td,.rp-tbl.tbl th{padding-inline:4px}.rp-tbl td svg{width:50px}}
 .rp-tag{font-size:11px;font-weight:700;border:1.5px solid;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .rp-growth{width:100%;max-width:300px;display:block}
 .rp-lr{margin:5px 0}

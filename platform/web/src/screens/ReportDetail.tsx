@@ -1,16 +1,16 @@
 // Page 2 of the assessment report: charts and graphs, in the style of the sample
-import type { CSSProperties } from 'react';
 // performance reports (radar profile, standard bars, trends, growth, left/right).
+import type { CSSProperties } from 'react';
 import type { Athlete, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
 import { useStore } from '../data/store';
-import { aName, fmtDate, fmtShort, Logo } from '../ui/ui';
-import { QUALITIES, groupFor, index, standing, change, REF, type Change, type GroupKey, type Standing } from '../data/norms';
+import { aName, fmtDate, fmtShort, Logo, sideOf } from '../ui/ui';
+import { QUALITIES, groupFor, index, standardFor, standing, change, type Change } from '../data/norms';
+import { compareRows, series, visits, type Pt } from '../data/compare';
 
 const RED = '#e5372a', AMB = '#f2a516', GRN = '#1fa463', INK = '#2b8fd6', GREY = '#8a8f99';
 // Colour rule: green = better, red = worse, grey = within measurement error.
 // Neutral data (profile shape, growth, left side) uses blue so red always means worse.
-import { compareRows, type Pt } from '../data/compare';
 
 const ageOn = (dob: string, date: string) => {
   const b = new Date(dob), d = new Date(date);
@@ -21,19 +21,35 @@ const ageOn = (dob: string, date: string) => {
 
 function fmt(k: string, v: number) { return v.toFixed(metric(k).decimals); }
 
-function Radar({ axes, cur, prev, size = 250 }: { axes: string[]; cur: number[]; prev: (number | null)[]; size?: number }) {
-  const c = size / 2, R = size / 2 - 38, n = axes.length;
+/** A long name on two lines, as even as its words allow. */
+function twoLines(t: string): string[] {
+  const w = t.split(' ');
+  if (t.length < 12 || w.length < 2) return [t];
+  const longer = (x: string[]) => Math.max(...x.map((y) => y.length));
+  return w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]).sort((x, y) => longer(x) - longer(y))[0];
+}
+
+interface Axis { name: string; cur: number; prev: number | null }
+function Radar({ axes, size = 250 }: { axes: Axis[]; size?: number }) {
+  const c = size / 2, R = size / 2 - 38, n = axes.length, cur = axes.map((x) => x.cur), prev = axes.map((x) => x.prev);
   const pt = (i: number, v: number) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [c + Math.cos(a) * R * v / 100, c + Math.sin(a) * R * v / 100]; };
   const poly = (vals: number[]) => vals.map((v, i) => pt(i, v).map((x) => x.toFixed(1)).join(',')).join(' ');
+  // Each name sits outside its corner, by half its own width. Long ones make the drawing wider, not smaller.
+  const names = axes.map((x, i) => {
+    const lines = twoLines(x.name), half = Math.max(...lines.map((l) => l.length)) * 3.4, [px, y] = pt(i, 122);
+    const out = (px - c) / (R * 1.22), top = y - c < -1 ? 1 - lines.length : y - c > 1 ? 0 : (1 - lines.length) / 2;
+    return { lines, half, x: c + out * (R + 5 + half), y: y + 4 + top * 13 };
+  });
+  const side = Math.max(0, ...names.map((x) => Math.abs(x.x - c) + x.half - c)), width = size + 2 * side;
   const hasPrev = prev.every((x) => x != null);
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="rp-radar" role="img" aria-label="Performance profile">
+    <svg viewBox={`${-side} 0 ${width} ${size}`} style={{ maxWidth: (205 * width) / size }} className="rp-radar" role="img" aria-label="Performance profile">
       {[25, 50, 75, 100].map((r) => <polygon key={r} points={poly(axes.map(() => r))} fill="none" stroke="currentColor" strokeOpacity={r === 50 ? 0.35 : 0.15} strokeDasharray={r === 50 ? '3 3' : undefined} />)}
       {axes.map((_, i) => { const [x, y] = pt(i, 100); return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke="currentColor" strokeOpacity=".15" />; })}
       {hasPrev && <polygon points={poly(prev as number[])} fill="none" stroke="currentColor" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="4 3" />}
       <polygon points={poly(cur)} fill={INK} fillOpacity=".16" stroke={INK} strokeWidth="2.2" />
       {cur.map((v, i) => { const [x, y] = pt(i, v); return <circle key={i} cx={x} cy={y} r="3" fill={INK} />; })}
-      {axes.map((t, i) => { const [x, y] = pt(i, 122); return <text key={t} x={x} y={y + 4} textAnchor="middle" fontSize="11" fontWeight="600" fill="currentColor">{t}</text>; })}
+      {names.map((m) => m.lines.map((t, j) => <text key={m.lines[0] + j} x={m.x} y={m.y + j * 13} textAnchor="middle" fontSize="11" fontWeight="600" fill="currentColor">{t}</text>))}
     </svg>
   );
 }
@@ -57,15 +73,13 @@ function Spark({ pts: every, k }: { pts: Pt[]; k: string }) {
 }
 
 function StdBar({ i, prev }: { i: number; prev: number | null }) {
-  const W = 120, H = 14;
-  const x = (v: number) => (v / 100) * W;
   return (
-    <svg width={W} height={H + 4} viewBox={`0 0 ${W} ${H + 4}`} aria-hidden="true" className="rp-std">
-      <rect x="0" y="4" width={x(30)} height="6" rx="3" fill={RED} fillOpacity=".35" />
-      <rect x={x(30)} y="4" width={x(40)} height="6" fill={AMB} fillOpacity=".45" />
-      <rect x={x(70)} y="4" width={x(30)} height="6" rx="3" fill={GRN} fillOpacity=".4" />
-      {prev != null && <rect x={x(prev) - 1} y="1" width="2" height="12" fill="currentColor" fillOpacity=".4" />}
-      <rect x={x(i) - 2} y="0" width="4" height="14" rx="2" fill="currentColor" />
+    <svg height="18" aria-hidden="true" className="rp-std">
+      <rect x="0" y="4" width="30%" height="6" rx="3" fill={RED} fillOpacity=".35" />
+      <rect x="30%" y="4" width="40%" height="6" fill={AMB} fillOpacity=".45" />
+      <rect x="70%" y="4" width="30%" height="6" rx="3" fill={GRN} fillOpacity=".4" />
+      {prev != null && <rect x={`${prev}%`} y="1" width="2" height="12" transform="translate(-1)" fill="currentColor" fillOpacity=".4" />}
+      <rect x={`${i}%`} y="0" width="4" height="14" rx="2" transform="translate(-2)" fill="currentColor" />
     </svg>
   );
 }
@@ -104,25 +118,26 @@ export function ReportDetail({ a, tests, old, sides }: { a: Athlete; old: boolea
   const L = (o: { en: string; ar: string }) => (s.lang === 'ar' ? o.ar : o.en);
   const last = tests[tests.length - 1];
   const yrs = ageOn(a.dob, last.date);
-  const grp = groupFor(yrs), g = grp.key as GroupKey;
-  const series = (k: string): Pt[] => tests.flatMap((t) => { const v = t.values?.find((x) => x.metric === k && !x.side); return v ? [{ label: t.label, date: t.date, value: v.value }] : []; });
+  const grp = groupFor(yrs);
   // Same rows, previous values and verdicts as page 1 (see data/compare.ts).
   const info = compareRows(tests).map((r) => {
-    const has = !!REF[r.k];
-    const i = has ? index(r.k, g, r.cur.value) : null, pi = has && r.prev ? index(r.k, g, r.prev.value) : null;
-    return { ...r, pr: r.prev, i, pi, st: i == null ? null : standing(i) };
+    const std = standardFor(r.k, a, last.sport ?? a.sports[0], last.date);
+    return { ...r, pr: r.prev, std: std && { ...std, i: index(r.k, std, r.cur.value), was: r.prev && index(r.k, std, r.prev.value) } };
   });
-  const normed = info.filter((x) => x.i != null) as (typeof info[number] & { i: number; st: Standing })[];
   const counts = { improved: 0, unchanged: 0, declined: 0 } as Record<Change, number>;
   info.forEach((x) => { if (x.ch) counts[x.ch]++; });
   const quals = QUALITIES.map((q) => {
-    const ms = normed.filter((x) => q.metrics.includes(x.k));
+    const ms = info.flatMap((x) => (x.std && q.metrics.includes(x.k) ? [x.std] : []));
     if (!ms.length) return null;
     const avg = (arr: (number | null)[]): number | null => (arr.some((v) => v == null) ? null : (arr as number[]).reduce((p, v) => p + v, 0) / arr.length);
-    return { q, cur: avg(ms.map((m) => m.i))!, prev: avg(ms.map((m) => m.pi)) };
-  }).filter(Boolean) as { q: typeof QUALITIES[number]; cur: number; prev: number | null }[];
-  const focus = [...normed].sort((x, y) => (x.ch === 'declined' ? -50 : 0) + x.i - ((y.ch === 'declined' ? -50 : 0) + y.i)).slice(0, 3);
-  const pah = series('pah');
+    return { name: L(q), cur: avg(ms.map((m) => m.i))!, prev: avg(ms.map((m) => m.was)) };
+  }).filter(Boolean) as Axis[];
+  // The profile needs three corners. With fewer qualities than that, each test is a corner of its own.
+  const byTest = quals.length < 3, axes = byTest ? info.flatMap((x): Axis[] => (x.std ? [{ name: L(metric(x.k)), cur: x.std.i, prev: x.std.was }] : [])) : quals;
+  // Lowest first; a real drop counts for more, with or without a standard.
+  const rank = (x: typeof info[number]) => (x.std?.i ?? 50) - (x.ch === 'declined' ? 50 : 0);
+  const focus = info.filter((x) => metric(x.k).group !== 'growth' && (x.ch === 'declined' || (x.std && standing(x.std.i) !== 'above'))).sort((x, y) => rank(x) - rank(y)).slice(0, 3);
+  const pah = series(visits(tests), 'pah').pts;
   const lr = METRICS.map((m) => {
     const src = sides.filter((r) => r.values?.some((v) => v.metric === m.key && v.side)).sort((x, y) => (x.date < y.date ? -1 : 1)).pop();
     const l = src?.values?.find((v) => v.metric === m.key && v.side === 'L'), r = src?.values?.find((v) => v.metric === m.key && v.side === 'R');
@@ -150,9 +165,11 @@ export function ReportDetail({ a, tests, old, sides }: { a: Athlete; old: boolea
         <section>
           <div className="rp-k">{tr('Profile', 'الملف')}</div>
           <h3 className="rp-h">{tr('Performance profile', 'ملف الأداء')}</h3>
-          <p className="xs mu rp-p">{tr(`Each quality scored 0 to 100 against the ${grp.en} group (age ${grp.from === 0 ? 'up to 12' : grp.to > 100 ? grp.from + '+' : grp.from + '–' + grp.to}). 50 is the middle of the standard.`, `كل صفة من 0 إلى 100 مقارنة بفئة ${grp.ar}. الـ50 هي منتصف المعيار.`)}</p>
-          {quals.length >= 3 ? <Radar axes={quals.map((x) => L(x.q))} cur={quals.map((x) => x.cur)} prev={quals.map((x) => x.prev)} /> : <p className="sm mu">{tr('Needs at least three qualities tested.', 'يحتاج ثلاث صفات مقاسة على الأقل.')}</p>}
-          <div className="rp-legend xs"><span><i style={{ background: INK }} />{last.label} {fmtShort(last.date, s.lang)}</span>{prevLabel && <span><i className="dash" />{tr('Previous test', 'القياس السابق')}</span>}</div>
+          {axes.length < 3 ? <p className="sm mu">{tr('Needs at least three tests with a standard.', 'يحتاج ثلاثة اختبارات لها معيار على الأقل.')}</p> : <>
+            <p className="xs mu rp-p">{byTest ? tr('Each test', 'كل اختبار') : tr('Each quality', 'كل صفة')} {tr('from 0 to 100 against published results of people of the same sex and age. 50 is the middle of the standard.', 'من 0 إلى 100 مقارنة بنتائج منشورة لأشخاص من نفس الجنس والسن. الـ50 هي منتصف المعيار.')}</p>
+            <Radar axes={axes} />
+            <div className="rp-legend xs"><span><i style={{ background: INK }} />{last.label} {fmtShort(last.date, s.lang)}</span>{prevLabel && <span><i className="dash" />{tr('Previous test', 'القياس السابق')}</span>}</div>
+          </>}
         </section>
         <section>
           <div className="rp-k">{tr('Since last test', 'منذ آخر قياس')}</div>
@@ -164,7 +181,8 @@ export function ReportDetail({ a, tests, old, sides }: { a: Athlete; old: boolea
           <div className="rp-k" style={{ marginTop: 14 }}>{tr('Group', 'الفئة')}</div>
           <div className="rp-group"><b>{L(grp)}</b><span className="xs mu">{tr(`${yrs} years on test day`, `${yrs} سنة يوم القياس`)}</span></div>
           <div className="rp-k" style={{ marginTop: 14 }}>{tr('Work on next', 'العمل التالي')}</div>
-          <ol className="rp-focus">{focus.map((f) => <li key={f.k}><b>{L(metric(f.k))}</b> <span className="xs mu">{L(ST[f.st])}{f.ch === 'declined' ? ' · ' + tr('declined', 'تراجع') : ''}</span></li>)}</ol>
+          {!focus.length && <p className="xs mu rp-p">{tr('Nothing declined, and no test is below its standard.', 'لا تراجع، ولا اختبار أقل من معياره.')}</p>}
+          <ol className="rp-focus">{focus.map((f) => <li key={f.k}><b>{L(metric(f.k))}</b> <span className="xs mu">{[f.std && L(ST[standing(f.std.i)]), f.ch === 'declined' && tr('declined', 'تراجع')].filter(Boolean).join(' · ')}</span></li>)}</ol>
           {lr.length > 0 && pah.length === 0 && <div style={{ marginTop: 12 }}>{lrBlock}</div>}
         </section>
       </div>
@@ -175,11 +193,11 @@ export function ReportDetail({ a, tests, old, sides }: { a: Athlete; old: boolea
         <thead><tr><th>{tr('Test', 'الاختبار')}</th><th>{tr('Previous', 'السابق')}</th><th>{old ? tr('This test', 'القياس ده') : tr('Latest', 'الأحدث')}</th><th>{tr('Trend', 'الاتجاه')}</th><th>{tr('Standard', 'المعيار')}</th><th>{tr('Since last', 'منذ آخر قياس')}</th></tr></thead>
         <tbody>{info.map((x) => (
           <tr key={x.k} data-k={x.k} data-ch={x.ch ?? ''} data-prev={x.pr ? x.pr.value : ''} data-cur={x.cur.value}>
-            <td>{L(metric(x.k))} <span className="xs mu">{metric(x.k).unit}</span></td>
+            <td>{L(metric(x.k))} <span className="xs mu">{metric(x.k).unit}{sideOf(x.of, tr)}</span></td>
             <td className="num mu">{x.pr ? fmt(x.k, x.pr.value) : '—'}</td>
             <td className="num"><b>{fmt(x.k, x.cur.value)}</b></td>
             <td><Spark pts={x.pts} k={x.k} /></td>
-            <td>{x.i != null && x.st ? <div className="rp-stdc"><StdBar i={x.i} prev={x.pi} /><span className="xs" style={{ color: ST[x.st].c }}>{L(ST[x.st])}</span></div> : <span className="xs mu">{tr('No standard', 'بدون معيار')}</span>}</td>
+            <td>{x.std ? <div className="rp-stdc"><StdBar i={x.std.i} prev={x.std.was} /><span className="xs" style={{ color: ST[standing(x.std.i)].c }}>{L(ST[standing(x.std.i)])}<small className="mu">{L(x.std)}</small></span></div> : <span className="xs mu">{tr('No standard', 'بدون معيار')}</span>}</td>
             <td>{x.ch ? <span className="rp-tag" style={{ color: CH[x.ch].c, borderColor: CH[x.ch].c }}>{L(CH[x.ch])}</span> : <span className="xs mu">{tr('First test', 'أول قياس')}</span>}</td>
           </tr>
         ))}</tbody>
@@ -196,7 +214,7 @@ export function ReportDetail({ a, tests, old, sides }: { a: Athlete; old: boolea
       </div>}
 
       <div className="hr" />
-      <p className="xs mu" style={{ margin: 0 }}>{tr('Standards are illustrative age-group bands until Athlete 360° publishes norms from Egyptian athletes. Not a diagnosis.', 'المعايير نطاقات توضيحية لكل فئة حتى تنشر Athlete 360° معايير من رياضيين مصريين. ليس تشخيصاً.')}</p>
+      <p className="xs mu" style={{ margin: 0 }}>{tr('A standard is the middle half of a published group of the same sex and age, named beside each test. Not a diagnosis.', 'المعيار هو النصف الأوسط من نتائج مجموعة منشورة من نفس الجنس والسن، واسمها بجانب كل اختبار. ليس تشخيصاً.')}</p>
     </div>
   );
 }
