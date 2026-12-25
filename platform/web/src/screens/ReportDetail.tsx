@@ -38,7 +38,8 @@ function Radar({ axes, cur, prev, size = 250 }: { axes: string[]; cur: number[];
   );
 }
 
-function Spark({ pts, k }: { pts: Pt[]; k: string }) {
+function Spark({ pts: every, k }: { pts: Pt[]; k: string }) {
+  const pts = every.slice(-12); // more dots than this run into each other
   const W = 80, H = 18;
   if (pts.length < 2) return <svg width={W} height={H} />;
   const vs = pts.map((p) => p.value), lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1;
@@ -97,7 +98,7 @@ function GrowthCurve({ pts, tr }: { pts: Pt[]; tr: (e: string, a: string) => str
   );
 }
 
-export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportRecord[]; sides: PassportRecord[] }) {
+export function ReportDetail({ a, tests, old, sides }: { a: Athlete; old: boolean; tests: PassportRecord[]; sides: PassportRecord[] }) {
   const s = useStore();
   const tr = s.tr;
   const L = (o: { en: string; ar: string }) => (s.lang === 'ar' ? o.ar : o.en);
@@ -171,7 +172,7 @@ export function ReportDetail({ a, tests, sides }: { a: Athlete; tests: PassportR
       <div className="rp-k" style={{ marginTop: 18 }}>{tr('Every test', 'كل الاختبارات')}</div>
       <h3 className="rp-h">{tr('Against the standard, and over time', 'مقارنة بالمعيار وعبر الوقت')}</h3>
       <table className="tbl rp-tbl stack" style={{ '--n': 3 } as CSSProperties}>
-        <thead><tr><th>{tr('Test', 'الاختبار')}</th><th>{tr('Previous', 'السابق')}</th><th>{tr('Latest', 'الأحدث')}</th><th>{tr('Trend', 'الاتجاه')}</th><th>{tr('Standard', 'المعيار')}</th><th>{tr('Since last', 'منذ آخر قياس')}</th></tr></thead>
+        <thead><tr><th>{tr('Test', 'الاختبار')}</th><th>{tr('Previous', 'السابق')}</th><th>{old ? tr('This test', 'القياس ده') : tr('Latest', 'الأحدث')}</th><th>{tr('Trend', 'الاتجاه')}</th><th>{tr('Standard', 'المعيار')}</th><th>{tr('Since last', 'منذ آخر قياس')}</th></tr></thead>
         <tbody>{info.map((x) => (
           <tr key={x.k} data-k={x.k} data-ch={x.ch ?? ''} data-prev={x.pr ? x.pr.value : ''} data-cur={x.cur.value}>
             <td>{L(metric(x.k))} <span className="xs mu">{metric(x.k).unit}</span></td>

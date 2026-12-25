@@ -1,8 +1,8 @@
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL, visibleRecords, controlledAthletes, labTeam, sentTo } from '../data/access';
 import { metric } from '../data/metrics';
-import { compareRows } from '../data/compare';
+import { byDate, compareRows } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
 import { navFor, tabsFor } from '../nav';
 import { siteLink, type SitePage } from '../data/links';
@@ -10,7 +10,7 @@ import { OnThisPhone, PhoneHint } from './Phone';
 import { ReportActions } from './ReportActions';
 import { ReportDetail } from './ReportDetail';
 import { BlockedPeople } from './Safety';
-import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
+import { Av, Back, Delta, Empty, Icon, Logo, Pill, aName, age, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport } from '../ui/ui';
 
 const PAGES: [SitePage, string, string, string][] = [
   ['faq', 'inbox', 'Help and contact', 'المساعدة والتواصل'], ['privacy', 'lock', 'Privacy', 'الخصوصية'], ['terms', 'doc', 'Terms of use', 'شروط الاستخدام'],
@@ -96,22 +96,29 @@ export function Notifications() {
   );
 }
 
-/** The records a report is built from. Unpublished lab drafts never reach a report. */
-export function useReport(a: Athlete | undefined) {
+/** The records a report is built from. Unpublished lab drafts never reach a report.
+ *  Every published test has its own report: `test` picks one, and the report shows what was known then. Without it, the newest. */
+export function useReport(a: Athlete | undefined, test?: string) {
   const s = useStore();
-  const recs = a ? visibleRecords(s.db, s.session, a.id).filter((r) => r.visibility === 'published' || (r.type !== 'test_result' && r.type !== 'report')) : [];
-  const tests = recs.filter((r) => r.type === 'test_result' && r.values?.length).sort((x, y) => (x.date < y.date ? -1 : 1));
-  return { recs, tests, last: tests[tests.length - 1] as PassportRecord | undefined };
+  const every = a ? visibleRecords(s.db, s.session, a.id).filter((r) => r.visibility === 'published' || (r.type !== 'test_result' && r.type !== 'report')) : [];
+  const all = every.filter((r) => r.type === 'test_result' && r.values?.length).sort(byDate);
+  const at = test ? all.findIndex((t) => t.id === test) : all.length - 1;
+  const tests = all.slice(0, at + 1), last = tests[at] as PassportRecord | undefined, next = all[at + 1] as PassportRecord | undefined;
+  const day = (r?: PassportRecord) => r?.date.slice(0, 10) ?? '';
+  const recs = next ? every.filter((r) => (r.type === 'test_result' ? tests.includes(r) : day(r) < day(next) || day(r) === day(last))) : every;
+  /** Written for this test: from its day until the next one. */
+  const words = recs.filter((r) => r.type === 'report' && last && day(r) >= day(last));
+  /** Released since the test before this one. */
+  const summaries = recs.filter((r) => r.type === 'summary' && day(r) > day(tests[at - 1]));
+  return { recs, tests, last, all, next, rep: words[0] as PassportRecord | undefined, summaries };
 }
 
 /** The two pages of the assessment report. The screen, print and the shared PDF all draw this. */
-export function ReportPages({ a }: { a: Athlete }) {
+export function ReportPages({ a, test }: { a: Athlete; test?: string }) {
   const s = useStore();
-  const { recs, tests, last } = useReport(a);
+  const { recs, tests, last, next, rep, summaries: summ } = useReport(a, test);
   if (!last) return null;
-  const rep = recs.find((r) => r.type === 'report');
-  const summ = recs.filter((r) => r.type === 'summary');
-  const goals = recs.filter((r) => r.type === 'goal');
+  const goals = recs.filter((r) => r.type === 'goal').slice(0, 5); // the newest first
   const rows = compareRows(tests);
   const prevLabel = tests.length > 1 ? tests[tests.length - 2].label : '';
   return (
@@ -119,12 +126,12 @@ export function ReportPages({ a }: { a: Athlete }) {
       <div className="card rp1" style={{ padding: 24 }} data-ready="1">
         <div className="row sb wrap" style={{ marginBottom: 16 }}><Logo h={18} /><div className="xs mu">{s.tr('Assessment report', 'تقرير التقييم')} · {fmtDate(last.date, s.lang)}</div></div>
         <div className="row wrap top" style={{ gap: 24 }}>
-          <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)} ({age(a.dob)})</div></div>
+          <div className="grow"><h1>{aName(a, s.lang)}</h1><div className="sm mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob, last.date)} ({age(a.dob, last.date)})</div></div>
           <div className="col" style={{ gap: 4, alignItems: 'flex-end' }}><Pill k="ok">✓ {s.tr('Lab-verified results', 'نتايج موثقة من المعمل')}</Pill><span className="xs mu">{prevLabel ? <>{s.tr('Compared with', 'مقارنة بـ')} {prevLabel} {fmtDate(tests[tests.length - 2].date, s.lang)} → {last.label}</> : s.tr('First test', 'أول قياس')}</span></div>
         </div>
         <div className="hr" />
         <table className="tbl rp1-tbl stack" style={{ '--n': 3 } as CSSProperties}>
-          <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Previous', 'السابق')}</th><th>{s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change since last test', 'التغيير منذ آخر قياس')}</th></tr></thead>
+          <thead><tr><th>{s.tr('Test', 'الاختبار')}</th><th>{s.tr('Previous', 'السابق')}</th><th>{next ? s.tr('This test', 'القياس ده') : s.tr('Latest', 'الأحدث')}</th><th>{s.tr('Change since last test', 'التغيير منذ آخر قياس')}</th></tr></thead>
           <tbody>{rows.map((r) => { const m = metric(r.k); return (
             <tr key={r.k} data-k={r.k} data-ch={r.ch ?? ''} data-prev={r.prev ? r.prev.value : ''} data-cur={r.cur.value}><td>{mLabel(r.k, s.lang)} <span className="xs mu">{m.unit}</span></td><td className="num mu" style={{ fontSize: 17 }}>{r.prev ? fmtVal(r.k, r.prev.value) : '—'}{r.prev && r.prev.label !== prevLabel ? <span className="xs mu"> ({r.prev.label})</span> : null}</td><td className="num" style={{ fontSize: 17 }}>{fmtVal(r.k, r.cur.value)}</td><td>{r.prev ? <Delta from={r.prev.value} to={r.cur.value} better={m.better} unit={m.unit} k={r.k} /> : <span className="xs mu">{s.tr('First test', 'أول قياس')}</span>}</td></tr>
           ); })}</tbody>
@@ -135,25 +142,50 @@ export function ReportPages({ a }: { a: Athlete }) {
         <div className="hr" />
         <p className="xs mu" style={{ margin: 0 }}>{s.tr('Measured by Athlete 360° testers on TecnoBody equipment. This report describes physical performance. It does not diagnose injury or predict an athlete’s future. Ask a doctor about any health question.', 'متقاسة بواسطة أخصائيي Athlete 360° على أجهزة TecnoBody. التقرير ده بيوصف الأداء البدني. مش بيشخص إصابات ولا بيتنبأ بمستقبل الرياضي. لأي سؤال عن صحتك اسأل دكتور.')}</p>
       </div>
-      <ReportDetail a={a} tests={tests} sides={recs.filter((r) => r.values?.some((v) => v.side))} />
+      <ReportDetail a={a} tests={tests} old={!!next} sides={recs.filter((r) => r.values?.some((v) => v.side))} />
     </>
   );
 }
 
-/** Assessment report on screen, with Share, Send and Save. */
-export function Report({ id }: { id?: string }) {
+/** Assessment report on screen, with Share, Send and Save, and the way to every other test's report. */
+export function Report({ id, test }: { id?: string; test?: string }) {
   const s = useStore();
   const a = s.db.athletes.find((x) => x.id === id);
-  const { last } = useReport(a);
+  const { last, all, next } = useReport(a, test);
   const { openAthlete } = s;
   useEffect(() => { if (a) openAthlete(a.id); }, [a?.id, openAthlete]);
   if (!a) return <Empty>{s.tr('Not found.', 'مش موجود.')}</Empty>;
   const back = labTeam(s.db, s.session) ? `/athlete/${a.id}` : '/passport';
-  if (!last) return <div className="col"><Back to={back} /><Empty>{s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
+  if (!last) return <div className="col"><Back to={back} /><Empty>{s.busy ? s.tr('Loading…', 'جاري التحميل…') : test ? s.tr('This report is not available.', 'التقرير ده مش متاح.') : s.tr('No lab results yet.', 'مفيش نتايج معمل لسه.')}</Empty></div>;
+  const at = all.indexOf(last), open = (t: PassportRecord) => go(`/report/${a.id}/${t.id}`);
   return (
     <div className="col" style={{ maxWidth: 820 }}>
-      <div className="row sb wrap noprint"><Back to={back} /><ReportActions a={a} save /></div>
-      <ReportPages a={a} />
+      <div className="row sb wrap noprint"><Back to={back} /><ReportActions key={last.id} a={a} test={last.id} save /></div>
+      {all.length > 1 && <div className="card col noprint" style={{ gap: 10 }} data-report-picker>
+        <label className="f">{s.tr(`Reports (${all.length})`, `التقارير (${all.length})`)}<select className="in" value={last.id} onChange={(e) => open(all.find((t) => t.id === e.target.value)!)}>{[...all].reverse().map((t, i) => <option key={t.id} value={t.id}>{t.label} · {fmtDate(t.date, s.lang)}{i ? '' : ` · ${s.tr('newest', 'الأحدث')}`}</option>)}</select></label>
+        <div className="row sb wrap"><button className="btn sm" disabled={at < 1} onClick={() => open(all[at - 1])}>{s.tr('Older', 'أقدم')}</button><button className="btn sm" disabled={!next} onClick={() => open(all[at + 1])}>{s.tr('Newer', 'أحدث')}</button></div>
+        {next && <div className="xs mu">{s.tr('An older report, as it was on that day. Newer results are not in it.', 'تقرير قديم زي ما كان في يومه. النتايج الأحدث مش فيه.')}</div>}
+      </div>}
+      <ReportPages a={a} test={last.id} />
+    </div>
+  );
+}
+
+/** Every report of an athlete, year by year. */
+export function ReportList({ a }: { a: Athlete }) {
+  const s = useStore();
+  const { all } = useReport(a);
+  const [full, setFull] = useState(false);
+  if (!all.length) return null;
+  const list = [...all].reverse(), show = full ? list : list.slice(0, 6);
+  return (
+    <div className="card" style={{ padding: '4px 14px' }} data-reports>
+      <h3 style={{ marginTop: 10 }}>{s.tr('Reports', 'التقارير')} <span className="num mu">{all.length}</span></h3>
+      {show.map((t, i) => { const y = t.date.slice(0, 4); return <div key={t.id}>
+        {(!i || show[i - 1].date.slice(0, 4) !== y) && <div className="xs mu" style={{ marginTop: 10 }}><b className="num">{y}</b></div>}
+        <a className="li click" href={`#/report/${a.id}/${t.id}`}><span className="num" style={{ width: 40, fontSize: 18 }}>{t.label}</span><div className="grow"><div>{fmtDate(t.date, s.lang)}{!i && <> <Pill k="ok">{s.tr('newest', 'الأحدث')}</Pill></>}</div><div className="xs mu">{t.title}</div></div><Icon n="arrow" s={16} /></a>
+      </div>; })}
+      {list.length > show.length && <button className="btn sm" style={{ margin: '10px 0' }} onClick={() => setFull(true)}>{s.tr(`Show all ${list.length}`, `اعرض الكل (${list.length})`)}</button>}
     </div>
   );
 }

@@ -9,10 +9,10 @@ import { download, makePdf } from '../pdf/makePdf';
 import { Icon, aName } from '../ui/ui';
 import { ReportPages, useReport } from './Common';
 
-export function ReportActions({ a, small, save }: { a: Athlete; small?: boolean; save?: boolean }) {
+export function ReportActions({ a, test, small, save }: { a: Athlete; test?: string; small?: boolean; save?: boolean }) {
   const s = useStore();
   const m = activeMembership(s.db, s.session);
-  const { last } = useReport(a);
+  const { last } = useReport(a, test);
   // The report is drawn into an element that is never on the page; its contents become the PDF.
   const [host] = useState(() => document.createElement('div'));
   const ready = useRef<File | null>(null);
@@ -36,7 +36,7 @@ export function ReportActions({ a, small, save }: { a: Athlete; small?: boolean;
     ready.current = null;
     const t = setTimeout(() => { build().then((f) => { if (on) ready.current = f; }).catch(() => undefined); }, 250);
     return () => { on = false; clearTimeout(t); };
-  }, [s.db, s.lang, s.session, a.id, canShare]);
+  }, [s.db, s.lang, s.session, a.id, test, canShare]);
 
   if (!last || !canShare) return null;
 
@@ -73,7 +73,7 @@ export function ReportActions({ a, small, save }: { a: Athlete; small?: boolean;
   const making = s.tr('Making PDF…', 'بيتعمل…');
   return (
     <div className="row wrap" data-report-actions={a.id}>
-      {createPortal(<ReportPages a={a} />, host)}
+      {createPortal(<ReportPages a={a} test={test} />, host)}
       <button className={`${cls} pri`} disabled={busy === 'share'} onClick={() => run('share', share)}><Icon n="send" s={ic} />{busy === 'share' ? making : s.tr('Share PDF', 'شارك PDF')}</button>
       {save && <button className={cls} disabled={busy === 'save'} onClick={() => run('save', saveFile)}><Icon n="doc" s={ic} />{busy === 'save' ? making : s.tr('Save PDF', 'احفظ PDF')}</button>}
     </div>

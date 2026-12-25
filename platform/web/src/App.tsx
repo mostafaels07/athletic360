@@ -29,7 +29,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
       case undefined: return <Person.Home />;
       case 'passport': return <Person.Passport />;
       case 'record': return <Person.RecordView id={b} />;
-      case 'report': return <Common.Report id={b} />;
+      case 'report': return <Common.Report id={b} test={r[2]} />;
       case 'access': return <Person.Access />;
       case 'share': return <Person.Share />;
       case 'history': return <Person.History />;
@@ -53,7 +53,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
       case 'people': return <People tab={b} />;
       case 'share': return <Person.Share athleteId={b} />;
       case 'episode': return <Pro.EpisodeView id={b} />;
-      case 'report': return <Common.Report id={b} />;
+      case 'report': return <Common.Report id={b} test={r[2]} />;
       case 'athlete': return <Pro.AthleteView id={b} />;
     }
   }
