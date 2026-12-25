@@ -33,7 +33,7 @@ const day = new Date().toISOString().slice(0, 10);
 await p.locator('input[type=file]').setInputFiles({ name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from(`athlete_id,test_date,CMJ_height_cm\nA360-0125,${day},-5\nA360-0125,2099-01-01,30\nA360-0140,${day},41`) });
 await p.waitForTimeout(150);
 const text = await p.locator('main').innerText();
-ok(/Not possible/.test(text) && /-5/.test(text) && /2099-01-01/.test(text) && /Import 1 values/.test(text), 'minus values and future dates are named and left out');
+ok(/-5.*not a possible result/.test(text) && /2099-01-01.*not a possible date/.test(text) && /Import 1 values/.test(text), 'minus values and future dates are named and left out');
 await p.locator('input[type=file]').setInputFiles({ name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.alloc(5_100_000, 'x') });
 await p.waitForTimeout(150); ok(/too big/.test(await p.locator('body').innerText()), 'a huge file is refused');
 

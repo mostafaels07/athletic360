@@ -3,9 +3,10 @@ import { useStore } from '../data/store';
 import { activeMembership, grantIsLive, visibleRecords, ROLE_LABEL } from '../data/access';
 import { invitationState } from '../data/invites';
 import type { Role } from '../data/types';
+import { compareRows } from '../data/compare';
 import { metric } from '../data/metrics';
 import { GroupLink, PersonLink, PersonLinks, Waiting } from './Invite';
-import { Av, Back, Delta, Empty, Icon, Modal, Pill, Stat, aName, ageGroup, fmtDate, fmtVal, mLabel, sport } from '../ui/ui';
+import { Av, Back, Delta, Empty, Icon, Modal, Pill, Stat, aName, ageGroup, fmtDate, fmtVal, mLabel, sport, sideOf } from '../ui/ui';
 
 function useOrg() {
   const s = useStore();
@@ -205,14 +206,13 @@ export function FamilyReport({ id }: { id?: string }) {
   const a = s.db.athletes.find((x) => x.id === id);
   if (!a) return <Empty>{s.tr('Not found.', 'مش موجود.')}</Empty>;
   const g = s.db.grants.find((x) => x.athleteId === a.id && x.recipientWorkspaceId === ws.id && grantIsLive(x));
-  const recs = visibleRecords(s.db, s.session, a.id).filter((r) => r.type === 'test_result').sort((x, y) => (x.date < y.date ? -1 : 1));
-  if (!g || recs.length < 1) return <div className="col"><Back to="/" /><div className="banner ac"><Icon n="lock" />{s.tr('No permitted results for this athlete.', 'مفيش نتايج مسموح بيها للرياضي ده.')}</div></div>;
-  const first = recs[0], last = recs[recs.length - 1];
+  const rows = compareRows(visibleRecords(s.db, s.session, a.id).filter((r) => r.type === 'test_result'));
+  if (!g || !rows.length) return <div className="col"><Back to="/" /><div className="banner ac"><Icon n="lock" />{s.tr('No permitted results for this athlete.', 'مفيش نتايج مسموح بيها للرياضي ده.')}</div></div>;
   return (
     <div className="col">
       <Back to="/" />
       <h1>{s.tr('Family report', 'تقرير للأسرة')} · {aName(a, s.lang)}</h1>
-      <div className="card" style={{ padding: 6 }}><table className="tbl"><tbody>{last.values!.map((v) => { const p = first.values!.find((x) => x.metric === v.metric); return <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td className="num">{fmtVal(v.metric, v.value)} {metric(v.metric).unit}</td><td>{p && <Delta from={p.value} to={v.value} better={metric(v.metric).better} unit={metric(v.metric).unit} k={v.metric} />}</td></tr>; })}</tbody></table></div>
+      <div className="card" style={{ padding: 6 }}><table className="tbl"><tbody>{rows.map((r) => <tr key={r.k}><td>{mLabel(r.k, s.lang)}</td><td className="num">{fmtVal(r.k, r.cur.value)} {metric(r.k).unit}{sideOf(r.of, s.tr)}</td><td>{r.prev && <Delta from={r.first.value} to={r.cur.value} better={metric(r.k).better} unit={metric(r.k).unit} k={r.k} />}</td></tr>)}</tbody></table></div>
     </div>
   );
 }

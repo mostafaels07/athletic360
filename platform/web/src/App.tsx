@@ -13,6 +13,7 @@ import * as Pro from './screens/Pro';
 import * as Org from './screens/Org';
 import * as Research from './screens/Research';
 import * as Lab from './screens/Lab';
+import { Import } from './screens/Import';
 import * as Sched from './screens/Schedule';
 import * as Common from './screens/Common';
 import { DeleteAccount } from './screens/DeleteAccount';
@@ -47,7 +48,7 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
     if (a === 'team' && role !== 'lab_admin') return <Common.NotFound />;
     switch (a) {
       case undefined: return <Lab.CheckIn />;
-      case 'import': return <Lab.Import />;
+      case 'import': return <Import />;
       case 'results': return <Lab.Results />;
       case 'schedule': return <Sched.Schedule />;
       case 'team': return <Sched.Team />;

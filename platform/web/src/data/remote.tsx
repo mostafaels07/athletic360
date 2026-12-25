@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Ctx, type ImportRow, type Lang, type Store } from './store';
+import { Ctx, type ImportResult, type ImportRow, type Lang, type Store } from './store';
 import { setting, supabase } from './backend';
 import type { DeletionPlan } from './deletion';
 import { ACTION_TABLES, ALL_TABLES, LAB_ROLES, emptyDb, loadMe, loadTables, missingAthlete, toCamel, type Table } from './load';
@@ -235,8 +235,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       openEpisode(a, t) { void call('open_episode', { p_athlete: a, p_title: t }); },
       closeEpisode(e, end) { void call('close_episode', { p_episode: e, p_end_grant: end }); },
       async importResults(rows: ImportRow[], file: string) {
-        const r = await call<{ created: number; unmatched: string[] }>('import_results', { p_rows: rows, p_file: file });
-        return r ?? { created: 0, unmatched: [] };
+        return call<ImportResult>('import_results', { p_rows: rows, p_file: file });
       },
       addTeam(i) { void call('add_team', { p_name: i.name, p_sport: i.sport, p_age_group: i.ageGroup ?? null, p_season: i.season ?? null, p_coach: i.coachAccountId ?? null }); },
       moveAthlete(a, t) { void call('move_athlete', { p_athlete: a, p_to_team: t }); },

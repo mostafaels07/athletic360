@@ -13,7 +13,7 @@ which it does not change.
 | Go 1 | Front end: every screen for all roles, English and Arabic, on sample data | Done (this folder) |
 | Go 2 | Back end: database, permission rules enforced in the database, TecnoBody import, PDF reports | Done (22 Dec 2026): `supabase/`, `services/report-pdf/`, live mode in `web/` |
 | App stores | What Apple and Google ask for that needs no store account yet | Done (24 Dec 2026), see "App stores" |
-| Go 3 | Connect to the production hosting account | Database, rules, made-up people and phone sign-in with test numbers are on the real project since 25 Dec 2026, see "The real project". WhatsApp, phone notifications, backups and the TecnoBody file are still to come |
+| Go 3 | Connect to the production hosting account | Database, rules, made-up people and phone sign-in with test numbers are on the real project since 25 Dec 2026, see "The real project". WhatsApp, phone notifications and one original TecnoBody export are still to come |
 | Go 4 | Testing | Waiting |
 
 ## Front end (`web/`)
@@ -57,14 +57,15 @@ supabase/
     ..._push.sql         which phones want which notifications, and what is waiting for them
     ..._delete_account.sql       "Delete my account": the plan shown first, then the deletion
     ..._consent.sql      results are stored only with consent; what people read and agree to in a study
+    ..._imports.sql      a file sent twice is stored once; the files of one day become one session
   functions/
-    import-results/      import an export file with a saved column map
+    import-results/      the import for a program that sends files; the import screen reads them in the browser
     send-messages/       send the waiting WhatsApp messages
     send-push/           send the waiting phone notifications
-    _shared/             the file parser, WhatsApp, the web push encryption and the words on the lock screen + Deno tests
+    _shared/             the import (table.ts, import.ts), WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/               seed-from-preview.mjs, make-push-keys.mjs, backup.py (one file with everything, loaded back and compared)
-  tests/                 database tests (212 role checks, 44 attack checks, who sees what, 63 invitation-link checks), deletion tests and live-mode browser tests
+  tests/                 database tests (217 role checks, 44 attack checks, who sees what, 63 invitation-link checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -84,9 +85,18 @@ How it fits together
   so a grant given to someone at a club doesn't work when they act for another workspace.
 - **Grants** end on their expiry date by themselves, at revoke, when an athlete moves squad,
   or when staff are removed.
-- **Import:** lab staff upload the TecnoBody export; columns map to our tests via `import_mappings`
-  (editable). Results arrive as private drafts labelled T1, T2...; the tester checks and publishes.
-  Unknown Athlete IDs are reported and skipped, never guessed.
+- **Import:** lab staff choose a file from the device (CSV, text or .xlsx). `functions/_shared/table.ts` reads it into
+  tables, and `import.ts` recognises the columns: English and Italian names, units, left and right, dates, decimal commas.
+  No original TecnoBody export is public, so this follows the names, units and layouts in their own printed reports and in
+  studies that used their devices. What a file doesn't say (which jump, which day, whose results) the screen asks, and
+  remembers the choice for a column. Results arrive as private drafts labelled T1, T2...; the files of one day join one draft,
+  a file sent twice changes nothing, and the tester checks and publishes. Unknown Athlete IDs are reported and skipped, never guessed.
+- **Standards** (`web/src/data/norms.ts`): "below", "at" and "above standard" compare a result with the middle half of a
+  published group of the same sex and age, and of the same sport where there is one. The report names the group beside each
+  test and says "No standard" where no study fits. Each number carries its study. A standard only holds if the lab tests the
+  way that study did, which the top of the file lists. A change counts only above the test's typical error, kept in the same file.
+  `web/src/data/compare.ts` decides what is compared with what, for both report pages and every other screen: files of
+  one day are one visit, and a test done on each side counts as the average of both.
 - **Report PDF:** made on the person's own phone or computer (`web/src/pdf/makePdf.ts`), with no server
   and no running cost. *Share PDF* builds the 2-page file ahead of the tap and hands it to the phone's
   share menu; where a browser has none, the file downloads. It draws the same component as the report
@@ -138,11 +148,14 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 212 allowed/refused cases across all roles, then 44 attacks, who sees what, and 63 checks on invitation links (`05_invite_links.sql`).
+  and checks 217 allowed/refused cases across all roles, then 44 attacks, who sees what, and 63 checks on invitation links (`05_invite_links.sql`).
 - `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
   and compares what is left, table by table.
-- `deno test supabase/functions/_shared/` checks the file parser, the WhatsApp message and the push encryption.
+- `deno test supabase/functions/_shared/` checks the import, the WhatsApp message and the push encryption.
 - `node web/checks/flow.cjs`, `walk.cjs` and `report.cjs` check the main flow, every screen of every role, and the 2-page report.
+- `node web/checks/import.cjs OUTDIR` takes files of several kinds through the import screen on a phone, down to the finished report.
+- `node web/checks/standards.cjs` checks the standards against the published numbers, and how visits and sides are compared (no browser).
+  With `--table` it prints every standard by sport, sex and age. Run it after changing `norms.ts` or `compare.ts`.
 - `node web/checks/stores.cjs OUTDIR` checks what the app stores ask for, in both languages, home screen and no connection included.
 - `node web/checks/overflow.cjs [OUTDIR]` opens every screen of every role at four phone widths in both languages, presses its buttons,
   and fails if anything is wider than the phone, scrolls sideways, or splits a word. Run it after any screen change (about a minute).
@@ -188,7 +201,7 @@ reviewers: a test number with a fixed code in Supabase Auth, on a made-up accoun
    platform, approved by WhatsApp. The variables are listed in `functions/_shared/whatsapp.ts`.
    Set the secrets listed at the top of `functions/send-messages/index.ts`. No PDF server is needed.
 4. The domain names for the platform (e.g. app.athlete360...) if not staying on github.io.
-5. The TecnoBody export sample, to fix the import column map.
+5. One original TecnoBody export, with the athlete's name removed, to confirm the column names the import expects.
 6. For phone notifications: run `supabase/scripts/make-push-keys.mjs` once. The public key goes into the page
    (`vapidPublicKey` in `A360_CONFIG`) and, with the private key, `VAPID_SUBJECT` and `APP_URL`, into the function's secrets.
 

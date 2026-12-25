@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, canDo, grantIsLive, labTeam, liveGrantsFor, rosterFor, visibleRecords, ROLE_LABEL } from '../data/access';
 import type { GrantAction, PassportRecord } from '../data/types';
+import { compareRows, visits } from '../data/compare';
 import { METRICS, metric } from '../data/metrics';
 import { ACTION_LABEL } from './Person';
 import { ReportList } from './Common';
 import { Activity, LabSide } from './People';
 import { ReportProblem } from './Safety';
-import { Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Visibility, aName, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, typeLabel } from '../ui/ui';
+import { Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Visibility, aName, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, typeLabel, sideOf } from '../ui/ui';
 
 /* ---------------- Coach roster ---------------- */
 export function Roster() {
@@ -65,8 +66,7 @@ export function AthleteView({ id }: { id?: string }) {
   const summaries = recs.filter((r) => r.type === 'summary');
   const pending = s.db.grants.filter((g) => g.athleteId === a.id && g.recipientAccountId === m.accountId && g.recipientWorkspaceId === m.workspaceId && g.status === 'pending');
   const eps = s.db.episodes.filter((e) => e.athleteId === a.id && (lab || e.workspaceId === m.workspaceId));
-  const tests = recs.filter((r) => r.type === 'test_result').sort((x, y) => (x.date < y.date ? -1 : 1));
-  const last = tests[tests.length - 1], prev = tests[tests.length - 2];
+  const tests = visits(recs.filter((r) => r.type === 'test_result')), last = tests[tests.length - 1];
   const can = (x: GrantAction) => !!canDo(s.db, s.session, a.id, x);
   const back = lab ? '/people' : '/';
 
@@ -105,8 +105,8 @@ export function AthleteView({ id }: { id?: string }) {
         <div className="card" style={{ padding: 6 }}>
           <div className="row sb" style={{ padding: '6px 6px 0' }}><h3>{lab ? s.tr('Latest test', 'آخر اختبار') : s.tr('Latest shared test', 'آخر اختبار متشارك')} · {last.label}</h3><span className="xs mu">{fmtDate(last.date, s.lang)}</span></div>
           <table className="tbl">
-            <tbody>{last.values!.filter((v) => !v.side).map((v) => { const mm = metric(v.metric); const pv = prev?.values?.find((x) => x.metric === v.metric && !x.side); return (
-              <tr key={v.metric}><td>{mLabel(v.metric, s.lang)}</td><td><span className="num" style={{ fontSize: 19 }}>{fmtVal(v.metric, v.value)}</span> <span className="xs mu">{mm.unit}</span></td><td>{pv && <Delta from={pv.value} to={v.value} better={mm.better} unit={mm.unit} k={v.metric} />}</td></tr>
+            <tbody>{compareRows(tests).map((r) => { const mm = metric(r.k); return (
+              <tr key={r.k}><td>{mLabel(r.k, s.lang)}</td><td><span className="num" style={{ fontSize: 19 }}>{fmtVal(r.k, r.cur.value)}</span> <span className="xs mu">{mm.unit}{sideOf(r.of, s.tr)}</span></td><td>{r.prev && <Delta from={r.prev.value} to={r.cur.value} better={mm.better} unit={mm.unit} k={r.k} />}</td></tr>
             ); })}</tbody>
           </table>
         </div>
