@@ -82,14 +82,19 @@ reset role;
 
 -- 7. Lab: import makes private drafts; publishing makes them visible to the athlete and to grants with read_new_tests.
 select test.login('acc_ahmed', 'm16'); set role authenticated;
-select test.ok((import_results('[{"code":"A360-0131","date":"2026-12-20","metric":"cmj","value":29.4},{"code":"A360-0131","date":"2026-12-20","metric":"sprint20","value":3.55},{"code":"A360-9999","date":"2026-12-20","metric":"cmj","value":30}]'::jsonb, 'dwall-2026-12-20.csv')) = '{"created": 1, "unmatched": ["A360-9999"]}'::jsonb, 'import: one session created, unknown code reported');
+select test.ok((import_results('[{"code":"A360-0131","date":"2026-12-20","metric":"cmj","value":29.4},{"code":"A360-0131","date":"2026-12-20","metric":"sprint20","value":3.55},{"code":"A360-9999","date":"2026-12-20","metric":"cmj","value":30}]'::jsonb, 'dwall-2026-12-20.csv')) = '{"created": 1, "added": 0, "same": 0, "unmatched": ["A360-9999"]}'::jsonb, 'import: one session created, unknown code reported');
 select test.ok((select label from records where athlete_id = 'ath_youssef' and date = '2026-12-20') = 'T5', 'import labels the session T5 after T4');
+select test.ok(import_results('[{"code":"A360-0131","date":"2026-12-20","metric":"cmj","value":29.40},{"code":"A360-0131","date":"2026-12-20","metric":"sprint20","value":3.55}]'::jsonb, 'again.csv') = '{"created": 0, "added": 0, "same": 2, "unmatched": []}'::jsonb, 'the same file again stores nothing');
+select test.ok(import_results('[{"code":"A360-0131","date":"2026-12-20","metric":"cmj","value":30.1},{"code":"A360-0131","date":"2026-12-20","metric":"sway","value":612,"side":"L","device":"ProKin"},{"code":"A360-0131","date":"2026-12-20","metric":"sway","value":580,"side":"R","device":"ProKin"}]'::jsonb, 'prokin.csv') = '{"created": 0, "added": 1, "same": 0, "unmatched": []}'::jsonb, 'a second device on that day completes the draft');
+select test.ok((select "values" = '[{"metric":"sprint20","value":3.55},{"metric":"cmj","value":30.1},{"metric":"sway","value":612,"side":"L"},{"metric":"sway","value":580,"side":"R"}]'::jsonb and device = 'TecnoBody, ProKin' from records where athlete_id = 'ath_youssef' and date = '2026-12-20'), 'one session, the newer jump, both legs, both devices');
 reset role;
 select test.login('acc_mona', 'm2'); set role authenticated;
 select test.ok(not exists (select 1 from records where athlete_id = 'ath_youssef' and date = '2026-12-20'), 'parent does not see the draft before it is published');
 reset role;
 select test.login('acc_ahmed', 'm16'); set role authenticated;
 select publish_record((select id from records where athlete_id = 'ath_youssef' and date = '2026-12-20'));
+select test.ok(import_results('[{"code":"A360-0131","date":"2026-12-20","metric":"cmj","value":30.1},{"code":"A360-0131","date":"2026-12-20","metric":"cmj","value":30.1,"side":"L"}]'::jsonb, 'late.csv') = '{"created": 1, "added": 0, "same": 1, "unmatched": []}'::jsonb, 'after publishing, only what is new becomes a new draft');
+select test.ok((select count(*) from records where athlete_id = 'ath_youssef' and date = '2026-12-20' and visibility = 'published') = 1 and (select jsonb_array_length("values") from records where athlete_id = 'ath_youssef' and date = '2026-12-20' and visibility = 'published') = 4, 'and what is published stays as it was');
 reset role;
 select test.login('acc_mona', 'm2'); set role authenticated;
 select test.ok(exists (select 1 from records where athlete_id = 'ath_youssef' and date = '2026-12-20'), 'parent sees it once published');
@@ -408,7 +413,7 @@ select test.ok(add_record('ath_youssef', 'goal', 'His own goal', null, null) is 
 reset role;
 select test.login('acc_ahmed', 'm16'); set role authenticated;
 select test.refused($$select add_record('ath_youssef', 'test_result', 'After', null, '[{"metric":"cmj","value":30}]')$$, 'but nobody else adds anything');
-select test.ok(import_results('[{"code":"A360-0131","date":"2026-12-22","metric":"cmj","value":30},{"code":"A360-0125","date":"2026-12-22","metric":"cmj","value":33}]'::jsonb, 'x.csv') = '{"created": 1, "unmatched": ["A360-0131"]}'::jsonb, 'an import leaves that athlete out and says so');
+select test.ok(import_results('[{"code":"A360-0131","date":"2026-12-22","metric":"cmj","value":30},{"code":"A360-0125","date":"2026-12-22","metric":"cmj","value":33}]'::jsonb, 'x.csv') = '{"created": 1, "added": 0, "same": 0, "unmatched": ["A360-0131"]}'::jsonb, 'an import leaves that athlete out and says so');
 reset role;
 select test.login('acc_mona', 'm2'); set role authenticated;
 select set_consent('ath_youssef', 'data_processing', true);

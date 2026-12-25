@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { seed } from './seed';
-import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
+import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, RecordValue, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
 import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
 import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
@@ -36,6 +36,8 @@ function save(k: string, v: string) {
 }
 
 export interface ImportRow { code: string; date: string; metric: string; value: number; side?: 'L' | 'R'; device?: string }
+/** New drafts, drafts of the same day that got more values, values that were already stored, and IDs left out. */
+export interface ImportResult { created: number; added: number; same: number; unmatched: string[] }
 
 export interface Store {
   /** demo = sample data in this browser; live = the real database (Supabase). */
@@ -114,7 +116,8 @@ export interface Store {
   publishRecord(recordId: string): Promise<MessageState>;
   closeEpisode(episodeId: string, endGrant: boolean): void;
   openEpisode(athleteId: string, title: string): void;
-  importResults(rows: ImportRow[], fileName: string): Promise<{ created: number; unmatched: string[] }>;
+  /** null when nothing was saved. */
+  importResults(rows: ImportRow[], fileName: string): Promise<ImportResult | null>;
   // institutions
   addTeam(input: Omit<Team, 'id' | 'workspaceId'>): void;
   moveAthlete(athleteId: string, toTeamId: string): void;
@@ -583,23 +586,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
       },
       importResults(rows, fileName) {
-        const unmatched: string[] = [];
-        const groups = new Map<string, ImportRow[]>();
-        rows.forEach((r) => {
-          const a = db.athletes.find((x) => x.code === r.code);
-          if (!a || !mayStore(db, a.id)) { if (!unmatched.includes(r.code)) unmatched.push(r.code); return; }
-          const k = `${a.id}|${r.date}`;
-          groups.set(k, [...(groups.get(k) ?? []), r]);
+        const unmatched = [...new Set(rows.map((r) => r.code))].filter((c) => { const a = db.athletes.find((x) => x.code === c); return !a || !mayStore(db, a.id); });
+        const sessions = new Map<string, ImportRow[]>();
+        rows.filter((r) => !unmatched.includes(r.code)).forEach((r) => { const k = `${r.code}|${r.date}`; sessions.set(k, [...(sessions.get(k) ?? []), r]); });
+        const did: ImportResult = { created: 0, added: 0, same: 0, unmatched };
+        const ws = m()!.workspaceId, sameTest = (x: RecordValue, y: RecordValue) => x.metric === y.metric && (x.side ?? '') === (y.side ?? '');
+        const plan = [...sessions.values()].flatMap((rs) => {
+          const a = db.athletes.find((x) => x.code === rs[0].code)!, date = rs[0].date;
+          const day = db.records.filter((r) => r.athleteId === a.id && r.type === 'test_result' && r.source === 'lab' && r.date === date);
+          const values = rs.map((r): RecordValue => ({ metric: r.metric, value: r.value, ...(r.side && { side: r.side }) })).filter((v) => !day.some((r) => r.values?.some((o) => sameTest(o, v) && o.value === v.value)));
+          did.same += rs.length - values.length;
+          const draft = day.find((r) => r.visibility === 'private' && r.workspaceId === ws);
+          if (values.length) did[draft ? 'added' : 'created']++;
+          return values.length ? [{ a, date, values, draftId: draft?.id, device: rs[0].device ?? 'TecnoBody' }] : [];
         });
         mutate((d) => {
-          groups.forEach((rs, k) => {
-            const [athleteId, date] = k.split('|');
-            const a = d.athletes.find((x) => x.id === athleteId)!;
-            d.records.push({ id: uid('r'), label: nextLabel(d, athleteId, 'T'), athleteId, type: 'test_result', title: 'Assessment', authorAccountId: session!.accountId, workspaceId: m()!.workspaceId, version: 1, visibility: 'private', date, sport: a.sports[0], values: rs.map((r) => ({ metric: r.metric, value: r.value, side: r.side })), source: 'lab', device: rs[0].device ?? 'TecnoBody' });
+          plan.forEach(({ a, date, values, draftId, device }) => {
+            const draft = d.records.find((r) => r.id === draftId);
+            if (draft) {
+              draft.values = [...(draft.values ?? []).filter((o) => !values.some((v) => sameTest(o, v))), ...values];
+              if (!draft.device?.includes(device)) draft.device = [draft.device, device].filter(Boolean).join(', ');
+            } else d.records.push({ id: uid('r'), label: nextLabel(d, a.id, 'T'), athleteId: a.id, type: 'test_result', title: 'Assessment', authorAccountId: session!.accountId, workspaceId: ws, version: 1, visibility: 'private', date, sport: a.sports[0], values, source: 'lab', device });
           });
-          audit(d, { action: 'import', targetType: 'file', targetId: fileName, reason: `${rows.length} rows, ${groups.size} sessions, ${unmatched.length} unmatched` });
+          audit(d, { action: 'import', targetType: 'file', targetId: fileName, reason: `${rows.length} rows, ${did.created} sessions, ${did.added} completed, ${did.same} already there, ${unmatched.length} unmatched` });
         });
-        return Promise.resolve({ created: groups.size, unmatched });
+        return Promise.resolve(did);
       },
       addTeam(input) {
         mutate((d) => { d.teams.push({ id: uid('tm'), workspaceId: m()!.workspaceId, ...input }); audit(d, { action: 'create', targetType: 'team', targetId: input.name }); });
