@@ -4,6 +4,7 @@ import { activeMembership, canDo, grantIsLive, labTeam, liveGrantsFor, rosterFor
 import type { GrantAction, PassportRecord } from '../data/types';
 import { METRICS, metric } from '../data/metrics';
 import { ACTION_LABEL } from './Person';
+import { ReportList } from './Common';
 import { Activity, LabSide } from './People';
 import { ReportProblem } from './Safety';
 import { Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Visibility, aName, ageGroup, fmtDate, fmtTime, fmtVal, go, mLabel, sport, typeLabel } from '../ui/ui';
@@ -116,6 +117,8 @@ export function AthleteView({ id }: { id?: string }) {
           {eps.map((e) => <a key={e.id} className="li click" href={`#/episode/${e.id}`}><span className="num" style={{ width: 30 }}>{e.label}</span><div className="grow"><div>{e.title}</div><div className="xs mu">{fmtDate(e.openedAt, s.lang)}{e.closedAt ? ` → ${fmtDate(e.closedAt, s.lang)}` : ''}</div></div><Pill k={e.status === 'open' ? 'ok' : undefined}>{e.status}</Pill></a>)}
         </div>
       )}
+
+      {lab && <ReportList a={a} />}
 
       <div className="card" style={{ padding: '4px 14px' }}>
         <h3 style={{ marginTop: 10 }}>{lab ? s.tr('Everything in the passport', 'كل اللي في الجواز') : s.tr('Items you can open', 'العناصر اللي تقدر تفتحها')}</h3>

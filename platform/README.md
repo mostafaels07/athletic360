@@ -213,6 +213,8 @@ Supabase project **Athlete 360** (`zqshghqlzyyxyajllizh`, Frankfurt, free plan),
 can give, approve or end it for any passport; the family is told and can end it. Everyone else reads only their own or what a live grant covers.
 `supabase/tests/04_who_sees_what.sql` holds the exact list for every sample person, and `web/checks/access.cjs` checks the screens.
 
+Every published test has its own report at `#/report/<athlete>/<test>`, as it stood on that day; without a test it is the newest. `web/checks/history.cjs` checks this with ten years of results.
+
 `supabase/tests/03_attacks.sql` tries the common attacks on the database (other people's ids, approving your own request, booking
 again and again, impossible values, making yourself head office, scripts in names, tables left open) and
 `web/checks/security.cjs` tries them in the app. Both must pass after any change. Rules for new code:

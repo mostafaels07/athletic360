@@ -4,6 +4,7 @@ import { controlledAthletes, labTeam, ROLE_LABEL, sentTo, visibleRecords, grantI
 import type { AccessGrant, Athlete, GrantAction, PassportRecord } from '../data/types';
 import { bookingProblem, cairoDay, free, MAX_AHEAD } from '../data/schedule';
 import { DayPicker, LocationTabs } from './Schedule';
+import { ReportList } from './Common';
 import { ReportActions } from './ReportActions';
 import { Activity } from './People';
 import { ReportProblem } from './Safety';
@@ -176,6 +177,8 @@ export function Passport() {
           </div>
         </div>
       )}
+
+      <ReportList a={a} />
 
       <div className="sec">
         <div className="row sb wrap"><h2>{s.tr('Records', 'السجلات')}</h2>

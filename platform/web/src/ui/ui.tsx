@@ -34,13 +34,13 @@ export function fmtTime(d: string, l: Lang): string {
 export function fmtDay(d: string, l: Lang): string {
   return new Date(d).toLocaleDateString(loc(l), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Cairo' });
 }
-export function age(dob: string): number {
-  const b = new Date(dob), n = new Date();
+export function age(dob: string, on?: string): number {
+  const b = new Date(dob), n = on ? new Date(on) : new Date();
   let a = n.getFullYear() - b.getFullYear();
   if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--;
   return a;
 }
-export const ageGroup = (dob: string) => { const a = age(dob); const g = groupFor(a).en; return a >= 18 ? g : `${g} · U${a + 1}`; };
+export const ageGroup = (dob: string, on?: string) => { const a = age(dob, on); const g = groupFor(a).en; return a >= 18 ? g : `${g} · U${a + 1}`; };
 export function aName(a: Athlete | undefined, l: Lang): string {
   if (!a) return '';
   return l === 'ar' && a.firstNameAr ? `${a.firstNameAr} ${a.lastNameAr ?? ''}`.trim() : `${a.firstName} ${a.lastName}`;
