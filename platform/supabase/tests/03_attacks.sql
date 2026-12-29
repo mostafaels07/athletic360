@@ -94,5 +94,47 @@ select test.ok(not exists (select 1 from pg_class c, unnest('{SELECT,INSERT,UPDA
 select test.ok(not exists (select 1 from pg_class c, unnest('{INSERT,UPDATE,DELETE,TRUNCATE}'::text[]) p where relnamespace = 'public'::regnamespace and relkind in ('r','p','v','m') and has_table_privilege('authenticated', c.oid, p)), 'signed in: no table can be changed directly');
 select test.ok(not exists (select 1 from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and proname <> 'link_info'), 'without signing in: no action can be run, and only one question is answered (who made this invitation link)');
 
+-- The code scan of 29 December 2026. Each of these worked before migration 20261229001900.
+-- Back to the state that the sample data starts with, for the people used here.
+update grants set status = 'active', revoked_at = null where id in ('g_o_m', 'g_y_a');
+select test.login('acc_mona', 'm2'); set role authenticated;
+create temp table offer as select offer_grant('ath_youssef', 'acc_maya', 'ws_maya', 'coach', '{}', '{read}', current_date + 5, 'x') as id; grant select on offer to public;
+select test.ok((select recipient_contact from invitations where grant_id = (select id from offer)) = '', 'offering access does not show the professional''s phone');
+reset role;
+select test.login('acc_maya', 'm4'); set role authenticated;
+select test.ok(exists (select 1 from invitations where grant_id = (select id from offer)), 'the professional still gets the offer');
+select accept_offer((select id from offer)); reset role;
+select test.ok((select status from grants where id = (select id from offer)) = 'active', 'and can accept it');
+select test.login('acc_karim', 'm6'); set role authenticated;
+create temp table ask as select request_access('ath_salma', '{test_result}', '{read}', 'x', 4, 'x') as id; grant select on ask to public;
+select test.ok((select recipient_contact from invitations where grant_id = (select id from ask)) = '', 'asking for access does not show the family''s phone');
+select test.refused($$select request_access('ath_salma', '{test_result}', '{read}', 'x', 4, repeat('x', 1001))$$, 'an access request with a very long note is refused');
+select test.refused($$select count(request_access('ath_salma', '{test_result}', '{read}', 'x', 4, 'x')) from generate_series(1, 6)$$, 'no endless access requests to one family');
+select test.refused($$select count(invite('affiliation', '+20100' || (1000000 + g), 'x')) from generate_series(1, 201) g$$, 'no endless invitations');
+select test.refused($$do $x$ begin for i in 1..6 loop perform request_testing_day('spam'); end loop; end $x$ $$, 'no endless testing-day requests');
+reset role;
+select test.login('acc_salma', 'm1'); set role authenticated;
+select test.ok(exists (select 1 from invitations where grant_id = (select id from ask)), 'the athlete still gets the request');
+reset role;
+-- Someone plants an invitation that names the athlete, then the family ends everything.
+select test.login('acc_maya', 'm5'); set role authenticated;
+select test.ok(exists (select 1 from athletes where id = 'ath_omar'), 'while shared, the coach sees the athlete');
+select invite('claim_passport', '+201009998887', 'x', 'ath_omar'); reset role;
+select test.login('acc_omar', 'm3'); set role authenticated;
+select revoke_grant('g_o_m'), end_affiliation((select id from affiliations where athlete_id = 'ath_omar' and workspace_id = 'ws_club')); reset role;
+select test.login('acc_maya', 'm5'); set role authenticated;
+select test.ok(not exists (select 1 from athletes where id = 'ath_omar'), 'after the family ended it, a planted invitation does not show the athlete');
+reset role;
+select test.ok(not exists (select 1 from invitations where athlete_id = 'ath_omar' and from_workspace_id = 'ws_club' and status = 'pending'), 'and the organisation''s open invitations for that athlete are closed');
+-- An old private note, published after the access ended.
+select test.login('acc_hany', 'm8'); set role authenticated;
+create temp table old_note as select add_record('ath_youssef', 'training_note', 'a', 'x') as a, add_record('ath_youssef', 'training_note', 'b', 'x') as b; grant select on old_note to public;
+select publish_record((select a from old_note)); reset role;
+select test.ok((select visibility from records where id = (select a from old_note)) = 'published', 'a coach with access publishes a note');
+select test.login('acc_mona', 'm2'); set role authenticated; select revoke_grant('g_y_a'); reset role;
+select test.login('acc_hany', 'm8'); set role authenticated;
+select test.refused($$select publish_record((select b from old_note))$$, 'but not after the access ended');
+reset role;
+
 select case when ok then 'PASS ' else 'FAIL ' end || name || coalesce('  [' || detail || ']', '') from test.results order by n;
 select count(*) filter (where ok) || ' passed, ' || count(*) filter (where not ok) || ' failed' as summary from test.results;

@@ -247,4 +247,6 @@ again and again, impossible values, making yourself head office, scripts in name
 - A new table: `enable row level security`, revoke direct writes. A new action: `security definer`, `app.require(...)` first, and never
   trust an id, a price or a role that comes from the browser. The tests run with Supabase's open defaults, so a forgotten revoke fails.
 - Limits: 3 sessions ahead per athlete (the lab can book more), 10 athletes per account, 50 new items a day per athlete from one person, 5 MB per import file.
+  A day at most: 5 access requests per athlete from one person, 200 invitations per person, 5 testing-day requests per organisation.
+- Never store a phone number in a row that someone else can read. When the account is known, its id is enough.
 - Only the public (anon or publishable) key goes into the page; the app refuses to start with the secret one. Secrets live in Supabase, never in this repository.

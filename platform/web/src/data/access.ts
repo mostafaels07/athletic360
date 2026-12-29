@@ -110,10 +110,13 @@ function grantCovers(g: AccessGrant, r: PassportRecord): boolean {
   return false;
 }
 
+const WRITES: Partial<Record<PassportRecord['type'], GrantAction>> = { goal: 'write_goal', clinical_note: 'write_episode', assessment: 'write_episode', summary: 'write_episode' };
+
 /** The author publishes. Lab results of a tester who deleted their account: anyone else in the lab. */
+/** A professional also still needs the family's permission to write. */
 export function mayPublish(db: DB, s: Session | null, r: PassportRecord): boolean {
   const m = activeMembership(db, s);
-  return !!m && r.workspaceId === m.workspaceId && (r.authorAccountId === m.accountId || (r.authorAccountId === 'acc_deleted' && r.source === 'lab' && (m.role === 'tester' || m.role === 'lab_admin')));
+  return !!m && r.workspaceId === m.workspaceId && ((r.authorAccountId === m.accountId && (r.source !== 'professional' || !!canDo(db, s, r.athleteId, WRITES[r.type] ?? 'write_training_note'))) || (r.authorAccountId === 'acc_deleted' && r.source === 'lab' && (m.role === 'tester' || m.role === 'lab_admin')));
 }
 
 export type Decision = { ok: true; via: string } | { ok: false; reason: string };
