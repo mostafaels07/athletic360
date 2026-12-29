@@ -321,7 +321,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (!controls(d, session!.accountId, input.athleteId)) return;
           d.grants.push(g);
           const acc = d.accounts.find((a) => a.id === input.recipientAccountId)!;
-          d.invitations.push({ id: uid('inv'), purpose: 'grant_offer', fromAccountId: session!.accountId, fromWorkspaceId: m()!.workspaceId, recipientContact: acc.phone, recipientAccountId: acc.id, athleteId: input.athleteId, grantId: g.id, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
+          d.invitations.push({ id: uid('inv'), purpose: 'grant_offer', fromAccountId: session!.accountId, fromWorkspaceId: m()!.workspaceId, recipientContact: '', recipientAccountId: acc.id, athleteId: input.athleteId, grantId: g.id, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
           notify(d, acc.id, `${athleteName(input.athleteId)} wants to share ${input.itemIds.length} items with you.`, `${athleteName(input.athleteId)} عايز يشاركك ${input.itemIds.length} عناصر.`);
           audit(d, { action: 'invite', targetType: 'grant', targetId: g.id, athleteId: input.athleteId, reason: 'Offer sent; pending until the recipient accepts' });
         });
@@ -356,7 +356,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           d.grants.push(g);
           d.authorities.filter((a) => a.athleteId === input.athleteId && a.verifiedAt && !a.revokedAt).forEach((a) => {
             const acc = d.accounts.find((x) => x.id === a.controllerAccountId)!;
-            d.invitations.push({ id: uid('inv'), purpose: 'access_request', fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: acc.phone, recipientAccountId: acc.id, athleteId: input.athleteId, grantId: g.id, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
+            d.invitations.push({ id: uid('inv'), purpose: 'access_request', fromAccountId: mm.accountId, fromWorkspaceId: mm.workspaceId, recipientContact: '', recipientAccountId: acc.id, athleteId: input.athleteId, grantId: g.id, note: input.note, createdAt: today(), expiresAt: new Date(Date.now() + 14 * 864e5).toISOString(), status: 'pending' });
             notify(d, acc.id, `${name(mm.accountId)} asked for access to your passport.`, `${name(mm.accountId)} طلب صلاحية على جوازك.`, '/inbox', input.athleteId);
           });
           audit(d, { action: 'invite', targetType: 'grant', targetId: g.id, athleteId: input.athleteId, reason: 'Access request' });

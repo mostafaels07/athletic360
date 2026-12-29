@@ -181,6 +181,7 @@ export const demo = {
     if (!own && !runsOrg(d, k.session, a.workspaceId)) return false;
     a.status = 'ended'; a.end = day();
     d.grants.filter((g) => g.athleteId === a.athleteId && g.recipientWorkspaceId === a.workspaceId).forEach((g) => { if (g.status === 'active') { g.status = 'revoked'; g.revokedAt = today(); } else if (g.status === 'pending') g.status = 'declined'; });
+    d.invitations.filter((i) => i.athleteId === a.athleteId && i.fromWorkspaceId === a.workspaceId && i.status === 'pending').forEach((i) => { i.status = 'revoked'; });
     d.testingDays.filter((t) => t.workspaceId === a.workspaceId && t.status === 'planned').forEach((t) => { t.participants = t.participants.filter((x) => x !== a.athleteId); });
     if (own) office(d, w.id).forEach((o) => k.notify(d, o, `${name} left ${w.name}.`, `${name} ساب ${w.nameAr ?? w.name}.`, '/teams', a.athleteId));
     else family(d, a.athleteId).forEach((o) => k.notify(d, o, `${name} is no longer on the list of ${w.name}. Their people cannot open the passport any more.`, `${name} مابقاش في قائمة ${w.nameAr ?? w.name}. ناسهم مابقوش يقدروا يفتحوا الجواز.`, '/access', a.athleteId));
