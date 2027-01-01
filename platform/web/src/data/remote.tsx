@@ -184,7 +184,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       },
       createAccount(input) { void call('create_account', { p_name: input.name, p_kind: input.kind, p_locale: lang }).then(() => { if (!location.hash.startsWith('#/join/')) location.hash = '#/onboard'; }); },
       switchMembership(id) { void call('switch_membership', { p_membership: id }).then(goHome); },
-      setActiveAthlete(id) { void call('set_active_athlete', { p_athlete: id }).then(goHome); },
+      setActiveAthlete(id, page = '/') { void call('set_active_athlete', { p_athlete: id }).then(() => { location.hash = '#' + page; }); },
       async createPassport(i) {
         const id = await call<string>('create_passport', { p_first: i.firstName, p_last: i.lastName, p_dob: i.dob, p_sex: i.sex, p_sport: i.sport, p_relationship: i.relationship });
         if (!id) return null;

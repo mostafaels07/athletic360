@@ -52,18 +52,20 @@ export function Welcome({ code }: { code?: string }) {
   const [answered, setAnswered] = useState<null | 'yes' | 'no'>(null);
   const [adding, setAdding] = useState(false);
   const [alsoMe, setAlsoMe] = useState(false);
+  const [moved, setMoved] = useState(!!sent); // the hand goes round once, on the first screen
   const ready = useRef(false);
   if (!s.busy) ready.current = true;
   const m = activeMembership(s.db, s.session);
   const mine = m ? controlledAthletes(s.db, m.accountId) : [];
   const org = i && i !== 'error' ? i : null, name = org ? tr(org.name, org.nameAr) : '';
   const linkIsOpen = org?.kind === 'group' && org.state === 'open';
-  const sentTo = (x: Sent | null) => { keep(x); setSent(x); };
+  const open = (a?: Athlete, page = '/') => { if (a && a.id !== s.session?.activeAthleteId) s.setActiveAthlete(a.id, page); else go(page); };
+  const sentTo = (x: Sent | null) => { keep(x); setSent(x); setMoved(true); };
   useEffect(() => { if (s.session) { keep(null); setSent(null); } }, [s.session]);
 
   const view = ((): View => {
     if (!ready.current || i === undefined) return { at: 'opening', turn: 0, h: '', p: tr('Opening the invitation…', 'بنفتح الدعوة…') };
-    const back = s.session ? <button className="btn" onClick={() => go('/')}>{tr('Go to home', 'الرئيسية')}</button> : null;
+    const back = <button className="btn" onClick={() => go('/')}>{s.session ? tr('Go to home', 'الرئيسية') : tr('Sign in', 'الدخول')}</button>;
     if (i === 'error') return { at: 'error', turn: 0, h: tr('No connection', 'مفيش اتصال'), p: tr('We could not open the invitation. Check your connection and try again.', 'مقدرناش نفتح الدعوة. راجع النت وجرب تاني.'), body: <button className="btn pri" onClick={again}>{tr('Try again', 'جرب تاني')}</button> };
     if (!i) return { at: 'closed', turn: 0, h: tr('This link is not right', 'اللينك ده مش مظبوط'), p: tr('Ask the person who sent it to share it again.', 'اطلب من اللي بعته يشاركه تاني.'), body: back };
 
@@ -95,39 +97,46 @@ export function Welcome({ code }: { code?: string }) {
     const some = all.filter((x) => x.is), waits = some.filter((x) => x.is === 'waiting');
     if (!waits.length) return some.some((x) => x.is === 'member') ? accepted(i, all)
       : { at: 'declined', turn: 180, h: tr('They did not say yes', 'ماوافقوش على الاسم'),
-        p: tr(`Please speak to ${name}. The passport stays yours.`, `من فضلك كلم ${name}. الجواز بيفضل بتاعك.`), body: <><People all={some} /><button className="btn pri" onClick={() => go('/')}>{tr('Open my passport', 'افتح جوازي')}</button><button className="btn ghost" onClick={() => setAdding(true)}>{tr('Ask again', 'اطلب تاني')}</button></> };
+        p: tr(`Please speak to ${name}. The passport stays yours.`, `من فضلك كلم ${name}. الجواز بيفضل بتاعك.`), body: <><People all={some} /><button className="btn pri" onClick={() => open(some[0]?.a)}>{tr('Open my passport', 'افتح جوازي')}</button><button className="btn ghost" onClick={() => setAdding(true)}>{tr('Ask again', 'اطلب تاني')}</button></> };
     const one = waits.length === 1 ? aName(waits[0].a, s.lang) : '';
     return { at: 'waiting', turn: 270, wait: true, h: s.lang === 'ar' ? <>فاضل <em>ربع لفة</em></> : <>One quarter turn <em>to go</em></>,
       p: one ? tr(`${name} has ${one}’s name. The circle closes when they say yes, and we tell you.`, `اسم ${one} وصل لـ ${name}. الدايرة هتكمل أول ما يوافقوا، وهنبلغك.`) : tr(`${name} has the names. The circle closes when they say yes, and we tell you.`, `الأسامي وصلت لـ ${name}. الدايرة هتكمل أول ما يوافقوا، وهنبلغك.`),
       body: <><Refresh />
         <People all={some} onBack={(a) => { const j = s.db.joinRequests.find((x) => x.athleteId === a.id && x.workspaceId === i.workspaceId && x.status === 'pending'); if (j) void s.withdrawJoin(j.id); }} />
-        <button className="btn pri" onClick={() => go('/')}>{waits.length > 1 ? tr('Open the passports', 'افتح الجوازات') : tr('Open the passport', 'افتح الجواز')}</button>
+        <button className="btn pri" onClick={() => open(waits[0].a)}>{waits.length > 1 ? tr('Open the passports', 'افتح الجوازات') : tr('Open the passport', 'افتح الجواز')}</button>
         {linkIsOpen && <button className="btn ghost" onClick={() => setAdding(true)}>{tr('Add another person', 'ضيف حد تاني')}</button>}
         {s.mode === 'demo' && <div className="wel-demo"><span>{tr('Preview only', 'للتجربة بس')}</span><button className="btn sm" onClick={() => s.previewYes(s.db.joinRequests.filter((j) => j.workspaceId === i.workspaceId && j.status === 'pending' && waits.some((w) => w.a.id === j.athleteId)).map((j) => j.id))} data-preview-yes>{tr(`Let ${name} say yes`, `خلي ${name} توافق`)}</button></div>}</> };
   }
   function accepted(i: LinkInfo, all: { a: Athlete; is?: Standing }[]): View {
     const some = all.filter((x) => x.is === 'member'), one = some.length === 1 ? aName(some[0].a, s.lang) : '';
-    if (i.kind === 'staff') return { at: 'accepted', turn: 360, h: tr('Full circle. ', 'الدايرة كملت. ') + tr('Welcome', 'أهلاً بيك'), p: `${tr(...ROLE_LABEL[i.role!])} · ${name}`, body: <button className="btn pri" onClick={() => go('/')}>{tr('Start', 'ابدأ')}</button> };
+    if (i.kind === 'staff') return { at: 'accepted', turn: 360, h: s.lang === 'ar' ? <>الدايرة كملت. <em>أهلاً بيك</em></> : <>Full circle. <em>Welcome</em></>, p: `${tr(...ROLE_LABEL[i.role!])} · ${name}`, body: <button className="btn pri" onClick={() => go('/')}>{tr('Start', 'ابدأ')}</button> };
     if (i.clinic) return { at: 'accepted', turn: 360, h: tr('Done', 'تمام'), p: tr(`${i.from} can now open a treatment file. You can end this under Who has access.`, `${i.from} يقدر دلوقتي يفتح ملف علاج. وتقدر تنهي ده من صفحة مين يشوف.`), body: <><button className="btn pri" onClick={() => go('/')}>{tr('Open the passport', 'افتح الجواز')}</button><button className="btn ghost" onClick={() => go('/access')}>{tr('Who has access', 'مين يشوف')}</button></> };
     return { at: 'accepted', turn: 360, h: s.lang === 'ar' ? <>الدايرة كملت. <em>نوّرت</em></> : <>Full circle. <em>You’re in</em></>,
       p: one ? tr(`${one} is on the list of ${name}.`, `${one} دلوقتي في قائمة ${name}.`) : tr(`You are on the list of ${name}.`, `إنتو دلوقتي في قائمة ${name}.`),
-      body: <><People all={some} /><button className="btn pri" onClick={() => go('/book')}>{tr('Book the first test', 'احجز أول قياس')}</button><button className="btn" onClick={() => go('/')}>{tr('Open the passport', 'افتح الجواز')}</button>{linkIsOpen && <button className="btn ghost" onClick={() => setAdding(true)}>{tr('Add another person', 'ضيف حد تاني')}</button>}</> };
+      body: <><People all={some} /><button className="btn pri" onClick={() => open(some[0]?.a, '/book')}>{tr('Book the first test', 'احجز أول قياس')}</button><button className="btn" onClick={() => open(some[0]?.a)}>{tr('Open the passport', 'افتح الجواز')}</button>{linkIsOpen && <button className="btn ghost" onClick={() => setAdding(true)}>{tr('Add another person', 'ضيف حد تاني')}</button>}</> };
   }
 
-  const e = enamel(org?.brand?.colour), long = typeof view.h !== 'string' && name.length > 24;
+  const e = enamel(org?.brand?.colour), wide = useWide(), long = typeof view.h !== 'string' && name.length > 24;
   return (
     <div className="wel" style={{ '--glow': org ? e.glow : 'transparent' } as CSSProperties} data-stage={view.at}>
       <header className="wel-top"><Logo h={17} /><button className="wel-lang" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}>{s.lang === 'en' ? 'العربية' : 'English'}</button></header>
       {view.at === 'look' && <div className="wel-look"><span>{tr('This is what your people see.', 'ده اللي ناسك بيشوفوه.')}</span><button className="btn sm" onClick={() => history.back()}>{tr('Back', 'رجوع')}</button><button className="btn sm ghost" onClick={() => setAlsoMe(true)}>{tr('I am joining too', 'أنا كمان هنضم')}</button></div>}
       <main className={`wel-in ${view.small ? 'form' : ''}`}>
-        <Dial name={name} brand={org?.brand} turn={view.turn} small={view.small} wait={view.wait} label={org ? tr(`${name} and Athlete 360°`, `${name} مع Athlete 360°`) : 'Athlete 360°'} />
-        <div className="wel-head">{view.small && name && <div className="wel-org">{name}</div>}{view.h && <h1 className={long ? 'long' : ''}>{view.h}</h1>}{view.p && <p className="mu">{view.p}</p>}</div>
+        <Dial name={org?.name ?? ''} brand={org?.brand} turn={view.turn} step={view.at} small={view.small && !wide} wait={view.wait} wake={!moved && (view.at === 'number' || view.at === 'look')} label={org ? tr(`${name} and Athlete 360°`, `${name} مع Athlete 360°`) : 'Athlete 360°'} />
+        <div className="wel-head" key={`h-${view.at}`}>{view.small && name && <div className="wel-org">{name}</div>}{view.h && <h1 className={long ? 'long' : ''}>{view.h}</h1>}{view.p && <p className="mu">{view.p}</p>}</div>
         {view.body && <div className="wel-body" key={view.at}>{view.body}</div>}
       </main>
       {(view.at === 'number' || view.at === 'look') && <About clinic={org?.clinic} />}
       <footer className="wel-foot">{s.mode === 'demo' && <p>{tr('Preview with made-up people, saved in this browser only.', 'نسخة تجريبية بناس من خيالنا، محفوظة في المتصفح ده بس.')}</p>}<div><SiteLinks /></div></footer>
     </div>
   );
+}
+
+/** A computer has room for the whole dial at every step. */
+function useWide() {
+  const q = '(min-width:900px)', [wide, setWide] = useState(() => matchMedia(q).matches);
+  useEffect(() => { const m = matchMedia(q), on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  return wide;
 }
 
 /** The first thing they read. */
@@ -247,7 +256,7 @@ function Who({ i, code, can, name, onDone, onBack }: { i: LinkInfo; code: string
     if (ok) onDone(yes);
   };
   const no = i.kind === 'person' && <button className="btn ghost" disabled={busy} onClick={() => void act(false)}>{tr('Decline', 'رفض')}</button>;
-  const note = i.note && <p className="wel-note">“{i.note}”</p>;
+  const note = i.note && <p className="wel-note"><bdi>“{i.note}”</bdi></p>;
   if (form) return <>{note}<PersonForm i={i} code={code} name={name} onDone={() => onDone(true)} />{can.length ? <button className="btn ghost" onClick={() => setForm(false)}>{tr('Back', 'رجوع')}</button> : onBack && <button className="btn ghost" onClick={onBack}>{tr('Back', 'رجوع')}</button>}{no}</>;
   return <>{note}
     <div className="wel-pick">{can.map((a) => <label key={a.id} className={`chk ${on.includes(a.id) ? 'on' : ''}`}><input type="checkbox" checked={on.includes(a.id)} onChange={() => setOn(i.clinic ? [a.id] : on.includes(a.id) ? on.filter((x) => x !== a.id) : [...on, a.id])} /><div><b>{aName(a, s.lang)}</b><span className="num">{a.code} · {tr(`${age(a.dob)} years`, `${age(a.dob)} سنة`)}</span></div></label>)}

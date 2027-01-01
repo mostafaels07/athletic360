@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useStore } from '../data/store';
-import { KIND_LABEL } from '../data/access';
+import { activeMembership, KIND_LABEL } from '../data/access';
 import { GRAPHITE, IVORY, NIGHT, type Brand } from '../data/brand';
-import { linkOpen, ORG_KINDS, type NewOrg } from '../data/invites';
+import { linkOpen, ORG_KINDS, sameOrg, type NewOrg } from '../data/invites';
 import { plateFor, PRESETS, readLogo, type ReadLogo } from '../data/logo';
 import { SPORTS } from '../data/metrics';
 import { canMessage, nameOk, normalisePhone } from '../data/text';
@@ -48,7 +48,7 @@ function Fields({ name, value, onChange }: { name: string; value: Brand; onChang
   const plates: [string | undefined, string][] = [[undefined, tr('None', 'من غير')], ...(read?.back && read.back !== IVORY ? [[read.back, tr('From the logo', 'من اللوجو')] as [string, string]] : []), [IVORY, tr('Light', 'فاتح')], [NIGHT, tr('Dark', 'غامق')]];
   return (
     <div className="bf" data-brand-fields>
-      <Dial name={name || '?'} brand={value} turn={0} label={tr('How your people will see it', 'زي ما ناسك هيشوفوه')} />
+      <Dial name={name} brand={value} turn={0} label={tr('How your people will see it', 'زي ما ناسك هيشوفوه')} />
       <div className="col" style={{ gap: 16 }}>
         <div className="col" style={{ gap: 6 }}><span className="bf-l">{tr('Logo', 'اللوجو')}</span>
           <div className="row wrap"><button type="button" className="btn" onClick={() => file.current?.click()}><Icon n="plus" s={16} />{value.logo ? tr('Another logo', 'لوجو تاني') : tr('Choose a logo', 'اختار اللوجو')}</button>
@@ -75,21 +75,21 @@ export function BrandCard({ w }: { w: Workspace }) {
   const [now, setNow] = useState<Brand | null>(null); // while it is being changed
   const [kept, setKept] = useState<Brand | null>(null);
   const [busy, setBusy] = useState(false);
-  const brand = kept ?? saved ?? {}, name = tr(w.name, w.nameAr ?? w.name);
-  const link = s.db.inviteLinks.find((l) => l.workspaceId === w.id && linkOpen(l));
+  const brand = kept ?? saved ?? {};
+  const link = s.db.inviteLinks.find((l) => l.workspaceId === w.id && linkOpen(l)), ours = activeMembership(s.db, s.session)?.workspaceId === w.id;
   return (
     <div className="card col" data-brand-card={w.id}>
-      {!now ? <div className="row wrap"><Dial name={name} brand={brand} turn={360} small label="" />
-        <div className="grow"><h3 style={{ margin: 0 }}>{tr('Your page with Athlete 360°', 'صفحتكم مع Athlete 360°')}</h3><p className="sm mu" style={{ margin: '4px 0 0' }}>{tr('Your invitation link opens it, with your logo and colour.', 'لينك الدعوة بيفتحها، باللوجو واللون بتوعكم.')}</p></div>
+      {!now ? <div className="row wrap"><Dial name={w.name} brand={brand} turn={360} small label="" />
+        <div className="grow"><h3 style={{ margin: 0 }}>{ours ? tr('Your page with Athlete 360°', 'صفحتكم مع Athlete 360°') : tr('Their page with Athlete 360°', 'صفحتهم مع Athlete 360°')}</h3><p className="sm mu" style={{ margin: '4px 0 0' }}>{ours ? tr('Your invitation link opens it, with your logo and colour.', 'لينك الدعوة بيفتحها، باللوجو واللون بتوعكم.') : tr('Their invitations open it, with their logo and colour.', 'دعواتهم بتفتحها، باللوجو واللون بتوعهم.')}</p></div>
         <div className="row wrap">{link && <a className="btn sm" href={`#/join/${link.id}`} data-see-page>{tr('See it', 'شوفها')}</a>}<button className="btn sm" disabled={saved === undefined} onClick={() => setNow(brand)}>{tr('Logo and colour', 'اللوجو واللون')}</button></div></div>
-        : <><h3 style={{ margin: 0 }}>{tr('Logo and colour', 'اللوجو واللون')}</h3><Fields name={name} value={now} onChange={setNow} />
+        : <><h3 style={{ margin: 0 }}>{tr('Logo and colour', 'اللوجو واللون')}</h3><Fields name={w.name} value={now} onChange={setNow} />
           <div className="row wrap"><button className="btn ghost" onClick={() => setNow(null)}>{tr('Cancel', 'إلغاء')}</button>
             <button className="btn pri" disabled={busy} onClick={async () => { setBusy(true); const ok = await s.saveBrand(w.id, now); setBusy(false); if (ok) { setKept(now); setNow(null); s.say(tr('Saved. New visitors see it now.', 'اتحفظ. اللي هيفتح اللينك هيشوفه دلوقتي.')); } }}>{tr('Save', 'حفظ')}</button></div></>}
     </div>
   );
 }
 
-const Part = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => <div className="col"><h3 style={{ margin: 0 }}><span className="num mu" style={{ marginInlineEnd: 8 }}>{n}</span>{title}</h3>{children}</div>;
+const Part = ({ n, title, children }: { n: number; title: string; children: ReactNode }) => <div className="col"><h3 className="row" style={{ margin: 0, gap: 10 }}><span className="num mu">{n}</span>{title}</h3>{children}</div>;
 /** Lab team: a new academy, club, school or group, ready to share, with a private link for the person who runs it. */
 export function AddOrganisation({ onAdded }: { onAdded(workspaceId: string): void }) {
   const s = useStore(), { tr } = s;
@@ -107,14 +107,15 @@ export function AddOrganisation({ onAdded }: { onAdded(workspaceId: string): voi
     <Send code={i.id} phone={i.recipientContact} group={false} about={about(i)} />
     <button className="btn ghost sm" onClick={() => { setO(blank); setMade(''); setOpen(false); }}>{tr('Done', 'تم')}</button>
   </div>;
-  const phone = normalisePhone(o.adminPhone), ok = nameOk(o.name, 2, 80) && nameOk(o.nameAr, 2, 80) && o.sports.length > 0 && nameOk(o.adminName, 2, 80) && canMessage(phone);
+  const phone = normalisePhone(o.adminPhone), here = sameOrg(s.db, o), ok = !here && nameOk(o.name, 2, 80) && nameOk(o.nameAr, 2, 80) && o.sports.length > 0 && nameOk(o.adminName, 2, 80) && canMessage(phone);
   return <div className="card col" style={{ gap: 26 }} data-org-form>
     <Part n={1} title={tr('Who they are', 'هما مين')}>
       <div><div className="seg">{ORG_KINDS.map((k) => <button key={k} className={o.kind === k ? 'on' : ''} onClick={() => put({ kind: k as WorkspaceKind })}>{tr(...KIND_LABEL[k])}</button>)}</div></div>
       <div className="grid g2 st"><label className="f">{tr('Name in English', 'الاسم بالإنجليزي')}<input className="in" dir="ltr" maxLength={80} value={o.name} onChange={(x) => put({ name: x.target.value })} /></label><label className="f">{tr('Name in Arabic', 'الاسم بالعربي')}<input className="in" dir="rtl" maxLength={80} value={o.nameAr} onChange={(x) => put({ nameAr: x.target.value })} /></label></div>
+      {here && <div className="banner ac" role="alert">{tr(`${here.name} is already here. Open it in the list below.`, `${here.nameAr ?? here.name} موجودة بالفعل. افتحها من القائمة تحت.`)}</div>}
       <div className="col" style={{ gap: 6 }}><span className="bf-l">{tr('Sports', 'الرياضات')}</span><div className="row wrap" style={{ gap: 6 }}>{Object.entries(SPORTS).map(([k, v]) => <button key={k} className={`bf-c ${o.sports.includes(k) ? 'on' : ''}`} aria-pressed={o.sports.includes(k)} onClick={() => put({ sports: o.sports.includes(k) ? o.sports.filter((x) => x !== k) : [...o.sports, k] })}>{tr(v.en, v.ar)}</button>)}</div></div>
     </Part>
-    <Part n={2} title={tr('Their look', 'شكلهم')}><Fields name={tr(o.name, o.nameAr) || o.name || o.nameAr} value={o.brand} onChange={(brand) => put({ brand })} /></Part>
+    <Part n={2} title={tr('Their look', 'شكلهم')}><Fields name={o.name} value={o.brand} onChange={(brand) => put({ brand })} /></Part>
     <Part n={3} title={tr('Who runs it', 'مين المسؤول')}>
       <p className="sm mu" style={{ margin: 0 }}>{tr('They approve the people who ask to join, and can invite the rest of their staff.', 'هو اللي بيوافق على اللي بيطلبوا ينضموا، ويقدر يدعو باقي فريقه.')}</p>
       <div className="grid g2 st"><label className="f">{tr('Name', 'الاسم')}<input className="in" maxLength={80} value={o.adminName} onChange={(x) => put({ adminName: x.target.value })} /></label><label className="f">{tr('Mobile', 'الموبايل')}<input className="in" dir="ltr" inputMode="tel" placeholder="010 1234 5678" value={o.adminPhone} onChange={(x) => put({ adminPhone: x.target.value })} /></label></div>

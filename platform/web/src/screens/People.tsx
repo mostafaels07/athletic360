@@ -7,6 +7,7 @@ import type { Athlete, AuditEvent, Membership, Workspace } from '../data/types';
 import { GrantCard, InviteCard } from './Person';
 import { AddOrganisation, BrandCard } from './Brand';
 import { GroupLink, PersonLink, PersonLinks, Waiting } from './Invite';
+import { EndStaff } from './Org';
 import { StudyInfo } from './Study';
 import { Av, Empty, Icon, Pill, aName, ageGroup, fmtDate, fmtTime, fmtVal, mLabel, sport } from '../ui/ui';
 
@@ -121,6 +122,7 @@ function Organisations({ at }: { at?: string }) {
   const s = useStore();
   const wsName = useWs();
   const [open, setOpen] = useState(at ?? '');
+  const [end, setEnd] = useState<string | null>(null);
   const list = s.db.workspaces.filter((w) => w.kind !== 'personal' && w.kind !== 'study' && w.id !== 'ws_deleted');
   const name = (id?: string) => s.db.accounts.find((x) => x.id === id)?.name ?? '';
   const invites = (id: string) => s.db.invitations.filter((i) => i.fromWorkspaceId === id && (i.purpose === 'affiliation' || (i.purpose === 'staff' && i.role)) && !i.athleteId && i.status === 'pending');
@@ -131,10 +133,12 @@ function Organisations({ at }: { at?: string }) {
     const days = s.db.testingDays.filter((d) => d.workspaceId === w.id);
     return (
       <div className="col" style={{ gap: 10, paddingBottom: 12 }}>
-        {ORG_KINDS.includes(w.kind) && <><Waiting workspaceId={w.id} /><BrandCard w={w} /><GroupLink workspaceId={w.id} /></>}
+        {ORG_KINDS.includes(w.kind) && <Waiting workspaceId={w.id} />}
+        {STAFF_ROLES[w.kind] && <BrandCard w={w} />}
+        {ORG_KINDS.includes(w.kind) && <GroupLink workspaceId={w.id} />}
         {STAFF_ROLES[w.kind] && <PersonLink hire={w} title={s.tr('Add somebody to their team', 'ضيف حد لفريقهم')} />}
         {invites(w.id).length > 0 && <PersonLinks list={invites(w.id)} />}
-        <div><div className="xs mu">{s.tr('Staff', 'الفريق')}</div>{staff.map((m) => <div key={m.id} className="sm">{name(m.accountId)} · {s.tr(...ROLE_LABEL[m.role])}</div>)}{!staff.length && <div className="sm mu">—</div>}</div>
+        <div><div className="xs mu">{s.tr('Staff', 'الفريق')}</div>{staff.map((m) => <div key={m.id} className="row sb sm" data-staff={m.id} style={{ minHeight: 40 }}><span>{name(m.accountId)} · {s.tr(...ROLE_LABEL[m.role])}</span>{STAFF_ROLES[w.kind]?.includes(m.role) && <button className="btn sm" onClick={() => setEnd(m.id)}>{s.tr('End access', 'أنهي الصلاحية')}</button>}</div>)}{!staff.length && <div className="sm mu">—</div>}</div>
         {teams.length > 0 && <div><div className="xs mu">{s.tr('Teams', 'الفرق')}</div>{teams.map((t) => <div key={t.id} className="sm">{t.name}{t.coachAccountId ? ` · ${name(t.coachAccountId)}` : ''}</div>)}</div>}
         {people.length > 0 && <div><div className="xs mu">{s.tr('Athletes', 'الرياضيين')}</div><Long all={people} empty="" row={(x) => <div key={x.id} className="li"><a className="grow" href={`#/athlete/${x.athleteId}`}>{aName(s.db.athletes.find((a) => a.id === x.athleteId), s.lang)}</a><Pill k={x.status === 'accepted' ? 'ok' : undefined}>{s.tr(...(AFFILIATION[x.status] ?? [x.status, x.status]))}</Pill></div>} /></div>}
         {days.length > 0 && <div><div className="xs mu">{s.tr('Testing days', 'أيام القياس')}</div>{days.map((d) => <div key={d.id} className="sm">{d.title} · {fmtDate(d.date, s.lang)} · {d.participants.length}</div>)}</div>}
@@ -149,6 +153,7 @@ function Organisations({ at }: { at?: string }) {
         {open === w.id && inside(w)}
       </div>)}
     </div>
+    <EndStaff id={end} onClose={() => setEnd(null)} />
   </>;
 }
 

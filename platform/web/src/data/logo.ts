@@ -57,10 +57,17 @@ export async function readLogo(file: Blob | string): Promise<ReadLogo | null> {
     // Its colours: near ones together, the largest first.
     const bins = new Map<number, [number, number, number, number]>();
     let all = 0;
-    for (let n = 0; n < d.length; n += 4) if (d[n + 3] > 200 && inside(n)) {
-      const q = ((d[n] >> 3) << 10) | ((d[n + 1] >> 3) << 5) | (d[n + 2] >> 3), o = bins.get(q) ?? [0, 0, 0, 0];
-      o[0] += d[n]; o[1] += d[n + 1]; o[2] += d[n + 2]; o[3]++; bins.set(q, o); all++;
-    }
+    const count = (flat: boolean) => {
+      bins.clear(); all = 0;
+      for (let n = 0; n < d.length; n += 4) if (d[n + 3] > 200 && inside(n)) {
+        if (flat && (n < W * 4 || far(n - 4, at(n)) > 24 || far(n - W * 4, at(n)) > 24)) continue;
+        const q = ((d[n] >> 3) << 10) | ((d[n + 1] >> 3) << 5) | (d[n + 2] >> 3), o = bins.get(q) ?? [0, 0, 0, 0];
+        o[0] += d[n]; o[1] += d[n + 1]; o[2] += d[n + 2]; o[3]++; bins.set(q, o); all++;
+      }
+      return all;
+    };
+    const every = count(false); // the soft edge of a letter is a mix of two colours, so only even places count, if there are any
+    if (count(true) < every * 0.1) count(false);
     const like = (a: string, b: string) => { const p = toLch(a), q = toLch(b); return Math.hypot(p.l - q.l, p.c * Math.cos(p.h) - q.c * Math.cos(q.h), p.c * Math.sin(p.h) - q.c * Math.sin(q.h)); };
     const ink: [string, number][] = [];
     [...bins.values()].sort((a, b) => b[3] - a[3]).slice(0, 400).forEach(([R, G, B, n]) => {

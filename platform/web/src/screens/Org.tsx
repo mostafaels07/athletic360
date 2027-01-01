@@ -188,12 +188,17 @@ export function Staff() {
       {isAdmin && STAFF_ROLES[ws.kind] && <PersonLink hire={ws} title={s.tr('Add somebody to your team', 'ضيف حد لفريقك')} />}
       {isAdmin && asked.length > 0 && <PersonLinks list={asked} />}
       <p className="xs mu" style={{ margin: 0 }}>{s.tr('A role sets the limit of what someone can do here. It never opens an athlete’s results by itself.', 'الدور بيحدد أقصى حاجة الشخص يقدر يعملها هنا. لوحده عمره ما بيفتح نتايج رياضي.')}</p>
-      <Modal open={!!end} onClose={() => setEnd(null)} title={s.tr('End staff access?', 'تنهي صلاحية الموظف؟')}>
-        <p>{s.tr('They lose access to this workspace immediately. Their other affiliations stay as they are, and what they wrote keeps their name as author.', 'هيفقد صلاحيته على مساحة العمل دي فوراً. ارتباطاته التانية زي ما هي، واللي كتبه بيفضل باسمه.')}</p>
-        <div className="row"><button className="btn ghost" onClick={() => setEnd(null)}>{s.tr('Cancel', 'إلغاء')}</button><button className="btn pri" onClick={() => { s.endStaff(end!); setEnd(null); }}>{s.tr('End access', 'أنهي الصلاحية')}</button></div>
-      </Modal>
+      <EndStaff id={end} onClose={() => setEnd(null)} />
     </div>
   );
+}
+/** `id`: the work that ends. `null`: nothing is asked. */
+export function EndStaff({ id, onClose }: { id: string | null; onClose(): void }) {
+  const s = useStore();
+  return <Modal open={!!id} onClose={onClose} title={s.tr('End staff access?', 'تنهي صلاحية الموظف؟')}>
+    <p>{s.tr('They lose access to this workspace immediately. Their other affiliations stay as they are, and what they wrote keeps their name as author.', 'هيفقد صلاحيته على مساحة العمل دي فوراً. ارتباطاته التانية زي ما هي، واللي كتبه بيفضل باسمه.')}</p>
+    <div className="row"><button className="btn ghost" onClick={onClose}>{s.tr('Cancel', 'إلغاء')}</button><button className="btn pri bad" onClick={() => { s.endStaff(id!); onClose(); }}>{s.tr('End access', 'أنهي الصلاحية')}</button></div>
+  </Modal>;
 }
 
 /* ---------------- Academy: family report for one athlete ---------------- */

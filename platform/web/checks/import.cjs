@@ -7,7 +7,7 @@ const b = await chromium.launch(); const p = await b.newPage({ viewport: { width
 let bad = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) bad++; };
 p.on('pageerror', (e) => ok(false, 'page error: ' + e.message));
 const main = async () => (await p.locator('main').innerText()).replace(/\s+/g, ' ');
-const records = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v6')).records.filter((r) => r.source === 'lab' && r.visibility === 'private').map((r) => ({ who: r.athleteId, date: r.date, device: r.device, values: r.values.map((v) => v.metric + (v.side ?? '') + ' ' + v.value) })));
+const records = () => p.evaluate(() => JSON.parse(localStorage.getItem('a360-platform-db-v7')).records.filter((r) => r.source === 'lab' && r.visibility === 'private').map((r) => ({ who: r.athleteId, date: r.date, device: r.device, values: r.values.map((v) => v.metric + (v.side ?? '') + ' ' + v.value) })));
 const open = async (name, content) => { await p.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(content) }); await p.waitForTimeout(120); };
 const send = async () => { await p.getByRole('button', { name: /^Import \d/ }).click(); await p.waitForTimeout(100); };
 const shot = async (n) => { ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), n + ': nothing runs off the screen'); await p.screenshot({ path: path.join(out, `import_${n}.png`), fullPage: true }); };

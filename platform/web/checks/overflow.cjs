@@ -71,7 +71,7 @@ async function pass({ lang, widths, half }, found, count) {
   for (const id of personas.filter((_, i) => half === undefined || i % 2 === half)) {
     await p.evaluate(() => localStorage.setItem('a360-platform-session-v1', 'null'));
     await p.goto(url + '#/'); await p.reload();
-    const name = await p.evaluate((i) => JSON.parse(localStorage.getItem('a360-platform-db-v6')).accounts.find((a) => a.id === i).name, id);
+    const name = await p.evaluate((i) => JSON.parse(localStorage.getItem('a360-platform-db-v7')).accounts.find((a) => a.id === i).name, id);
     await p.locator('button.persona', { hasText: name }).first().click();
     await p.waitForTimeout(80);
     const links = await p.$$eval('.side nav a', (as) => as.map((a) => a.getAttribute('href').slice(1)));

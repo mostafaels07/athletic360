@@ -5,7 +5,7 @@ import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, over
 import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
 import { cleanName, normalisePhone, samePhone } from './text';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
-import { demo, linkInfo, newAccount, newPassport, type Kit, type LinkInfo, type NewOrg, type NewPerson } from './invites';
+import { demo, linkInfo, newAccount, newPassport, STAFF_ROLES, type Kit, type LinkInfo, type NewOrg, type NewPerson } from './invites';
 import type { Brand } from './brand';
 import { showDemoNews } from './push';
 
@@ -71,7 +71,8 @@ export interface Store {
   deleteAccount(): Promise<boolean>;
   createAccount(input: { name: string; phone: string; kind: 'self' | 'guardian' }): void;
   switchMembership(membershipId: string): void;
-  setActiveAthlete(athleteId: string): void;
+  /** Whose passport is open. Then to that page, or home. */
+  setActiveAthlete(athleteId: string, page?: string): void;
   createPassport(input: { firstName: string; lastName: string; dob: string; sex: 'F' | 'M'; sport: string; relationship: 'self' | 'guardian' }): Promise<Athlete | null>;
   // grants and invitations
   approveRequest(grantId: string, opts: { itemIds: string[]; expiry: string; actions: GrantAction[] }): void;
@@ -287,10 +288,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSession({ ...session, membershipId });
         location.hash = '#/';
       },
-      setActiveAthlete(athleteId) {
+      setActiveAthlete(athleteId, page = '/') {
         if (!session || !controls(db, session.accountId, athleteId)) return;
         setSession({ ...session, activeAthleteId: athleteId });
-        location.hash = '#/';
+        location.hash = '#' + page;
       },
       createPassport(input) {
         return run((d, kit) => newPassport(d, kit, input));
@@ -651,7 +652,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       endStaff(membershipId) {
         mutate((d) => {
-          const mm = d.memberships.find((x) => x.id === membershipId); if (!mm) return;
+          const mm = d.memberships.find((x) => x.id === membershipId), me = m(), kind = d.workspaces.find((w) => w.id === mm?.workspaceId)?.kind;
+          // Their own administrator, or the lab team in any other organisation. The lab's own team stays with head office.
+          if (!mm || !me || mm.id === me.id || !((mm.workspaceId === me.workspaceId && ['admin', 'lab_admin', 'coordinator'].includes(me.role)) || (labTeam(d, session) && STAFF_ROLES[kind!]?.includes(mm.role)))) return;
           mm.status = 'ended'; mm.end = day();
           if (mm.workspaceId === 'ws_lab' && !d.memberships.some((x) => x.accountId === mm.accountId && x.workspaceId === 'ws_lab' && x.status === 'active')) d.scheduleManagers.filter((x) => x.accountId === mm.accountId && !x.end).forEach((x) => { x.end = day(); });
           audit(d, { action: 'update', targetType: 'membership', targetId: membershipId, reason: 'Staff access ended' });
