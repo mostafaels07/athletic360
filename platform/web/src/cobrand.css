@@ -120,7 +120,6 @@ div.wel-demo{display:flex;align-items:center;justify-content:space-between;gap:1
 .d-crest.wide.plate img{width:86%;height:86%}
 .d-crest span{font:400 36px/1 var(--d);font-size:17cqw;color:#f3f3f0;letter-spacing:.02em}
 .d-sign{position:absolute;inset-inline:30.5%;top:75.5%;line-height:0}
-.d-sign.ar{inset-inline:37%;top:71%}
 .d-sign svg{position:static;width:100%;height:auto}
 /* it comes to life: one turn of the hand when the page opens, a slow breath while the organisation has the last quarter,
    a glow when the circle closes */
