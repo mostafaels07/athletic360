@@ -111,7 +111,7 @@ How it fits together
   open some weeks ahead by `fill_schedule`. Head office (`lab_admin`) puts people in charge of single
   locations on the Team page (`schedule_managers`); only they and head office can change hours, add or
   block times, and move or cancel bookings there. People already booked in a blocked time stay until
-  someone moves or cancels them, and are told in the app and on WhatsApp. Staff join by invitation to
+  someone moves or cancels them, and are told in the app and on WhatsApp. The lab's own staff join by invitation to
   their mobile number (`invite_staff`, `respond_staff`).
 - **Delete my account:** under Account, and at `#/delete-account` for people who come from the website or a store.
   The person first sees what goes and what stays, then types DELETE (`my_deletion_plan`, `delete_my_account`;
@@ -121,17 +121,33 @@ How it fits together
 - **Phone notifications:** web push, on Android and on iPhones once the platform is on the home screen. Off until
   the person taps *Turn on*; four kinds with a switch each. The database queues them with the notification in the
   app, the app calls `send-push`, and each is encrypted for one phone. The lock screen never shows a name or a result.
-- **Invitation links** (`web/src/data/invites.ts`, `web/src/screens/Invite.tsx` and `Join.tsx`, migration `20261225001700`):
-  the platform makes the link and writes the message; a person sends it from their own WhatsApp (`wa.me`), so nothing is
-  sent automatically and nothing is paid. The address is `#/join/<code>`. Opening it changes nothing, so WhatsApp's preview
-  cannot use it up. `link_info` is the only function that answers before sign-in: the organisation's name, and for a
-  private link the last two digits of the number.
+- **Invitation links** (`web/src/data/invites.ts`, `web/src/screens/Invite.tsx` and `Welcome.tsx`, migrations `20261225001700`
+  and `20270101002100`): the platform makes the link and writes the message; a person sends it from their own WhatsApp
+  (`wa.me`), so nothing is sent automatically and nothing is paid. The address is `#/join/<code>`. Opening it changes nothing,
+  so WhatsApp's preview cannot use it up. `link_info` is the only function that answers before sign-in: the organisation's
+  name, kind, sports and brand, and for a private link the last two digits of the number.
   - A *group link* belongs to an organisation or one team, works for 7, 30 or 90 days and can be stopped. People ask to
     join with a passport they have or a new one; the office (or the lab team) approves each name. Joining opens no results.
   - A *private link* is for one mobile number, works once, for 14 days. An organisation's invitation joins at once; a
     clinician's gives 12 weeks to keep a treatment file and shows no earlier results.
+  - A *staff link* (`invite_org_staff`) gives one mobile number one job in one organisation. It is answered on its own page with a
+    name (`answer_staff_link`), and ended from the same lists that show it (`end_staff`).
   - The family can leave, and the office can take someone off its list (`end_affiliation`): that organisation's access ends.
   - New people can only sign in once a sender for the codes is connected (test numbers work without one).
+- **The page a link opens, in both brands** (`web/src/screens/Welcome.tsx`, `web/src/ui/Dial.tsx`, `web/src/cobrand.css`): the
+  organisation's logo and colour sit on our 360° dial, and our name signs it. The whole path happens on this one page, a
+  quarter turn for each step: number, code, who is joining, and the organisation's yes, which closes the circle. `join_new`
+  makes the account, the passport and the request in one step, so nobody is left half way. Android closes pages that wait behind
+  WhatsApp, so the number is kept on the phone for ten minutes and the page opens at the code again.
+  - *Any organisation:* table `org_brands`, changed with `save_brand` by its office or the lab team (`web/src/screens/Brand.tsx`).
+    `web/src/data/logo.ts` reads the picture on the person's own phone: it cuts the empty edge, finds the background and the
+    colours, and makes one small picture of at most 90 KB; the file itself is never sent. `web/src/data/brand.ts` darkens the colour until our white signs read on it.
+    With no logo the dial shows initials; with no colour, graphite.
+  - *A new organisation* (`add_organisation`, lab team, under People, Organisations): its name in both languages, kind, sports,
+    logo and the mobile number of its first administrator, who gets a staff link. The same name twice is refused.
+  - In the sample version, *The Squash Academy*, its crest and its blue are made up: `#/join/squashacademy`.
+  - WhatsApp's own small preview under a link never receives the part after `#`, so it shows our picture, not theirs. Once the
+    platform moves to its own address, a small function there can answer `/join/<code>` with a preview in both brands.
 - **Report and block:** on notes, results, requests and invitations that someone else wrote. Reports go to head
   office on the Team page, who can take the item down. A blocked person loses access, cannot reach the person
   again, and is not told.
@@ -149,8 +165,8 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 217 allowed/refused cases across all roles, then 58 attacks, who sees what, 63 checks on invitation links (`05_invite_links.sql`)
-  and 83 on Unicode tricks (`06_unicode.sql`). `00_dates.sql` first moves the sample data's coming sessions and open invitations on, so the tests mean the same on any day.
+  and checks 217 allowed/refused cases across all roles, then 58 attacks, who sees what, 63 checks on invitation links (`05_invite_links.sql`),
+  83 on Unicode tricks (`06_unicode.sql`) and 80 on shared branding, new organisations and their staff (`07_shared_brand.sql`). `00_dates.sql` first moves the sample data's coming sessions and open invitations on, so the tests mean the same on any day.
 - `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
   and compares what is left, table by table.
 - `deno test supabase/functions/_shared/` checks the import, the WhatsApp message and the push encryption.
@@ -162,7 +178,8 @@ Tests (local, no real data)
 - `node web/checks/stores.cjs OUTDIR` checks what the app stores ask for, in both languages, home screen and no connection included.
 - `node web/checks/overflow.cjs [OUTDIR]` opens every screen of every role at four phone widths in both languages, presses its buttons,
   and fails if anything is wider than the phone, scrolls sideways, or splits a word. Run it after any screen change (about a minute).
-- `node web/checks/invite.cjs [OUTDIR]` walks an invitation link from the academy to the parent and back, private links included.
+- `node web/checks/invite.cjs [OUTDIR]` walks an invitation link from the academy to the parent and back, private and staff links included,
+  then has the lab team add an academy with its logo and its administrator.
 - `node web/checks/share.cjs OUTDIR` checks Share, Save and the results message on an Android-size screen in both languages.
 - `node web/checks/schedule.cjs OUTDIR` checks the schedule, team and booking screens.
 - `PGHOST=... supabase/tests/live.sh` drives the real app in live mode against PostgREST (the API Supabase uses) and the
