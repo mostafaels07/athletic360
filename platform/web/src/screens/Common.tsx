@@ -6,6 +6,7 @@ import { byDate, compareRows, visits } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
 import { navFor, tabsFor } from '../nav';
 import { siteLink, type SitePage } from '../data/links';
+import { OpenLinks } from './Join';
 import { OnThisPhone, PhoneHint } from './Phone';
 import { ReportActions } from './ReportActions';
 import { ReportDetail } from './ReportDetail';
@@ -42,7 +43,8 @@ export function Account() {
           </button>
         ); })}
       </div>
-      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && sentTo(i, me)).map((i) => (
+      <OpenLinks />
+      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && sentTo(i, me) && s.db.workspaces.find((w) => w.id === i.fromWorkspaceId)?.kind === 'lab').map((i) => (
         <div key={i.id} className="card hi" data-staff-invite={i.id}>
           <h3>{s.tr('Join the lab team', 'انضم لفريق المعمل')}</h3>
           <p style={{ marginTop: 0 }}>{s.db.workspaces.find((w) => w.id === i.fromWorkspaceId)?.name} · {s.tr(...ROLE_LABEL[i.role!])}{i.locationIds?.length ? ` · ${s.tr('in charge of the schedule at', 'مسؤول عن مواعيد')} ${i.locationIds.map((q) => s.db.locations.find((l) => l.id === q)).map((l) => (s.lang === 'ar' ? l?.areaAr : l?.area)).join(', ')}` : ''}</p>

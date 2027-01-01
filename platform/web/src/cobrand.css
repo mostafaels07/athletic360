@@ -1,0 +1,131 @@
+/* The page an invitation opens, in both brands. Theirs: the crest, the colour of the enamel, the name. Ours: the instrument,
+   the type, one lime button. The colours of the dial come from data/brand.ts as --face, --hi, --lo and --own. */
+.wel{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(90vmax 420px at 50% 170px,var(--glow),transparent 76%),var(--bg)}
+.wel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 0;min-height:52px}
+.wel-lang{appearance:none;border:0;background:none;color:var(--ink);font-weight:500;font-size:14px;min-height:44px;padding:0 2px;cursor:pointer}
+.wel-in{flex:1;display:grid;justify-items:center;align-content:center;row-gap:clamp(14px,2.6vh,26px);padding:6px 20px 26px;width:100%;max-width:480px;margin-inline:auto}
+.wel .dial{width:clamp(140px,31svh,320px)}
+.wel h1{font-size:clamp(29px,8.6vw,40px);line-height:1.12;text-wrap:balance;letter-spacing:-.012em}
+[dir=rtl] .wel h1{font-size:clamp(28px,8.2vw,38px);line-height:1.42;letter-spacing:0}
+.wel h1 em{font-style:normal;color:var(--ac)}
+.wel h1.long{font-size:clamp(25px,7vw,33px)}
+.wel p{margin:0;text-wrap:balance}
+.wel-head{text-align:center;display:grid;gap:8px;width:100%}
+.wel-body{width:100%;display:grid;gap:12px}
+.wel-form{width:100%;display:grid;gap:16px}
+.wel-f{display:grid;gap:7px;font-size:14px;color:var(--mu);font-weight:500;min-width:0}
+.wel .in{min-height:54px;font-size:18px;background:rgba(11,12,15,.72);border-color:rgba(243,243,240,.26);border-radius:2px;padding:0 16px;min-width:0}
+.wel .in:focus{outline:1px solid var(--ink);border-color:var(--ink)}
+.wel [aria-invalid=true]{border-color:var(--bad)!important}
+.wel select.in{padding-inline:12px}
+.wel .btn{min-height:50px;font-weight:600;font-size:16px;width:100%}
+.wel .btn.sm{width:auto;min-height:40px;font-size:14px}
+.wel .btn.pri{min-height:54px}
+.wel .btn.ghost{border-color:transparent;color:var(--mu)}
+.wel .btn.ghost:hover{color:var(--ink)}
+.wel-trust{font-size:13px;line-height:1.55;color:var(--mu);text-align:center}
+.wel-team{display:block;color:var(--ink);font-weight:500}
+.wel-link{appearance:none;border:0;background:none;padding:10px 4px;margin:-10px -4px;color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:rgba(243,243,240,.4);cursor:pointer}
+
+/* the steps with something to fill in: a small dial beside the title */
+.wel-in.form{grid-template-columns:86px minmax(0,1fr);column-gap:18px;align-items:center;align-content:start;padding-top:14px;row-gap:22px}
+.wel-in.form .dial{width:86px}
+.form .wel-head{text-align:start;gap:2px}
+.wel .form h1{font-size:clamp(25px,7.2vw,34px)}
+.form .wel-body{grid-column:1/-1}
+.wel-org{font-size:14px;color:var(--mu);font-weight:500}
+.wel-say{font-size:16px;line-height:1.55;text-wrap:pretty!important}
+.wel-say b{font-weight:600;white-space:nowrap}
+.wel-note{border-inline-start:2px solid var(--own,var(--sp));padding-inline-start:14px;font:400 18px/1.5 var(--d)}
+[dir=rtl] .wel-note{font-family:'Noto Naskh Arabic',serif}
+.wel .wel-code{font:italic 500 40px/1 var(--n);letter-spacing:.34em;text-indent:.17em;text-align:center;min-height:72px;padding:0}
+.wel-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.wel-two,.wel-birth{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wel-birth{grid-template-columns:1fr 1fr 1.3fr}
+.wel .wel-birth .in{text-align:center;padding:0 6px}
+.wel-choice{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid rgba(243,243,240,.26);border-radius:2px}
+.wel-choice button{appearance:none;border:0;background:none;min-height:52px;font-weight:500;font-size:16px;color:var(--mu);cursor:pointer;border-radius:1px}
+.wel-choice button+button{border-inline-start:1px solid rgba(243,243,240,.16)}
+.wel-choice button.on{background:var(--ink);color:#0b0c0f;font-weight:600}
+.wel-agree{display:grid;grid-template-columns:22px 1fr;gap:12px;font-size:13px;line-height:1.55;color:var(--mu);cursor:pointer}
+.wel-agree input{width:22px;height:22px;margin:0;accent-color:var(--ac)}
+.wel-agree.bad{color:var(--bad)}
+.wel-pick{display:grid;gap:8px}
+.wel .chk{background:rgba(11,12,15,.72);border-color:rgba(243,243,240,.26);padding:14px 16px;align-items:center}
+.wel .chk input{margin:0;width:22px;height:22px}
+.wel .chk.on{border-color:var(--ink)}
+.wel .chk b{display:block;font-size:17px;font-weight:500}
+.wel .chk .num,.wel-people .num{display:block;color:var(--mu);font-size:16px}
+[dir=rtl] .wel .chk .num,[dir=rtl] .wel-people .num{text-align:right}
+.wel-add{appearance:none;border:1px dashed rgba(243,243,240,.26);border-radius:2px;background:none;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mu);font-weight:500;cursor:pointer}
+.wel-people{border-block:1px solid var(--hl)}
+.wel-people>div{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:13px 0}
+.wel-people>div+div{border-top:1px solid var(--hl)}
+.wel-people b{display:block;font-size:17px;font-weight:500}
+.wel-people .wel-link{font-size:14px;color:var(--mu)}
+
+.wel-demo{font-size:13px;color:var(--mu);border:1px dashed rgba(243,243,240,.22);border-radius:2px;padding:10px 12px;text-align:center}
+div.wel-demo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;text-align:start}
+.wel-look{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 20px 0;padding:10px 14px;border:1px solid var(--hl);font-size:14px}
+.wel-look span{flex:1 1 170px}
+.wel-about{border-top:1px solid var(--hl);margin-inline:20px;padding:26px 0 10px;display:grid;gap:20px}
+.wel-about h3{font-size:21px;margin-bottom:4px}
+.wel-foot{padding:16px 20px 26px;font-size:13px;color:var(--mu);display:grid;gap:10px;text-align:center}
+.wel-foot div{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.wel-foot a{padding:6px 0}
+
+/* a computer: the instrument on one side, the words on the other */
+@media(min-width:900px){
+  .wel-top{padding:28px 48px 0}
+  .wel-in,.wel-in.form{max-width:1180px;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:clamp(48px,7vw,120px);justify-items:start;align-content:stretch;padding:20px 48px 60px}
+  .wel .dial,.wel-in.form .dial{width:min(100%,64vh,560px);justify-self:center;grid-row:1/-1;align-self:center}
+  .wel-head,.wel-body{max-width:440px;grid-column:2!important}
+  .wel-head{grid-row:2}.wel-body{grid-row:3}
+  .wel-head,.wel-trust{text-align:start}
+  .wel h1{font-size:clamp(44px,4.2vw,60px);line-height:1.08}
+  .wel h1.long,.wel .form h1{font-size:clamp(36px,3.4vw,48px)}
+  [dir=rtl] .wel h1{font-size:clamp(42px,4vw,56px);line-height:1.4}
+  [dir=rtl] .wel h1.long,[dir=rtl] .wel .form h1{font-size:clamp(34px,3.2vw,44px)}
+  .wel-about{grid-template-columns:repeat(3,1fr);gap:48px;width:min(1084px,100% - 96px);margin-inline:auto;padding:34px 0 20px}
+}
+
+/* the dial */
+.dial{position:relative;aspect-ratio:1;direction:ltr;flex:none;--t:1.1s cubic-bezier(.4,.05,.15,1)}
+.dial>i{position:absolute;border-radius:50%}
+.d-case{inset:0;background:conic-gradient(from 20deg,#8b8f8d,#24272b 8%,#4f5456 20%,#15171a 33%,#9a9e9b 47%,#2c3033 57%,#17191c 69%,#6a6f70 82%,#202326 92%,#8b8f8d);box-shadow:0 34px 60px -26px #000,0 0 0 1px #000}
+.d-ring{inset:1.1%;background:#0d0e11;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 6px 18px #000}
+.d-face{inset:12.2%;background:radial-gradient(circle at 50% 50%,transparent 30%,var(--lo) 102%),conic-gradient(from 24deg,var(--hi),var(--face) 9%,var(--lo) 23%,var(--face) 38%,var(--hi) 50%,var(--face) 59%,var(--lo) 75%,var(--face) 90%,var(--hi));box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.1),inset 0 0 30px rgba(0,0,0,.5)}
+.d-glass{inset:1.1%;background:linear-gradient(152deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,.025) 30%,transparent 46%);pointer-events:none}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.d-m1,.d-m5,.d-m30,.d-bat{fill:none;stroke:#f3f3f0}
+.d-m1{stroke-width:1.5;stroke-opacity:.42}.d-m5{stroke-width:2.2;stroke-opacity:.72}.d-m30{stroke-width:4}
+.d-bat{stroke-width:7}
+.d-hoop{fill:none;stroke:var(--own);stroke-width:5}
+.d-on .d-m1,.d-on .d-m5,.d-on .d-m30{stroke:var(--ac);stroke-opacity:1}
+.d-lit{stroke-dashoffset:calc(360 - var(--turn));transition:stroke-dashoffset var(--t)}
+.d-hand{fill:var(--ac);transform:rotate(calc(var(--turn)*1deg));transform-origin:400px 400px;transition:transform var(--t)}
+.d-crest{position:absolute;inset:28.5% 30% 31.5%;display:grid;place-items:center;border-radius:50%;overflow:hidden}
+.d-crest.plate{box-shadow:0 0 0 1px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.25)}
+.d-crest img{width:100%;height:100%;object-fit:contain;display:block}
+.d-crest.plate img{width:88%;height:88%}
+.d-crest span{font:400 calc(var(--d-w,220px)*.17)/1 var(--d);color:#f3f3f0;letter-spacing:.02em}
+.d-sign{position:absolute;inset-inline:36.5%;top:75%;line-height:0}
+.d-sign svg{position:static;width:100%;height:auto}
+.small .d-face{inset:15%}
+.small .d-crest{inset:26%}
+.small .d-m5{stroke-width:7}.small .d-m30{stroke-width:13}
+
+/* choosing a logo and a colour */
+.bf{display:grid;gap:20px;justify-items:center}
+.bf>.dial{width:min(220px,64vw)}
+.bf>.col{width:100%;min-width:0}
+.bf-l{font-size:13px;color:var(--mu);font-weight:600}
+.bf-s{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bf-s>button{appearance:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);cursor:pointer;padding:0}
+.bf-s>button.on{box-shadow:0 0 0 3px var(--p1),0 0 0 5px var(--ink)}
+.bf-any{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--ln);border-radius:22px;font-size:13px;font-weight:600;color:var(--mu);cursor:pointer}
+.bf-any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.bf-c{appearance:none;border:1px solid var(--ln);background:var(--bg);color:var(--mu);border-radius:2px;min-height:40px;padding:0 14px;font-weight:600;font-size:14px;cursor:pointer}
+.bf-c.on{background:var(--ink);border-color:var(--ink);color:#0b0c0f}
+.card>.dial.small,.card .row>.dial.small{width:64px}
+@media(min-width:720px){.bf{grid-template-columns:220px minmax(0,1fr);gap:32px;align-items:center}.bf>.dial{width:220px}}

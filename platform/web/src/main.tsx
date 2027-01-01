@@ -7,6 +7,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { SYMBOLS } from './ui/symbols';
 import './fonts/fonts.css';
 import './styles.css';
+import './cobrand.css';
 
 // Live mode when a database is configured (see data/backend.ts); demo mode otherwise.
 const Provider = backendConfig() ? RemoteStoreProvider : StoreProvider;

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
-import { activeMembership, grantIsLive, visibleRecords, ROLE_LABEL } from '../data/access';
-import { invitationState } from '../data/invites';
-import type { Role } from '../data/types';
+import { activeMembership, grantIsLive, visibleRecords, KIND_LABEL, ROLE_LABEL } from '../data/access';
+import { hiresFor, invitationState, STAFF_ROLES } from '../data/invites';
 import { compareRows } from '../data/compare';
 import { metric } from '../data/metrics';
-import { nameOk, normalisePhone } from '../data/text';
+import { nameOk } from '../data/text';
+import { BrandCard } from './Brand';
 import { GroupLink, PersonLink, PersonLinks, Waiting } from './Invite';
 import { Av, Back, Delta, Empty, Icon, Modal, NameHint, Pill, Stat, aName, ageGroup, fmtDate, fmtVal, mLabel, sport, sideOf } from '../ui/ui';
 
@@ -13,12 +13,12 @@ function useOrg() {
   const s = useStore();
   const m = activeMembership(s.db, s.session)!;
   const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!;
-  return { s, m, ws, school: ws.kind === 'school', academy: ws.kind === 'academy' };
+  return { s, m, ws, school: ws.kind === 'school' };
 }
 
 /* ---------------- Overview ---------------- */
 export function Overview() {
-  const { s, ws, school, academy } = useOrg();
+  const { s, ws, school } = useOrg();
   const affs = s.db.affiliations.filter((a) => a.workspaceId === ws.id);
   const acc = affs.filter((a) => a.status === 'accepted');
   const teams = s.db.teams.filter((t) => t.workspaceId === ws.id);
@@ -29,7 +29,7 @@ export function Overview() {
   const invites = s.db.invitations.filter((i) => i.fromWorkspaceId === ws.id && invitationState(i) === 'pending');
   return (
     <div className="col">
-      <div><div className="xs mu">{s.tr(school ? 'School' : academy ? 'Academy' : 'Club', school ? 'مدرسة' : academy ? 'أكاديمية' : 'نادي')}</div><h1>{s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name}</h1></div>
+      <div><div className="xs mu">{s.tr(...KIND_LABEL[ws.kind])}</div><h1>{s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name}</h1></div>
       {waiting > 0 && <a className="card hi row" href="#/invites" style={{ textDecoration: 'none' }} data-waiting-names><Icon n="users" /><div className="grow"><b>{s.tr('Names are waiting for your approval', 'فيه أسامي مستنية موافقتك')}</b><div className="xs mu">{s.tr(`${waiting} from your invitation link`, `${waiting} من لينك الدعوة`)}</div></div><Icon n="arrow" s={16} /></a>}
       <div className="grid g4">
         <Stat v={acc.length} l={s.tr('Linked athletes', 'رياضيين مربوطين')} />
@@ -123,6 +123,7 @@ export function Invites() {
     <div className="col">
       <h1>{s.tr('Invitations', 'الدعوات')}</h1>
       <Waiting workspaceId={ws.id} />
+      <BrandCard w={ws} />
       <GroupLink workspaceId={ws.id} />
       <PersonLink title={school ? s.tr('Invite one family', 'ادعي أسرة واحدة') : s.tr('Invite one person', 'ادعي شخص واحد')} />
       <PersonLinks list={invs} />
@@ -171,11 +172,9 @@ export function Days() {
 export function Staff() {
   const { s, m, ws } = useOrg();
   const staff = s.db.memberships.filter((x) => x.workspaceId === ws.id);
-  const [phone, setPhone] = useState('');
-  const [role, setRole] = useState<Role>(ws.kind === 'rehab' ? 'clinician' : ws.kind === 'university' ? 'researcher' : 'coach');
   const [end, setEnd] = useState<string | null>(null);
-  const isAdmin = m.role === 'admin' || m.role === 'coordinator' || m.role === 'lab_admin';
-  const roles: Role[] = ws.kind === 'rehab' ? ['clinician', 'reception'] : ws.kind === 'university' ? ['researcher', 'coordinator'] : ['coach', 'staff', 'admin'];
+  const isAdmin = hiresFor(s.db, s.session, ws.id);
+  const asked = s.db.invitations.filter((i) => i.fromWorkspaceId === ws.id && i.purpose === 'staff' && i.role && i.status === 'pending');
   return (
     <div className="col">
       <h1>{s.tr('Staff', 'الفريق')}</h1>
@@ -186,14 +185,9 @@ export function Staff() {
           </div>
         ); })}
       </div>
-      {isAdmin && (
-        <div className="card col">
-          <h3>{s.tr('Add staff', 'ضيف موظف')}</h3>
-          <div className="grid g2"><label className="f">{s.tr('Mobile', 'الموبايل')}<input className="in" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></label><label className="f">{s.tr('Role', 'الدور')}<select className="in" value={role} onChange={(e) => setRole(e.target.value as Role)}>{roles.map((r) => <option key={r} value={r}>{s.tr(...ROLE_LABEL[r])}</option>)}</select></label></div>
-          <button className="btn pri" disabled={!normalisePhone(phone)} onClick={() => { s.invite({ purpose: 'staff', contact: phone, note: role }); setPhone(''); s.say(s.tr('Staff invitation sent.', 'دعوة الموظف اتبعتت.')); }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
-          <p className="xs mu" style={{ margin: 0 }}>{s.tr('A role sets the limit of what someone can do here. It never opens an athlete’s results by itself.', 'الدور بيحدد أقصى حاجة الشخص يقدر يعملها هنا. لوحده عمره ما بيفتح نتايج رياضي.')}</p>
-        </div>
-      )}
+      {isAdmin && STAFF_ROLES[ws.kind] && <PersonLink hire={ws} title={s.tr('Add somebody to your team', 'ضيف حد لفريقك')} />}
+      {isAdmin && asked.length > 0 && <PersonLinks list={asked} />}
+      <p className="xs mu" style={{ margin: 0 }}>{s.tr('A role sets the limit of what someone can do here. It never opens an athlete’s results by itself.', 'الدور بيحدد أقصى حاجة الشخص يقدر يعملها هنا. لوحده عمره ما بيفتح نتايج رياضي.')}</p>
       <Modal open={!!end} onClose={() => setEnd(null)} title={s.tr('End staff access?', 'تنهي صلاحية الموظف؟')}>
         <p>{s.tr('They lose access to this workspace immediately. Their other affiliations stay as they are, and what they wrote keeps their name as author.', 'هيفقد صلاحيته على مساحة العمل دي فوراً. ارتباطاته التانية زي ما هي، واللي كتبه بيفضل باسمه.')}</p>
         <div className="row"><button className="btn ghost" onClick={() => setEnd(null)}>{s.tr('Cancel', 'إلغاء')}</button><button className="btn pri" onClick={() => { s.endStaff(end!); setEnd(null); }}>{s.tr('End access', 'أنهي الصلاحية')}</button></div>

@@ -6,7 +6,6 @@ import { nameOk, normalisePhone, plainDigits, samePhone } from '../data/text';
 import { Av, Icon, Logo, NameHint, Steps, age, go, aName } from '../ui/ui';
 import { SPORTS } from '../data/metrics';
 import { SiteLinks } from './Common';
-import { JoinIntro } from './Join';
 
 const PERSONAS: { id: string; en: string; ar: string }[] = [
   { id: 'acc_salma', en: 'Adult athlete, squash. Physio-to-coach handoff (A360-0125).', ar: 'رياضية بالغة، إسكواش. انتقال من العلاج الطبيعي للمدرب (A360-0125).' },
@@ -26,17 +25,16 @@ const PERSONAS: { id: string; en: string; ar: string }[] = [
   { id: 'acc_ahmed', en: 'Athlete 360° lab tester: imports and publishes results.', ar: 'أخصائي قياس في معمل Athlete 360°: بيستورد وينشر النتايج.' },
 ];
 
-/** `join`: the code of an invitation link that was opened before signing in. */
-export function SignIn({ join }: { join?: string }) {
+export function SignIn() {
   const s = useStore();
   const live = s.mode === 'live';
-  const [mode, setMode] = useState<'demo' | 'phone' | 'new'>(live || join ? 'phone' : 'demo');
+  const [mode, setMode] = useState<'demo' | 'phone' | 'new'>(live ? 'phone' : 'demo');
   const [needsAccount, setNeedsAccount] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<'self' | 'guardian'>(join ? 'guardian' : 'self');
+  const [kind, setKind] = useState<'self' | 'guardian'>('self');
   const [err, setErr] = useState('');
 
   const send = async () => {
@@ -71,8 +69,8 @@ export function SignIn({ join }: { join?: string }) {
         </div>
         <div className="grid g2 st" style={{ alignItems: 'start', gap: 22 }}>
           <div className="col">
-            {join ? <JoinIntro code={join} /> : <><h1>{s.tr('One athlete. One passport.', 'رياضي واحد. جواز واحد.')}</h1>
-            <p className="mu" style={{ margin: 0 }}>{s.tr('Sign in with your phone. Your Athlete ID stays the same as you change teams, coaches or finish rehabilitation.', 'ادخل برقم موبايلك. رقم الرياضي بتاعك ثابت مهما غيرت الفريق أو المدرب أو خلصت التأهيل.')}</p></>}
+            <h1>{s.tr('One athlete. One passport.', 'رياضي واحد. جواز واحد.')}</h1>
+            <p className="mu" style={{ margin: 0 }}>{s.tr('Sign in with your phone. Your Athlete ID stays the same as you change teams, coaches or finish rehabilitation.', 'ادخل برقم موبايلك. رقم الرياضي بتاعك ثابت مهما غيرت الفريق أو المدرب أو خلصت التأهيل.')}</p>
             {!live && <div className="seg" role="tablist">
               <button className={mode === 'demo' ? 'on' : ''} onClick={() => { setMode('demo'); setErr(''); }}>{s.tr('Preview as…', 'جرّب بدور…')}</button>
               <button className={mode === 'phone' ? 'on' : ''} onClick={() => { setMode('phone'); setSent(false); setNeedsAccount(false); setErr(''); }}>{s.tr('Sign in', 'تسجيل الدخول')}</button>
@@ -151,13 +149,13 @@ function confirmReset(): boolean {
   return false;
 }
 
-/** After a new account: follow an invitation, or create a passport. Inside an invitation: only the passport, for `who`, then back. */
-export function Onboard({ who, onMade, onCancel }: { who?: 'self' | 'guardian'; onMade?(athleteId: string): void; onCancel?(): void }) {
+/** After a new account: follow an invitation, or create a passport. */
+export function Onboard() {
   const s = useStore();
   const me = s.db.accounts.find((a) => a.id === s.session?.accountId);
   const mem = s.db.memberships.find((m) => m.id === s.session?.membershipId);
-  const guardian = who ? who === 'guardian' : mem?.role === 'guardian';
-  const [step, setStep] = useState(who ? 1 : 0);
+  const guardian = mem?.role === 'guardian';
+  const [step, setStep] = useState(0);
   const [first, setFirst] = useState(guardian ? '' : me?.name.split(' ')[0] ?? '');
   const [last, setLast] = useState(guardian ? me?.name.split(' ').slice(1).join(' ') ?? '' : me?.name.split(' ').slice(1).join(' ') ?? '');
   const [dob, setDob] = useState('');
@@ -197,7 +195,7 @@ export function Onboard({ who, onMade, onCancel }: { who?: 'self' | 'guardian'; 
           </div>
           <NameHint names={[first, last]} lang={s.lang} />
           {dob && !ageOk && <div className="banner ac">{guardian ? s.tr('A child profile is for ages 4 to 17. Adults create their own account.', 'ملف الطفل للأعمار من 4 لـ 17. الكبار بيعملوا حساب لنفسهم.') : s.tr('You must be 18 or older. A parent or guardian signs up for younger athletes.', 'لازم تكون 18 سنة أو أكتر. ولي الأمر بيسجل للأصغر.')}</div>}
-          <div className="row"><button className="btn ghost" onClick={() => (onCancel ? onCancel() : setStep(0))}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" disabled={!nameOk(first, 1, 40) || !nameOk(last, 1, 40) || !ageOk} onClick={() => setStep(2)}>{s.tr('Continue', 'متابعة')}</button></div>
+          <div className="row"><button className="btn ghost" onClick={() => setStep(0)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" disabled={!nameOk(first, 1, 40) || !nameOk(last, 1, 40) || !ageOk} onClick={() => setStep(2)}>{s.tr('Continue', 'متابعة')}</button></div>
         </>
       )}
       {step === 2 && !made && (
@@ -216,7 +214,7 @@ export function Onboard({ who, onMade, onCancel }: { who?: 'self' | 'guardian'; 
             ? s.tr(`I agree that Athlete 360° keeps and uses ${first}’s health and performance data for this passport: lab results, height and growth, and notes from the people who have access.`, `موافق إن Athlete 360° يحفظ ويستخدم بيانات صحة وأداء ${first} للجواز ده: نتايج المعمل، والطول والنمو، وملاحظات الناس اللي عندهم صلاحية.`)
             : s.tr('I agree that Athlete 360° keeps and uses my health and performance data for this passport: lab results, height, and notes from the people who have access.', 'موافق إن Athlete 360° يحفظ ويستخدم بيانات صحتي وأدائي للجواز ده: نتايج المعمل، والطول، وملاحظات الناس اللي عندهم صلاحية.')}</span></label>
           <p className="xs mu" style={{ margin: 0 }}>{s.tr('You can take this back at any time under Account, Consents.', 'تقدر تسحب الموافقة دي في أي وقت من الحساب، الموافقات.')} <a href={siteLink('privacy', s.lang)} target="_blank" rel="noopener">{s.tr('Privacy', 'الخصوصية')}</a></p>
-          <div className="row wrap"><button className="btn ghost" onClick={() => setStep(1)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" disabled={!agree || saving} onClick={async () => { setSaving(true); const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); setSaving(false); if (a) { if (onMade) onMade(a.id); else setMade(a.code); } }}>{s.tr('Create passport', 'اعمل الجواز')}</button></div>
+          <div className="row wrap"><button className="btn ghost" onClick={() => setStep(1)}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" disabled={!agree || saving} onClick={async () => { setSaving(true); const a = await s.createPassport({ firstName: first, lastName: last, dob, sex, sport: sp, relationship: guardian ? 'guardian' : 'self' }); setSaving(false); if (a) setMade(a.code); }}>{s.tr('Create passport', 'اعمل الجواز')}</button></div>
         </>
       )}
       {made && (

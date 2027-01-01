@@ -38,7 +38,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [offline, setOffline] = useState(!navigator.onLine);
-  const [authed, setAuthed] = useState(false);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
   /** The newest request for each table: a slow older answer never replaces a newer one. */
   const newest = useRef<Partial<Record<Table, number>>>({});
   const requests = useRef(0);
@@ -50,7 +50,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => {
     newest.current = {}; opened.current.clear(); lastFull.current = 0; requests.current++;
-    setDb(emptyDb()); setSession(null); setBusy(false);
+    setDb(emptyDb()); setSession(null); setConfirmed(null); setBusy(false);
   }, []);
 
   const reload = useCallback(async (tables: readonly Table[] = ALL_TABLES) => {
@@ -60,12 +60,17 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
     tables.forEach((t) => { newest.current[t] = n; });
     try {
       const me = await loadMe();
+      if (full && !me.row && !window.__A360_PRINT__) { // a confirmed number without an account: nothing to read yet
+        const { data } = await supabase().auth.getSession();
+        if (newest.current.accounts === n) { setConfirmed(normalisePhone(`+${data.session?.user.phone?.replace(/^\+/, '') ?? ''}`) || null); setOffline(false); }
+        return;
+      }
       const part = await loadTables(tables, me, opened.current);
       const fresh = tables.filter((t) => newest.current[t] === n);
       if (!fresh.length) return;
       const use = Object.fromEntries(fresh.map((t) => [t, part[t]])) as Partial<DB>;
       setDb((d) => ({ ...d, ...use }));
-      if (full) setSession(me.session);
+      if (full) { setSession(me.session); setConfirmed(null); }
       setOffline(false);
     } catch (e) {
       if (full && lastFull.current) lastFull.current = 1; // long ago: try again when the person comes back
@@ -88,16 +93,15 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 3600); return () => clearTimeout(t); }, [toast]);
 
   useEffect(() => {
-    if (window.__A360_PRINT__) { setAuthed(true); void reload(); return; }
+    if (window.__A360_PRINT__) { void reload(); return; }
     const sb = supabase();
     const start = () => sb.auth.getSession().then(({ data, error }) => {
-      setAuthed(!!data.session);
       if (data.session) return reload();
       setOffline(!!error && noConnection(error.message)); // still signed in, but the sign-in could not be renewed
       setBusy(false);
     });
     void start();
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { setAuthed(!!s); if (!s) clear(); });
+    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => { if (!s) clear(); });
     const onFocus = () => { if (document.visibilityState === 'visible' && lastFull.current && Date.now() - lastFull.current > REFRESH_AFTER) void reload(); };
     const onLine = () => { if (navigator.onLine) void start(); else setOffline(true); };
     document.addEventListener('visibilitychange', onFocus);
@@ -136,7 +140,8 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
     const goHome = () => { location.hash = '#/'; };
 
     return {
-      mode: 'live', busy, offline, db: view, session, lang, tr, toast,
+      mode: 'live', busy, offline, db: view, session, lang, tr, toast, confirmed,
+      refresh() { if (session) void reload(['joinRequests', 'affiliations', 'notifications']); },
       setLang: setLangState,
       say: setToast,
       async sendCode(phone) {
@@ -148,9 +153,9 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
         const { error } = await sb.auth.verifyOtp({ phone: normalisePhone(phone), token: code, type: 'sms' });
         if (error && noConnection(error.message)) { setToast(explain(error.message)); return 'wrong_code'; }
         if (error) { setToast(tr('That code did not work. Check it or ask for a new one.', 'الكود ده مانفعش. راجعه أو اطلب كود جديد.')); return 'wrong_code'; }
-        setAuthed(true);
-        const { data: me } = await sb.rpc('my_account');
-        if (!(me as { id?: string } | null)?.id) return 'needs_account';
+        const { data: me, error: failed } = await sb.rpc('my_account');
+        if (failed) { setToast(explain(failed.message)); return 'wrong_code'; }
+        if (!(me as { id?: string } | null)?.id) { setConfirmed(normalisePhone(phone)); return 'needs_account'; }
         await call('sign_in');
         return 'signed_in';
       },
@@ -205,6 +210,17 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       withdrawJoin(j) { return did('withdraw_join', { p_request: j }); },
       respondLink(i, ids, ok) { return did('respond_link', { p_invitation: i, p_athletes: ids, p_accept: ok }); },
       endAffiliation(a) { return did('end_affiliation', { p_affiliation: a }); },
+      async joinNew(code, i) { return !!(await call<string>('join_new', { p_link: code, p_name: i.name, p_locale: lang, p_first: i.firstName, p_last: i.lastName, p_dob: i.dob, p_sex: i.sex, p_sport: i.sport, p_relationship: i.relationship })); },
+      async brandOf(ws) {
+        const { data, error } = await sb.from('org_brands').select('colour,logo,plate').eq('workspace_id', ws).maybeSingle();
+        if (error) setToast(explain(error.message));
+        return data ? toCamel(data) : null;
+      },
+      saveBrand(ws, b) { return did('save_brand', { p_workspace: ws, p_colour: b.colour ?? null, p_logo: b.logo ?? null, p_plate: b.plate ?? null }); },
+      addOrganisation(o) { return call('add_organisation', { p_kind: o.kind, p_name: o.name, p_name_ar: o.nameAr, p_sports: o.sports, p_colour: o.brand.colour ?? null, p_logo: o.brand.logo ?? null, p_plate: o.brand.plate ?? null, p_admin_name: o.adminName, p_admin_phone: o.adminPhone }); },
+      inviteOrgStaff(i) { return call<string>('invite_org_staff', { p_workspace: i.workspaceId, p_role: i.role, p_name: i.name, p_contact: i.contact }); },
+      answerStaffLink(code, ok, name) { return did('answer_staff_link', { p_invitation: code, p_accept: ok, p_name: name, p_locale: lang }); },
+      previewYes() { /* only in the preview */ },
       respondAffiliation(inv, accept, share) { void call('respond_affiliation', { p_invitation: inv, p_accept: accept, p_share_summary: share }); },
       book(i) { return call<string>('book', { p_athlete: i.athleteId, p_slot: i.slotId, p_package: i.packageId, p_safety: i.safetyCheckDone }); },
       async cancelBooking(b) { if (await did('cancel_booking', { p_booking: b })) void sendMessages(); }, // when the lab cancels, the athlete is told
@@ -267,9 +283,7 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       },
       read: (r: PassportRecord) => canRead(db, session, r),
     };
-  }, [db, view, session, lang, tr, toast, busy, offline, reload, clear]);
+  }, [db, view, session, lang, tr, toast, busy, offline, confirmed, reload, clear]);
 
-  // Signed in with a phone code but no account row yet: the sign-in screen shows "create account".
-  void authed;
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

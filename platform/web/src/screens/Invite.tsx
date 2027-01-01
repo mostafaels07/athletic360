@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useStore } from '../data/store';
-import { activeMembership } from '../data/access';
-import { invitationState, LINK_DAYS, linkOpen } from '../data/invites';
+import { activeMembership, ROLE_LABEL } from '../data/access';
+import { invitationState, LINK_DAYS, linkOpen, STAFF_ROLES } from '../data/invites';
 import { inviteMessage, joinLink, whatsappLink, type Inviting } from '../data/links';
 import { nameOk, normalisePhone } from '../data/text';
-import type { Invitation } from '../data/types';
+import type { Invitation, Role, Workspace } from '../data/types';
 import { Av, Empty, Icon, NameHint, Pill, aName, age, fmtDate } from '../ui/ui';
 
 // Inviting people, for an organisation's office, clinicians and the lab team.
@@ -24,7 +24,7 @@ function useCopy() {
 }
 
 /** The message, in either language and free to change, and the button that opens WhatsApp with it. */
-function Send({ code, phone, group, about }: { code: string; phone?: string; group: boolean; about(ar: boolean): Inviting }) {
+export function Send({ code, phone, group, about }: { code: string; phone?: string; group: boolean; about(ar: boolean): Inviting }) {
   const s = useStore();
   const copy = useCopy();
   const [lang, setLang] = useState(s.lang);
@@ -110,27 +110,29 @@ export function Waiting({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-const useAbout = () => {
+export const useAbout = () => {
   const s = useStore();
   return (i: Invitation) => (ar: boolean): Inviting => {
     const w = s.db.workspaces.find((x) => x.id === i.fromWorkspaceId);
-    return { org: (ar && w?.nameAr) || (w?.name ?? ''), clinician: i.purpose === 'claim_passport' ? s.db.accounts.find((x) => x.id === i.fromAccountId)?.name : undefined, name: i.recipientName, note: i.note };
+    return { org: (ar && w?.nameAr) || (w?.name ?? ''), clinician: i.purpose === 'claim_passport' ? s.db.accounts.find((x) => x.id === i.fromAccountId)?.name : undefined, role: i.purpose === 'staff' ? i.role : undefined, name: i.recipientName, note: i.note };
   };
 };
 
-/** A private link for one number. */
-export function PersonLink({ title }: { title: string }) {
+/** A private link for one number: somebody who joins, or with `hire` somebody who will work there. */
+export function PersonLink({ title, hire }: { title: string; hire?: Workspace }) {
   const s = useStore();
   const about = useAbout();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [note, setNote] = useState('');
+  const roles = (hire && STAFF_ROLES[hire.kind]) ?? [];
+  const [role, setRole] = useState<Role>(roles[0]);
   const [ready, setReady] = useState('');
   const i = s.db.invitations.find((x) => x.id === ready && x.status === 'pending');
   if (i) return (
     <div className="card hi col" data-person-ready>
       <div><h3 style={{ margin: 0 }}>{s.tr('The invitation is ready', 'الدعوة جاهزة')}</h3><p className="sm mu" style={{ margin: '4px 0 0' }}>{s.tr('Nothing is sent yet. Open WhatsApp and tap Send there. The link works for 14 days, for this number only.', 'لسه مفيش حاجة اتبعتت. افتح واتساب واضغط إرسال هناك. اللينك بيشتغل 14 يوم، وللرقم ده بس.')}</p></div>
-      <div className="sm"><b>{i.recipientName}</b> <span dir="ltr">{i.recipientContact}</span></div>
+      <div className="sm"><b>{i.recipientName}</b> <span dir="ltr">{i.recipientContact}</span>{i.role && ` · ${s.tr(...ROLE_LABEL[i.role])}`}</div>
       <Send code={i.id} phone={i.recipientContact} group={false} about={about(i)} />
       <button className="btn ghost sm" onClick={() => { setReady(''); setName(''); setPhone(''); setNote(''); }}>{s.tr('Invite someone else', 'ادعي حد تاني')}</button>
     </div>
@@ -140,11 +142,12 @@ export function PersonLink({ title }: { title: string }) {
       <div><h3 style={{ margin: 0 }}>{title}</h3><p className="sm mu" style={{ margin: '4px 0 0' }}>{s.tr('A private link for one number. You send it from your own WhatsApp.', 'لينك خاص لرقم واحد. وإنت بتبعته من واتساب بتاعك.')}</p></div>
       <div className="grid g2">
         <label className="f">{s.tr('Name', 'الاسم')}<input className="in" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <label className="f">{s.tr('Mobile of the adult athlete or parent', 'موبايل الرياضي البالغ أو ولي الأمر')}<input className="in" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 1xx xxx xxxx" /></label>
+        <label className="f">{hire ? s.tr('Mobile', 'الموبايل') : s.tr('Mobile of the adult athlete or parent', 'موبايل الرياضي البالغ أو ولي الأمر')}<input className="in" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 1xx xxx xxxx" /></label>
       </div>
-      <label className="f">{s.tr('Your note (optional)', 'ملاحظة منك (اختياري)')}<input className="in" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+      {!hire ? <label className="f">{s.tr('Your note (optional)', 'ملاحظة منك (اختياري)')}<input className="in" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        : <label className="f">{s.tr('Role', 'الدور')}<select className="in" value={role} onChange={(e) => setRole(e.target.value as Role)}>{roles.map((r) => <option key={r} value={r}>{s.tr(...ROLE_LABEL[r])}</option>)}</select></label>}
       <NameHint names={[name]} lang={s.lang} />
-      <button className="btn pri" disabled={!normalisePhone(phone) || (!!name.trim() && !nameOk(name))} onClick={async () => { const id = await s.invitePerson({ name, contact: phone, note }); if (id) setReady(id); }}>{s.tr('Make the private link', 'اعمل اللينك الخاص')}</button>
+      <button className="btn pri" disabled={!normalisePhone(phone) || (!!name.trim() && !nameOk(name))} onClick={async () => { const id = hire ? await s.inviteOrgStaff({ workspaceId: hire.id, role, name, contact: phone }) : await s.invitePerson({ name, contact: phone, note }); if (id) setReady(id); }}>{s.tr('Make the private link', 'اعمل اللينك الخاص')}</button>
     </div>
   );
 }
@@ -163,16 +166,16 @@ export function PersonLinks({ list }: { list: Invitation[] }) {
       <h3 style={{ marginTop: 10 }}>{s.tr('Private invitations', 'الدعوات الخاصة')}</h3>
       {list.map((i, n) => {
         const a = s.db.athletes.find((x) => x.id === i.athleteId), state = invitationState(i), [k, en, ar] = STATE[state] ?? [undefined, state, state];
-        const mine = !i.athleteId && i.status === 'pending' && (i.purpose === 'affiliation' || i.fromAccountId === me?.accountId);
+        const mine = !i.athleteId && i.status === 'pending' && (i.purpose !== 'claim_passport' || i.fromAccountId === me?.accountId);
         return (
           <div key={i.id} style={{ borderBottom: n < list.length - 1 ? '1px solid var(--ln)' : 0 }} data-invitation={i.id}>
             <div className="li" style={{ borderBottom: 0 }}><Av name={i.recipientName || aName(a, s.lang) || '#'} /><div className="grow"><div>{i.recipientName || aName(a, s.lang) || <span dir="ltr">{i.recipientContact}</span>}</div>
-              <div className="xs mu">{(i.recipientName || a) && i.recipientContact && <><span dir="ltr">{i.recipientContact}</span> · </>}{state === 'pending' ? `${s.tr('works until', 'شغالة لحد')} ${fmtDate(i.expiresAt, s.lang)}` : fmtDate(i.usedAt ?? i.createdAt, s.lang)}</div></div>
+              <div className="xs mu">{(i.recipientName || a) && i.recipientContact && <><span dir="ltr">{i.recipientContact}</span> · </>}{state === 'pending' ? `${s.tr('works until', 'شغالة لحد')} ${fmtDate(i.expiresAt, s.lang)}` : fmtDate(i.usedAt ?? i.createdAt, s.lang)}{i.role && ` · ${s.tr(...ROLE_LABEL[i.role])}`}</div></div>
               <Pill k={k} dot>{s.tr(en, ar)}</Pill>
               {mine && <button className="btn sm" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? '' : i.id)}>{open === i.id ? s.tr('Close', 'اقفل') : s.tr('Manage', 'إدارة')}</button>}</div>
             {mine && open === i.id && <div className="col" style={{ paddingBottom: 14 }}>
               {state === 'expired'
-                ? <button className="btn pri" onClick={() => s.invitePerson({ name: i.recipientName ?? '', contact: i.recipientContact, note: i.note ?? '' })}>{s.tr('Open it for 14 more days', 'افتحها 14 يوم كمان')}</button>
+                ? <button className="btn pri" onClick={() => void (i.role ? s.inviteOrgStaff({ workspaceId: i.fromWorkspaceId, role: i.role, name: i.recipientName ?? '', contact: i.recipientContact }) : s.invitePerson({ name: i.recipientName ?? '', contact: i.recipientContact, note: i.note ?? '' }))}>{s.tr('Open it for 14 more days', 'افتحها 14 يوم كمان')}</button>
                 : <Send code={i.id} phone={i.recipientContact} group={false} about={about(i)} />}
               <button className="btn sm danger" style={{ alignSelf: 'flex-start' }} onClick={async () => { if (await s.cancelInvitation(i.id)) s.say(s.tr('Cancelled. The link no longer works.', 'اتلغت. اللينك مابقاش شغال.')); }}>{s.tr('Cancel invitation', 'الغي الدعوة')}</button>
             </div>}
