@@ -1,6 +1,6 @@
 // The platform on a phone: opens without a connection, and shows the notifications.
 // The page is a single file, so that file and the icons are all it keeps. The database is never touched.
-const CACHE = 'a360-platform-1';
+const CACHE = 'a360-platform-2';
 const HOME = new URL('./', location).pathname;
 const FILES = ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'badge.png'];
 

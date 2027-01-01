@@ -77,7 +77,7 @@ function Plan() {
         {reports.length > 0 && <div className="card col"><h3 style={{ margin: 0 }}>{s.tr('Keep a copy of the reports first', 'احتفظ بنسخة من التقارير الأول')}</h3>{reports.map((a) => <div key={a!.id} className="row sb wrap"><span>{aName(a, s.lang)}</span><ReportActions a={a!} small save /></div>)}</div>}
         <div className="card col">
           <label className="f">{s.tr('To confirm, type DELETE', 'علشان تأكد، اكتب امسح')}<input className="in" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoCapitalize="characters" /></label>
-          <div className="row wrap"><button className="btn pri" disabled={!sure || busy} onClick={() => void erase()}><Icon n="trash" s={16} />{busy ? s.tr('Deleting…', 'بيتمسح…') : s.tr('Delete my account', 'امسح حسابي')}</button><a className="btn ghost" href="#/account">{s.tr('Keep my account', 'خلي حسابي')}</a></div>
+          <div className="row wrap"><button className="btn pri bad" disabled={!sure || busy} onClick={() => void erase()}><Icon n="trash" s={16} />{busy ? s.tr('Deleting…', 'بيتمسح…') : s.tr('Delete my account', 'امسح حسابي')}</button><a className="btn ghost" href="#/account">{s.tr('Keep my account', 'خلي حسابي')}</a></div>
         </div>
       </>}
     </div>
