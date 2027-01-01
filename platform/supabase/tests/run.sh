@@ -3,16 +3,19 @@
 # Usage: PGHOST=/tmp/pg PGPORT=5433 PGUSER=postgres supabase/tests/run.sh   (from platform/)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-DB=a360_test_$$
-trap 'psql -q -d postgres -c "drop database if exists $DB" >/dev/null' EXIT
-run() { psql -q -v ON_ERROR_STOP=1 -d $DB -f "$1" >/dev/null; }
-# Each file starts from a fresh copy of the sample data.
-for t in tests/02_access_rules.sql tests/03_attacks.sql tests/04_who_sees_what.sql tests/05_invite_links.sql; do
-  psql -q -d postgres -c "drop database if exists $DB" -c "create database $DB" >/dev/null 2>&1
-  run tests/00_local_supabase_stub.sql
-  for f in migrations/*.sql; do run "$f"; done
-  run seed.sql
-  run tests/01_helpers.sql
-  psql -q -v ON_ERROR_STOP=1 -d $DB -At -f "$t" | grep -E '^(PASS|FAIL|[0-9]+ passed)'
-  psql -q -d $DB -At -c "select count(*) from test.results where not ok" | grep -qx 0
+DB=a360_test_$$ OUT=$(mktemp -d)
+TESTS=(02_access_rules 03_attacks 04_who_sees_what 05_invite_links 06_unicode)
+end() { for t in "" "${TESTS[@]/#/_}"; do psql -q -d postgres -c "drop database if exists \"$DB$t\" with (force)" >/dev/null 2>&1; done; rm -rf "$OUT"; }
+trap end EXIT
+# The same language rules as the real project (ICU), because they decide what counts as a letter or a digit.
+psql -q -d postgres -c "create database $DB template template0 encoding 'UTF8' locale_provider icu icu_locale 'en-US'" >/dev/null 2>&1
+for f in tests/00_local_supabase_stub.sql migrations/*.sql seed.sql tests/00_dates.sql tests/01_helpers.sql; do psql -q -v ON_ERROR_STOP=1 -d $DB -f "$f" >/dev/null; done
+# Each file starts from a fresh copy of the sample data; they run side by side.
+for t in "${TESTS[@]}"; do psql -q -d postgres -c "create database \"${DB}_$t\" template $DB"; done
+for t in "${TESTS[@]}"; do psql -q -v ON_ERROR_STOP=1 -d "${DB}_$t" -At -f "tests/$t.sql" >"$OUT/$t" 2>&1 & done; wait
+BAD=0
+for t in "${TESTS[@]}"; do
+  echo "== $t"; grep -E '^(PASS|FAIL|[0-9]+ passed)|ERROR' "$OUT/$t" || true
+  grep -qE '^[0-9]+ passed, 0 failed' "$OUT/$t" || BAD=1
 done
+exit $BAD

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import { ROLE_LABEL } from '../data/access';
 import { joinCode, siteLink } from '../data/links';
-import { Av, Icon, Logo, Steps, age, go, aName } from '../ui/ui';
+import { nameOk, normalisePhone, plainDigits, samePhone } from '../data/text';
+import { Av, Icon, Logo, NameHint, Steps, age, go, aName } from '../ui/ui';
 import { SPORTS } from '../data/metrics';
 import { SiteLinks } from './Common';
 import { JoinIntro } from './Join';
@@ -37,7 +38,6 @@ export function SignIn({ join }: { join?: string }) {
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'self' | 'guardian'>(join ? 'guardian' : 'self');
   const [err, setErr] = useState('');
-  const norm = (p: string) => p.replace(/\D/g, '');
 
   const send = async () => {
     setErr('');
@@ -48,7 +48,7 @@ export function SignIn({ join }: { join?: string }) {
     if (!/^\d{6}$/.test(code)) { setErr(s.tr('Enter the 6-digit code.', 'اكتب الكود المكون من 6 أرقام.')); return; }
     if (live) {
       if (needsAccount || mode === 'new') {
-        if (!name.trim()) { setErr(s.tr('Enter your full name.', 'اكتب اسمك بالكامل.')); return; }
+        if (!nameOk(name, 2)) { setErr(s.tr('Enter your full name, in Arabic or English letters.', 'اكتب اسمك بالكامل، بحروف عربية أو إنجليزية.')); return; }
         if (!needsAccount) { const r = await s.verifyCode(phone, code); if (r === 'wrong_code') return; if (r === 'signed_in') return; }
         s.createAccount({ name: name.trim(), phone, kind }); return;
       }
@@ -56,8 +56,8 @@ export function SignIn({ join }: { join?: string }) {
       if (r === 'needs_account') { setNeedsAccount(true); setErr(s.tr('No account uses this number yet. Add your name to create one.', 'مفيش حساب بالرقم ده لسه. اكتب اسمك علشان نعمله.')); }
       return;
     }
-    if (mode === 'new' || needsAccount) { if (!name.trim()) { setErr(s.tr('Enter your full name.', 'اكتب اسمك بالكامل.')); return; } s.createAccount({ name: name.trim(), phone, kind }); return; }
-    const acc = s.db.accounts.find((a) => norm(a.phone).endsWith(norm(phone).slice(-9)) && norm(phone).length >= 9);
+    if (mode === 'new' || needsAccount) { if (!nameOk(name, 2)) { setErr(s.tr('Enter your full name, in Arabic or English letters.', 'اكتب اسمك بالكامل، بحروف عربية أو إنجليزية.')); return; } s.createAccount({ name: name.trim(), phone, kind }); return; }
+    const acc = s.db.accounts.find((a) => samePhone(a.phone, phone));
     if (!acc) { setNeedsAccount(true); setErr(s.tr('No account uses this number yet. Add your name to create one.', 'مفيش حساب بالرقم ده لسه. اكتب اسمك علشان نعمله.')); return; }
     s.signIn(acc.id);
   };
@@ -95,13 +95,13 @@ export function SignIn({ join }: { join?: string }) {
                 {!sent ? (
                   <>
                     <label className="f">{s.tr('Mobile number', 'رقم الموبايل')}<input className="in" inputMode="tel" dir="ltr" placeholder="+20 1xx xxx xxxx" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" /></label>
-                    <button className="btn pri" disabled={norm(phone).length < 9} onClick={send}>{s.tr('Send code by WhatsApp or SMS', 'ابعت الكود على واتساب أو SMS')}</button>
+                    <button className="btn pri" disabled={!normalisePhone(phone)} onClick={send}>{s.tr('Send code by WhatsApp or SMS', 'ابعت الكود على واتساب أو SMS')}</button>
                     {!live && <p className="xs mu" style={{ margin: 0 }}>{s.tr('Preview: no message is sent. Any 6 digits work. Try 100 555 0125.', 'تجربة: مفيش رسالة بتتبعت. أي 6 أرقام تنفع. جرب 100 555 0125.')}</p>}
                   </>
                 ) : (
                   <>
-                    <p className="sm" style={{ margin: 0 }}>{s.tr('We sent a code to', 'بعتنالك كود على')} <b dir="ltr">{phone}</b></p>
-                    <label className="f">{s.tr('6-digit code', 'الكود (6 أرقام)')}<input className="in num" style={{ fontSize: 24, letterSpacing: '.3em' }} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoComplete="one-time-code" /></label>
+                    <p className="sm" style={{ margin: 0 }}>{s.tr('We sent a code to', 'بعتنالك كود على')} <b dir="ltr">{normalisePhone(phone)}</b></p>
+                    <label className="f">{s.tr('6-digit code', 'الكود (6 أرقام)')}<input className="in num" style={{ fontSize: 24, letterSpacing: '.3em' }} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(plainDigits(e.target.value).replace(/\D/g, ''))} autoComplete="one-time-code" /></label>
                     <button className="btn pri" onClick={verify}>{s.tr('Verify and continue', 'تأكيد ومتابعة')}</button>
                     <button className="btn ghost sm" onClick={() => { setSent(false); setNeedsAccount(false); setErr(''); setCode(''); }}>{s.tr('Change number', 'غيّر الرقم')}</button>
                   </>
@@ -195,8 +195,9 @@ export function Onboard({ who, onMade, onCancel }: { who?: 'self' | 'guardian'; 
             <label className="f">{s.tr('Sex', 'النوع')}<select className="in" value={sex} onChange={(e) => setSex(e.target.value as 'F' | 'M')}><option value="F">{s.tr('Female', 'أنثى')}</option><option value="M">{s.tr('Male', 'ذكر')}</option></select></label>
             <label className="f" style={{ gridColumn: '1/-1' }}>{s.tr('Main sport', 'الرياضة الأساسية')}<select className="in" value={sp} onChange={(e) => setSp(e.target.value)}>{Object.entries(SPORTS).map(([k, v]) => <option key={k} value={k}>{s.lang === 'ar' ? v.ar : v.en}</option>)}</select></label>
           </div>
+          <NameHint names={[first, last]} lang={s.lang} />
           {dob && !ageOk && <div className="banner ac">{guardian ? s.tr('A child profile is for ages 4 to 17. Adults create their own account.', 'ملف الطفل للأعمار من 4 لـ 17. الكبار بيعملوا حساب لنفسهم.') : s.tr('You must be 18 or older. A parent or guardian signs up for younger athletes.', 'لازم تكون 18 سنة أو أكتر. ولي الأمر بيسجل للأصغر.')}</div>}
-          <div className="row"><button className="btn ghost" onClick={() => (onCancel ? onCancel() : setStep(0))}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" disabled={!first || !last || !ageOk} onClick={() => setStep(2)}>{s.tr('Continue', 'متابعة')}</button></div>
+          <div className="row"><button className="btn ghost" onClick={() => (onCancel ? onCancel() : setStep(0))}>{s.tr('Back', 'رجوع')}</button><button className="btn pri" disabled={!nameOk(first, 1, 40) || !nameOk(last, 1, 40) || !ageOk} onClick={() => setStep(2)}>{s.tr('Continue', 'متابعة')}</button></div>
         </>
       )}
       {step === 2 && !made && (

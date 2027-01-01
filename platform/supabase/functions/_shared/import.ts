@@ -1,7 +1,7 @@
 // Understands a device's export: finds the table in the file, recognises the columns (English or Italian, as
 // TecnoBody's software writes them) with their units, sides and dates, and makes rows for public.import_results().
 // What it is not sure of, it says; it never guesses a person. Pure functions, tested in import_test.ts.
-import type { Table } from './table.ts';
+import { plainText, type Table } from './table.ts';
 
 export type Side = 'L' | 'R';
 export type Order = 'DMY' | 'MDY';
@@ -161,7 +161,8 @@ export function dateOrder(cells: string[]): { order: Order; sure: boolean } {
 }
 
 /** The Athlete ID written anywhere in a text, such as "Farid A360-0125" in the surname field of the device. */
-export const codeIn = (x: string): string | null => { const m = x.match(/\bA[\s_-]?360[\s_-]?(\d{4,})\b/i); return m && `A360-${m[1]}`; };
+/** Plain letters and digits only, and nothing of any alphabet stuck to it: half an ID would be someone else's. */
+export const codeIn = (x: string): string | null => { const m = plainText(x).match(/(?<![\p{L}\p{N}])[Aa][\s_-]?360[\s_-]?([0-9]{4,})(?![\p{L}\p{N}])/u); return m && `A360-${m[1]}`; };
 
 /* ---------------- Finding the table ---------------- */
 

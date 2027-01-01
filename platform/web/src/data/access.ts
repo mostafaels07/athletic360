@@ -1,3 +1,4 @@
+import { samePhone } from './text';
 import type { AccessGrant, Account, Athlete, DB, Invitation, Membership, PassportRecord, Role, GrantAction, Study, StudyPart, StudyText } from './types';
 
 // Access rules from "Athlete360 User Journeys". In the preview they run in the browser;
@@ -70,8 +71,6 @@ export function shown(db: DB, s: Session | null, lang: 'en' | 'ar'): DB {
   };
 }
 
-const last10 = (phone: string) => phone.replace(/\D/g, '').slice(-10);
-export const samePhone = (a: string, b: string) => last10(a) === last10(b);
 /** An invitation reaches a person by their account, or by their number when they signed up later. */
 export const sentTo = (i: Invitation, me: Account) => i.recipientAccountId === me.id || samePhone(i.recipientContact, me.phone);
 

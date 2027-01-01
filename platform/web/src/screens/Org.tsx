@@ -5,8 +5,9 @@ import { invitationState } from '../data/invites';
 import type { Role } from '../data/types';
 import { compareRows } from '../data/compare';
 import { metric } from '../data/metrics';
+import { nameOk, normalisePhone } from '../data/text';
 import { GroupLink, PersonLink, PersonLinks, Waiting } from './Invite';
-import { Av, Back, Delta, Empty, Icon, Modal, Pill, Stat, aName, ageGroup, fmtDate, fmtVal, mLabel, sport, sideOf } from '../ui/ui';
+import { Av, Back, Delta, Empty, Icon, Modal, NameHint, Pill, Stat, aName, ageGroup, fmtDate, fmtVal, mLabel, sport, sideOf } from '../ui/ui';
 
 function useOrg() {
   const s = useStore();
@@ -99,7 +100,8 @@ export function Teams() {
             <label className="f">{s.tr('Age group', 'الفئة العمرية')}<input className="in" value={age} onChange={(e) => setAge(e.target.value)} placeholder="U15" /></label>
           </div>
           <label className="f">{s.tr('Coach', 'المدرب')}<select className="in" value={coach} onChange={(e) => setCoach(e.target.value)}><option value="">—</option>{coaches.map((c) => <option key={c.id} value={c.accountId}>{s.db.accounts.find((a) => a.id === c.accountId)?.name}</option>)}</select></label>
-          <button className="btn pri" disabled={!name} onClick={() => { s.addTeam({ name, sport: sp, ageGroup: age, season: '2026/27', coachAccountId: coach || undefined }); setAdding(false); setName(''); }}>{s.tr('Create', 'إنشاء')}</button>
+          <NameHint names={[name, age]} lang={s.lang} />
+          <button className="btn pri" disabled={!nameOk(name) || !!age && !nameOk(age)} onClick={() => { s.addTeam({ name, sport: sp, ageGroup: age, season: '2026/27', coachAccountId: coach || undefined }); setAdding(false); setName(''); }}>{s.tr('Create', 'إنشاء')}</button>
         </div>
       </Modal>
       <Modal open={!!moving} onClose={() => setMoving(null)} title={s.tr('Move to another group', 'انقل لمجموعة تانية')}>
@@ -188,7 +190,7 @@ export function Staff() {
         <div className="card col">
           <h3>{s.tr('Add staff', 'ضيف موظف')}</h3>
           <div className="grid g2"><label className="f">{s.tr('Mobile', 'الموبايل')}<input className="in" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></label><label className="f">{s.tr('Role', 'الدور')}<select className="in" value={role} onChange={(e) => setRole(e.target.value as Role)}>{roles.map((r) => <option key={r} value={r}>{s.tr(...ROLE_LABEL[r])}</option>)}</select></label></div>
-          <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9} onClick={() => { s.invite({ purpose: 'staff', contact: phone, note: role }); setPhone(''); s.say(s.tr('Staff invitation sent.', 'دعوة الموظف اتبعتت.')); }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
+          <button className="btn pri" disabled={!normalisePhone(phone)} onClick={() => { s.invite({ purpose: 'staff', contact: phone, note: role }); setPhone(''); s.say(s.tr('Staff invitation sent.', 'دعوة الموظف اتبعتت.')); }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
           <p className="xs mu" style={{ margin: 0 }}>{s.tr('A role sets the limit of what someone can do here. It never opens an athlete’s results by itself.', 'الدور بيحدد أقصى حاجة الشخص يقدر يعملها هنا. لوحده عمره ما بيفتح نتايج رياضي.')}</p>
         </div>
       )}

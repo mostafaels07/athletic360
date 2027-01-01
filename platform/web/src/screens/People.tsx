@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore } from '../data/store';
 import { ORG_KINDS } from '../data/invites';
 import { controls, isMinor, ROLE_LABEL } from '../data/access';
+import { forSearch, plainDigits } from '../data/text';
 import type { Athlete, AuditEvent, Membership, Workspace, WorkspaceKind } from '../data/types';
 import { GrantCard, InviteCard } from './Person';
 import { GroupLink, PersonLinks, Waiting } from './Invite';
@@ -18,8 +19,7 @@ const KIND: Record<WorkspaceKind, [string, string]> = {
 const AFFILIATION: Record<string, [string, string]> = { accepted: ['member', 'عضو'], pending: ['invited', 'مدعو'], declined: ['declined', 'رفض'], ended: ['ended', 'انتهت'] };
 const TABS = [['athletes', 'Athletes', 'الرياضيين'], ['accounts', 'Accounts', 'الحسابات'], ['organisations', 'Organisations', 'المؤسسات'], ['studies', 'Studies', 'الدراسات'], ['activity', 'Activity', 'النشاط']] as const;
 
-const latin = (x: string) => x.toLowerCase().replace(/\s+/g, ' ');
-const digits = (x: string) => x.replace(/\D/g, '');
+const digits = (x: string) => plainDigits(x).replace(/\D/g, '');
 
 /** A long list, a part at a time. */
 function Long<T>({ all, row, empty }: { all: T[]; row(x: T): ReactNode; empty: string }) {
@@ -75,9 +75,9 @@ function Athletes() {
   const put = (m: Map<string, string[]>, k: string, v: string) => { m.set(k, [...(m.get(k) ?? []), v]); };
   s.db.authorities.filter((x) => !x.revokedAt).forEach((x) => put(family, x.athleteId, x.controllerAccountId));
   s.db.affiliations.filter((x) => x.status === 'accepted').forEach((x) => put(orgs, x.athleteId, wsName(x.workspaceId)));
-  const text = (a: Athlete) => latin([a.firstName, a.lastName, a.firstNameAr, a.lastNameAr, a.code, ...(family.get(a.id) ?? []).map((id) => account.get(id)?.name)].join(' '));
+  const text = (a: Athlete) => forSearch([a.firstName, a.lastName, a.firstNameAr, a.lastNameAr, a.code, ...(family.get(a.id) ?? []).map((id) => account.get(id)?.name)].join(' '));
   const phone = (a: Athlete) => (family.get(a.id) ?? []).some((id) => digits(account.get(id)?.phone ?? '').includes(digits(q).replace(/^0/, '')));
-  const hits = s.db.athletes.filter((a) => !q || text(a).includes(latin(q)) || (digits(q).length > 3 && phone(a))).sort((a, b) => a.firstName.localeCompare(b.firstName));
+  const hits = s.db.athletes.filter((a) => !q || text(a).includes(forSearch(q)) || (digits(q).length > 3 && phone(a))).sort((a, b) => a.firstName.localeCompare(b.firstName));
   return <>
     <Search q={q} set={setQ} hint={s.tr('Name, Athlete ID or phone', 'الاسم أو رقم الرياضي أو الموبايل')} />
     <div className="card" style={{ padding: '4px 14px' }}>
@@ -100,8 +100,8 @@ function Accounts() {
   const athlete = new Map(s.db.athletes.map((a) => [a.id, a]));
   const holds = new Map<string, Athlete[]>();
   s.db.authorities.filter((x) => !x.revokedAt).forEach((x) => { const a = athlete.get(x.athleteId); if (a) holds.set(x.controllerAccountId, [...(holds.get(x.controllerAccountId) ?? []), a]); });
-  const hits = s.db.accounts.filter((a) => a.id !== 'acc_deleted' && (!q || latin(a.name).includes(latin(q)) || (digits(q).length > 3 && digits(a.phone ?? '').includes(digits(q).replace(/^0/, '')))
-    || (roles.get(a.id) ?? []).some((m) => latin(wsName(m.workspaceId)).includes(latin(q))))).sort((a, b) => a.name.localeCompare(b.name));
+  const hits = s.db.accounts.filter((a) => a.id !== 'acc_deleted' && (!q || forSearch(a.name).includes(forSearch(q)) || (digits(q).length > 3 && digits(a.phone ?? '').includes(digits(q).replace(/^0/, '')))
+    || (roles.get(a.id) ?? []).some((m) => forSearch(wsName(m.workspaceId)).includes(forSearch(q))))).sort((a, b) => a.name.localeCompare(b.name));
   const personal = new Set(s.db.workspaces.filter((w) => w.kind === 'personal').map((w) => w.id));
   return <>
     <Search q={q} set={setQ} hint={s.tr('Name, phone or organisation', 'الاسم أو الموبايل أو المؤسسة')} />
