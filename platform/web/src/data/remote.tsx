@@ -8,7 +8,7 @@ import type { Session } from './access';
 import { canRead, shown } from './access';
 import { turnOff } from './push';
 import { cairoToUtc } from './schedule';
-import { normalisePhone } from './links';
+import { normalisePhone } from './text';
 import type { LinkInfo } from './invites';
 
 // Live store: same Store interface as the demo, backed by the database.

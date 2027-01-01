@@ -13,8 +13,8 @@ rest() { PGRST_DB_URI="postgres://authenticator:local-test-only@/$1?host=$PGHOST
   PGRST_JWT_SECRET=local-test-secret-local-test-secret-123 PGRST_SERVER_PORT=$2 "${POSTGREST:-postgrest}" >"$OUT/rest-$2" 2>&1 & }
 psql -q -d postgres -c "create database $A" -c "create database $B"
 export PGOPTIONS='-c client_min_messages=warning'
-load $A tests/00_local_supabase_stub.sql migrations/*.sql seed.sql tests/01_helpers.sql & LOADED=$!
-load $B tests/00_local_supabase_stub.sql migrations/*.sql seed.sql tests/growth-seed.sql; wait $LOADED
+load $A tests/00_local_supabase_stub.sql migrations/*.sql seed.sql tests/00_dates.sql tests/01_helpers.sql & LOADED=$!
+load $B tests/00_local_supabase_stub.sql migrations/*.sql seed.sql tests/00_dates.sql tests/growth-seed.sql; wait $LOADED
 rest $A 3001; rest $B 3002
 node tests/live-ui.cjs $A 3001 3003 >"$OUT/live" 2>&1 & LIVE=$!
 node tests/growth-ui.cjs $B 3002 >"$OUT/growth" 2>&1 & GROWTH=$!

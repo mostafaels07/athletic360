@@ -42,6 +42,21 @@ await p.evaluate(() => { const k = Object.keys(localStorage).find((x) => /platfo
 await p.goto(url + '#/'); await p.reload();
 for (const r of ['/', '/results', '/import', '/schedule', '/report/ath_salma']) { await p.goto(url + '#' + r); await p.waitForTimeout(150); ok(!(await p.locator('main img[src="x"]').count()), 'script in a name stays text on ' + r); }
 
+// Unicode tricks: a name in look-alike letters is refused with the reason, and a number typed in Arabic digits is the same number.
+await p.evaluate(() => { localStorage.clear(); }); await p.goto(url + '#/'); await p.reload();
+await p.getByRole('button', { name: 'Sign in', exact: true }).first().click();
+const mobile = p.getByLabel('Mobile number'), sendCode = p.getByRole('button', { name: /Send code/ });
+await mobile.fill('0100555O125'); ok(await sendCode.isDisabled(), 'a number with a letter in it cannot be used');
+await mobile.fill('٠١٠٠٥٥٥٠١٢٥'); await sendCode.click(); ok(/\+201005550125/.test(await p.locator('body').innerText()), 'Arabic digits are read as the same number');
+await p.getByLabel('6-digit code').fill('١٢٣٤٥٦'); await p.getByRole('button', { name: /Verify/ }).click(); await p.waitForTimeout(200);
+ok(JSON.parse(await p.evaluate(() => localStorage.getItem('a360-platform-session-v1')))?.accountId === 'acc_salma', 'and sign in the right person');
+await as('Mona Adel'); await p.evaluate(() => { location.hash = '#/onboard'; }); await p.waitForTimeout(200);
+await p.getByRole('button', { name: /create a new passport/ }).click();
+await p.getByLabel('First name').fill('S\u0430lma'); await p.getByLabel('Family name').fill('Farid'); await p.getByLabel('Date of birth').fill('2015-01-01');
+ok(await p.getByRole('button', { name: 'Continue' }).isDisabled() && /Arabic or English letters only/.test(await p.locator('main').innerText()), 'a name with a look-alike letter is refused, with the reason');
+await p.getByLabel('First name').fill('Sa\u200Blma\u202E'); await p.getByRole('button', { name: 'Continue' }).click(); await p.locator('main input[type=checkbox]').check(); await p.getByRole('button', { name: 'Create passport' }).click(); await p.waitForTimeout(200);
+ok((await db()).athletes.some((a) => a.firstName === 'Salma' && a.dob === '2015-01-01'), 'hidden characters leave a name before it is kept');
+
 // The secret server key, pasted by mistake.
 const jwt = (role) => 'x.' + Buffer.from(JSON.stringify({ role })).toString('base64url') + '.x';
 for (const [key, refused] of [['sb_secret_abc', true], [jwt('service_role'), true], [jwt('anon'), false]]) {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../data/store';
 import { activeMembership, studyOpen } from '../data/access';
 import { metric } from '../data/metrics';
+import { normalisePhone } from '../data/text';
 import { Empty, Icon, Modal, Pill, Stat, aName, fmtDate, fmtShort, mLabel } from '../ui/ui';
 import { StudyInfo } from './Study';
 
@@ -64,7 +65,7 @@ export function Participants() {
           <h3>{s.tr('Invite a participant privately', 'ادعي مشارك بشكل خاص')}</h3>
           {!studyOpen(st) && <div className="banner">{s.tr('Before you can invite people, write what they read before they join, and check the approval dates.', 'قبل ما تدعي حد، اكتب اللي هيقراه قبل ما يشارك، وراجع تواريخ الموافقة.')} <a href="#/">{s.tr('Open the study page', 'افتح صفحة الدراسة')}</a></div>}
           <label className="f">{s.tr('Mobile of the adult or guardian', 'موبايل الشخص البالغ أو ولي الأمر')}<input className="in" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-          <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9 || !studyOpen(st)} onClick={async () => { if (await s.invite({ purpose: 'study', contact: phone, note: st.title })) { setPhone(''); s.say(s.tr('Invitation sent. They read about the study and decide in their own account.', 'الدعوة اتبعتت. هيقروا عن الدراسة ويقرروا من حسابهم.')); } }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
+          <button className="btn pri" disabled={!normalisePhone(phone) || !studyOpen(st)} onClick={async () => { if (await s.invite({ purpose: 'study', contact: phone, note: st.title })) { setPhone(''); s.say(s.tr('Invitation sent. They read about the study and decide in their own account.', 'الدعوة اتبعتت. هيقروا عن الدراسة ويقرروا من حسابهم.')); } }}>{s.tr('Send invitation', 'ابعت الدعوة')}</button>
         </div>
       )}
       <Modal open={!!wd} onClose={() => setWd(null)} title={s.tr('Record a withdrawal?', 'تسجل انسحاب؟')}>

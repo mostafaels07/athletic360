@@ -13,6 +13,7 @@ import { OpenLinks, Organisations } from './Join';
 import { MyStudies, StudyInvite } from './Study';
 import { series, visits } from '../data/compare';
 import { METRICS, metric } from '../data/metrics';
+import { forSearch } from '../data/text';
 import {
   Av, Back, Delta, Empty, Icon, Modal, Pill, SourceTag, Spark, Stat, Steps, Visibility,
   aName, age, ageGroup, fmtDate, fmtDay, fmtShort, fmtTime, fmtVal, go, mLabel, sport, typeLabel, sideOf,
@@ -341,7 +342,7 @@ export function Share({ athleteId }: { athleteId?: string }) {
   if (!a) return lab ? <Empty>{s.tr('Athlete not found.', 'اللاعب مش موجود.')}</Empty> : <NoPassport />;
   const home = lab ? `/athlete/${a.id}` : '/access';
   const recs = visibleRecords(s.db, s.session, a.id).filter((r) => r.type !== 'goal' && r.visibility === 'published');
-  const found = dir.filter((m) => { const acc = s.db.accounts.find((x) => x.id === m.accountId)!; const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!; return (acc.name + ws.name).toLowerCase().includes(q.toLowerCase()); });
+  const found = dir.filter((m) => { const acc = s.db.accounts.find((x) => x.id === m.accountId)!; const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!; return forSearch(`${acc.name} ${ws.name}`).includes(forSearch(q)); });
   const toAcc = to && s.db.accounts.find((x) => x.id === to.accountId);
   const toWs = to && s.db.workspaces.find((x) => x.id === to.workspaceId);
   const expiry = new Date(Date.now() + weeks * 7 * 864e5).toISOString().slice(0, 10);

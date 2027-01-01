@@ -30,6 +30,9 @@ Deno.test('numbers, dates and Athlete IDs', () => {
     ['2026-12-24', '2027-01-05', '2027-01-05', '2026-12-24', '2026-12-24', '2026-12-24', null]);
   assertEquals([dateOrder(['1/2/2027', '24/12/2026']), dateOrder(['12/24/2026']), dateOrder(['1/2/2027'])], [{ order: 'DMY', sure: true }, { order: 'MDY', sure: true }, { order: 'DMY', sure: false }]);
   assertEquals([codeIn('Farid A360-0125'), codeIn('a360 0125'), codeIn('Farid')], ['A360-0125', 'A360-0125', null]);
+  // Unicode tricks: what looks like an ID either is that ID or is none, never half of it.
+  assertEquals(['A360-٠١٢٥', 'A360-01\u200B25', '\u202EA360-0125', 'x_A360-0125', 'A360-0125۴', 'A360-0125４', 'A360-0125а', 'А360-0125', 'A360-０１２５', 'A360-012𝟓', 'éA360-0125'].map(codeIn),
+    ['A360-0125', 'A360-0125', 'A360-0125', 'A360-0125', 'A360-01254', null, null, null, null, null, null]);
 });
 
 Deno.test('balance platform, saved on an Italian computer: IDs in the surname, decimal commas, left and right', async () => {

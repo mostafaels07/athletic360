@@ -5,6 +5,7 @@ import { activeMembership, canDo, grantIsLive, labTeam, liveGrantsFor, rosterFor
 import type { GrantAction, PassportRecord } from '../data/types';
 import { compareRows, visits } from '../data/compare';
 import { METRICS, metric } from '../data/metrics';
+import { forSearch } from '../data/text';
 import { ACTION_LABEL } from './Person';
 import { ReportList } from './Common';
 import { Activity, LabSide } from './People';
@@ -19,7 +20,7 @@ export function Roster() {
   const roster = rosterFor(s.db, s.session);
   const teams = s.db.teams.filter((t) => t.workspaceId === ws.id && (t.coachAccountId === m.accountId || m.role !== 'coach'));
   const [q, setQ] = useState('');
-  const shown = roster.filter((r) => `${r.athlete.firstName} ${r.athlete.lastName} ${r.athlete.code}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = roster.filter((r) => forSearch(`${r.athlete.firstName} ${r.athlete.lastName} ${r.athlete.code}`).includes(forSearch(q)));
   return (
     <div className="col">
       <div className="row sb wrap"><div><div className="xs mu">{s.lang === 'ar' && ws.nameAr ? ws.nameAr : ws.name}</div><h1>{s.tr('Training roster', 'قائمة اللاعبين')}</h1></div></div>

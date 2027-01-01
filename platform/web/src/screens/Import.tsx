@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useStore, type ImportResult } from '../data/store';
 import { METRICS, metric } from '../data/metrics';
+import { forSearch } from '../data/text';
 import { Icon, aName, fmtDate, mLabel } from '../ui/ui';
 import { readTables, type FileProblem } from '../../../supabase/functions/_shared/table.ts';
 import { SPEC, choose, codeIn, fits, readFile, toRows, type Choices, type Found, type Note, type Order, type Sheet, type Skipped } from '../../../supabase/functions/_shared/import.ts';
@@ -156,8 +157,8 @@ function Columns({ file, sheet, units, set }: { file: { name: string; sheet: She
 function Who({ name, lines, code, pick }: { name: string; lines: number; code?: string; pick(code: string): void }) {
   const s = useStore();
   const [q, setQ] = useState(name);
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const hits = words.length ? s.db.athletes.filter((a) => { const text = [a.firstName, a.lastName, a.firstNameAr, a.lastNameAr, a.code].join(' ').toLowerCase(); return words.every((w) => text.includes(w)); }) : [];
+  const words = forSearch(q).split(' ').filter(Boolean);
+  const hits = words.length ? s.db.athletes.filter((a) => { const text = forSearch([a.firstName, a.lastName, a.firstNameAr, a.lastNameAr, a.code].join(' ')); return words.every((w) => text.includes(w)); }) : [];
   const chosen = s.db.athletes.find((a) => a.code === code);
   return (
     <div className="card" data-who={name}>

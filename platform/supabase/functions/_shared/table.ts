@@ -31,8 +31,10 @@ export function decodeText(b: Uint8Array): string {
   try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { return new TextDecoder('windows-1252').decode(b); }
 }
 
+/** Arabic and Persian digits as 0 to 9, and nothing invisible or running backwards: what is read is what the screen shows. */
+export const plainText = (x: string) => x.replace(/[\u0000-\u0008\u00AD\u034F\u061C\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '').replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 15));
 /** A cell without outer spaces, and with ordinary digits when a computer set to Arabic wrote ١٢٫٥. */
-const cellText = (x: string) => x.replace(/[\u00a0\u202f]/g, ' ').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/٫/g, '.').trim();
+const cellText = (x: string) => plainText(x).replace(/[\u00a0\u202f]/g, ' ').replace(/٫/g, '.').trim();
 
 function split(t: string, sep: string): Table {
   const out: Table = []; let row: string[] = []; let cell = ''; let quoted = false;

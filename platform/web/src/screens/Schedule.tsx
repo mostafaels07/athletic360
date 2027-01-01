@@ -4,7 +4,8 @@ import { useStore } from '../data/store';
 import { ROLE_LABEL, activeMembership } from '../data/access';
 import { addDays, cairoDay, cairoTime, cairoToUtc, free, managesSchedule, overlaps, timesFor, weekday } from '../data/schedule';
 import type { Booking, Location, Role, ScheduleRule, Slot } from '../data/types';
-import { Av, Empty, Icon, Modal, Pill, aName, fmtDate, fmtDay, fmtTime } from '../ui/ui';
+import { nameOk, normalisePhone } from '../data/text';
+import { Av, Empty, Icon, Modal, NameHint, Pill, aName, fmtDate, fmtDay, fmtTime } from '../ui/ui';
 import { OpenReports } from './Safety';
 
 const DAYS: [string, string][] = [['Sunday', 'الأحد'], ['Monday', 'الاثنين'], ['Tuesday', 'الثلاثاء'], ['Wednesday', 'الأربعاء'], ['Thursday', 'الخميس'], ['Friday', 'الجمعة'], ['Saturday', 'السبت']];
@@ -223,7 +224,7 @@ export function Team() {
         <h3>{s.tr('Add someone', 'ضيف حد')}</h3>
         <div className="grid g2"><label className="f">{s.tr('Mobile', 'الموبايل')}<input className="in" dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label><label className="f">{s.tr('Role', 'الدور')}<select className="in" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{LAB_ROLES.map((r) => <option key={r} value={r}>{s.tr(...ROLE_LABEL[r])}</option>)}</select></label></div>
         {f.role === 'lab_admin' ? <p className="sm mu" style={{ margin: 0 }}>{s.tr('Head office controls every location and this team page.', 'الإدارة بتتحكم في كل الأماكن وفي صفحة الفريق دي.')}</p> : <div><div className="sm mu" style={{ marginBottom: 6 }}>{s.tr('In charge of the schedule at', 'مسؤول عن مواعيد')}</div><div className="row wrap">{labs.map((x) => <label key={x.id} className={`chk ${f.locs.includes(x.id) ? 'on' : ''}`}><input type="checkbox" checked={f.locs.includes(x.id)} onChange={() => setF({ ...f, locs: f.locs.includes(x.id) ? f.locs.filter((q) => q !== x.id) : [...f.locs, x.id] })} />{area(x)}</label>)}</div></div>}
-        <button className="btn pri" disabled={f.phone.replace(/\D/g, '').length < 10} onClick={async () => { if (await s.inviteStaff({ contact: f.phone, role: f.role, locationIds: f.role === 'lab_admin' ? [] : f.locs })) { setF({ phone: '', role: 'reception', locs: [] }); s.say(s.tr('Invited. They join from their Account page after signing in with this number.', 'اتدعى. هينضم من صفحة حسابه بعد ما يدخل بالرقم ده.')); } }}>{s.tr('Invite', 'ادعو')}</button>
+        <button className="btn pri" disabled={!normalisePhone(f.phone)} onClick={async () => { if (await s.inviteStaff({ contact: f.phone, role: f.role, locationIds: f.role === 'lab_admin' ? [] : f.locs })) { setF({ phone: '', role: 'reception', locs: [] }); s.say(s.tr('Invited. They join from their Account page after signing in with this number.', 'اتدعى. هينضم من صفحة حسابه بعد ما يدخل بالرقم ده.')); } }}>{s.tr('Invite', 'ادعو')}</button>
       </div>
       <div className="card" style={{ padding: '4px 14px 14px' }}><h3 style={{ marginTop: 10 }}>{s.tr('Locations', 'الأماكن')}</h3>
         {labs.map((x) => { const w = s.db.scheduleManagers.filter((q) => q.locationId === x.id && !q.end).map((q) => name(q.accountId)); return <div key={x.id} className="li"><Icon n="target" /><div className="grow"><div>{s.lang === 'ar' ? x.nameAr : x.name}</div><div className="xs mu">{w.length ? `${s.tr('In charge:', 'المسؤول:')} ${w.join(', ')}` : s.tr('Nobody in charge yet; head office runs it.', 'مفيش مسؤول لسه؛ الإدارة هي اللي بتديره.')}</div></div></div>; })}
@@ -232,7 +233,8 @@ export function Team() {
       <Modal open={adding} onClose={() => setAdding(false)} title={s.tr('Add a location', 'ضيف مكان')}>
         <div className="col">
           {([['name', 'Name in English', 'الاسم بالإنجليزي'], ['nameAr', 'Name in Arabic', 'الاسم بالعربي'], ['area', 'Area in English', 'المنطقة بالإنجليزي'], ['areaAr', 'Area in Arabic', 'المنطقة بالعربي']] as const).map(([k, en, ar]) => <label key={k} className="f">{s.tr(en, ar)}<input className="in" value={l[k]} onChange={(e) => setL({ ...l, [k]: e.target.value })} /></label>)}
-          <button className="btn pri" disabled={Object.values(l).some((v) => !v.trim())} onClick={async () => { if (await s.addLocation(l)) { setAdding(false); setL({ name: '', nameAr: '', area: '', areaAr: '' }); s.say(s.tr('Added. Set its opening hours on the Schedule page.', 'اتضاف. حدد ساعات العمل من صفحة المواعيد.')); } }}>{s.tr('Add', 'ضيف')}</button>
+          <NameHint names={Object.values(l)} lang={s.lang} />
+          <button className="btn pri" disabled={Object.values(l).some((v) => !nameOk(v))} onClick={async () => { if (await s.addLocation(l)) { setAdding(false); setL({ name: '', nameAr: '', area: '', areaAr: '' }); s.say(s.tr('Added. Set its opening hours on the Schedule page.', 'اتضاف. حدد ساعات العمل من صفحة المواعيد.')); } }}>{s.tr('Add', 'ضيف')}</button>
         </div>
       </Modal>
       <Modal open={!!end} onClose={() => setEnd(null)} title={s.tr('Remove from the team?', 'تشيله من الفريق؟')}>
