@@ -99,12 +99,15 @@ class Ctx:
         return (self.P if self.P != './' else '') + 'platform/'
 
 # ---------------------------------------------------------------- shared chrome
+# The name, always in English letters. A new logo: change symbol a3wm in template.html and the viewBox here.
+NAME = '<svg class="lw" viewBox="0 0 1065 106.6" aria-hidden="true"><use href="#a3wm"/></svg>'
+
 def nav(c):
     links = [('athletes', 'Athletes', 'الرياضيون'), ('parents', 'Parents', 'أولياء الأمور'),
              ('organisations', 'Organisations', 'الأندية والمدارس'), ('tests', 'Tests', 'الاختبارات'), ('prices', 'Prices', 'الأسعار')]
     other = 'en' if c.lang == 'ar' else 'ar'
     return ('<nav><div class="in">\n'
-            ' <a class="logo" href="%s" aria-label="Athlete 360°"><svg class="lw" viewBox="0 0 738.4 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
+            ' <a class="logo" href="%s" aria-label="Athlete 360°">%s</a>\n'
             ' <div class="links">%s</div>\n'
             ' <button class="mot" id="motBtn" type="button" aria-pressed="false" aria-label="Pause motion"></button>\n'
             ' <a class="lang" id="langBtn" href="%s" hreflang="%s" lang="%s">%s</a>\n'
@@ -112,7 +115,7 @@ def nav(c):
             ' <a class="btn nbook" href="%s" data-ar="احجز قياسك">Book a test</a>\n'
             ' <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-ar="القائمة">Menu</span></button>\n'
             '</div></nav>\n' + menu(c)) % (
-        c.u(''), ''.join('<a href="%s"%s data-ar="%s">%s</a>' % (c.u(k), ' aria-current="page"' if k == c.key else '', ar, en) for k, en, ar in links),
+        c.u(''), NAME, ''.join('<a href="%s"%s data-ar="%s">%s</a>' % (c.u(k), ' aria-current="page"' if k == c.key else '', ar, en) for k, en, ar in links),
         c.u(c.key, other), other, other, 'English' if c.lang == 'ar' else 'العربية', c.platform, c.u('book'))
 
 MENU = [('', 'Home', 'الرئيسية'), ('athletes', 'Athletes', 'الرياضيون'), ('parents', 'Parents', 'أولياء الأمور'), ('professionals', 'Coaches and physios', 'المدربون وأخصائيو العلاج'),
@@ -132,7 +135,7 @@ def footer(c):
             ('about', 'About', 'من نحن'), ('privacy', 'Privacy', 'الخصوصية'), ('terms', 'Terms', 'الشروط'), ('delete-account', 'Delete my account', 'امسح حسابي')]
     li = lambda arr: ''.join('<li><a href="%s" data-ar="%s">%s</a></li>' % (c.u(k), ar, en) for k, en, ar in arr)
     return ('<footer class="band"><div class="in fgrid fgrid5">\n'
-            ' <div><a class="logo" href="%s" aria-label="Athlete 360°"><svg class="lw" viewBox="0 0 738.4 100" aria-hidden="true"><use href="#a3wm"/></svg></a>\n'
+            ' <div><a class="logo" href="%s" aria-label="Athlete 360°">%s</a>\n'
             '  <p class="note" style="margin-top:12px" data-ar="تقاريرنا لا تشخّص الإصابات ولا تتنبأ بمستقبل الرياضي. الاختبارات القصوى بعد التحقق من الأهلية فقط.">Our reports do not diagnose injury or predict an athlete\'s future. Maximal tests only after eligibility checks.</p>\n'
             '  <p class="note" id="lic"></p>\n'
             '  <p class="note" id="aiNote" hidden data-ar="بعض الصور والفيديوهات والرسوم في هذا الموقع مولّدة بالذكاء الاصطناعي، ولا تُظهر رياضيينا أو فروعنا.">Some photos, videos and artwork on this site are AI-generated. They do not show our athletes or our branches.</p></div>\n'
@@ -140,14 +143,14 @@ def footer(c):
             ' <div><h4 data-ar="المساعدة">Help</h4><ul>%s<li><a href="%s" data-ar="دخول">Sign in</a></li></ul></div>\n'
             ' <div><h4 data-ar="تواصل">Contact</h4><ul><li data-k="phone"></li><li data-k="email"></li><li data-k="address"></li></ul></div>\n'
             ' <div><h4 data-ar="تابعنا">Follow</h4><ul><li>Instagram</li><li>TikTok</li><li>Facebook</li><li>YouTube</li></ul></div>\n'
-            '</div></footer>\n') % (c.u(''), li(col1), li(col2), c.platform)
+            '</div></footer>\n') % (c.u(''), NAME, li(col1), li(col2), c.platform)
 
 def mbar(c):
     return ('<div class="mbar%s"><a class="btn" href="%s" data-ar="احجز قياسك">Book a test</a><a class="btn gh" href="%s" data-ar="دخول">Sign in</a></div>\n'
             % (' off' if c.key == 'book' else '', c.u('book'), c.platform))
 
 def phero(c, kicker_en, kicker_ar, h_en, h_ar, lead_en, lead_ar, buttons=''):
-    return ('<header class="band phero" id="top"><svg class="pmark" viewBox="0 0 315.7 100" aria-hidden="true"><use href="#a3mono"/></svg><div class="in">\n'
+    return ('<header class="band phero" id="top"><svg class="pmark" viewBox="0 0 80 100" aria-hidden="true"><use href="#a3mono"/></svg><div class="in">\n'
             ' <p class="crumbs"><a href="%s" data-ar="الرئيسية">Home</a> / <span data-ar="%s">%s</span></p>\n'
             ' <h1 data-ar="%s">%s</h1>\n'
             ' <p class="lead" data-ar="%s">%s</p>\n'
