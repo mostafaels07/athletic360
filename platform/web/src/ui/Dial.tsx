@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { enamel, type Brand } from '../data/brand';
+import { useStore } from '../data/store';
 import { Logo, initials } from './ui';
 
 // The double-signed dial. Watchmakers sign a dial together with the house that sells the watch: here the organisation's
@@ -38,7 +39,7 @@ function useLife(step?: string) {
 /** `name`: in English, for its first letters when there is no logo yet. `turn`: how far round, in degrees. `small`: beside a form. `wait`: the last quarter is somebody else's to close. `wake`: the hand goes round once.
  *  `step`: where on the page it stands; when that changes it moves there. */
 export function Dial({ name, brand, turn, small, wait, wake, step, label }: { name: string; brand?: Brand; turn: number; small?: boolean; wait?: boolean; wake?: boolean; step?: string; label?: string }) {
-  const e = enamel(brand?.colour), arc = useId(), box = useLife(step);
+  const e = enamel(brand?.colour), arc = useId(), box = useLife(step), ar = useStore().lang === 'ar';
   const [wide, setWide] = useState(false);
   const [now, setNow] = useState(turn >= 360 && !small ? 270 : turn); // somebody who comes back to a yes sees the circle close
   useEffect(() => { const t = setTimeout(() => setNow(turn), 90); return () => clearTimeout(t); }, [turn]);
@@ -59,7 +60,7 @@ export function Dial({ name, brand, turn, small, wait, wake, step, label }: { na
       <div className={`d-crest ${brand?.plate ? 'plate' : ''} ${brand?.logo && wide ? 'wide' : ''}`} style={brand?.plate ? { background: brand.plate } : undefined}>
         {brand?.logo ? <img src={brand.logo} alt="" draggable={false} onLoad={(x) => setWide(x.currentTarget.naturalWidth > x.currentTarget.naturalHeight * 1.5)} /> : name && <span>{initials(name.replace(/^(The|Al|El)[\s-]+/, ''))}</span>}
       </div>
-      {!small && <div className="d-sign"><Logo h={10} /></div>}
+      {!small && <div className={`d-sign ${ar ? 'ar' : ''}`}><Logo ar={ar} /></div>}
       <i className="d-glass" />
     </div>
   );

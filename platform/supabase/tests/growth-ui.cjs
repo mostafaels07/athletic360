@@ -29,7 +29,7 @@ const [DB, PGRST] = process.argv.slice(2);
   t('coming straight back to the app reads nothing', net.asked.length === 0, `${net.asked.length} requests`);
 
   // Someone registers and is tested while the page is open.
-  sql(`insert into athletes(id,code,first_name,last_name,dob,sex,sports) values ('ath_walkin','A360-WALK','Walkin','Today','2000-01-01','F','{Squash}');
+  sql(`insert into athletes(id,code,first_name,last_name,dob,sex,sports) values ('ath_walkin','A360-888888','Walkin','Today','2000-01-01','F','{Squash}');
        insert into records(label,athlete_id,type,title,author_account_id,workspace_id,visibility,date,source,"values") values ('T1','ath_walkin','test_result','Lab test','acc_ahmed','ws_lab','private',current_date,'lab','[]')`);
   await p.goto(base + '#/results'); await p.waitForTimeout(400);
   await p.locator('.li', { hasText: 'Newest' }).locator('button').first().click();

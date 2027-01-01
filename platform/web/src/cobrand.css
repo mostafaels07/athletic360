@@ -64,7 +64,7 @@
 .wel-people>div{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:13px 0}
 .wel-people>div+div{border-top:1px solid var(--hl)}
 .wel-people b{display:block;font-size:17px;font-weight:500}
-.wel-people .wel-link{font-size:14px;color:var(--mu)}
+.wel-people .wel-link{font-size:14px;color:var(--mu);margin-inline:0;padding-inline:0}
 
 .wel-demo{font-size:13px;color:var(--mu);border:1px dashed rgba(243,243,240,.22);border-radius:2px;padding:10px 12px;text-align:center}
 div.wel-demo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;text-align:start}
@@ -94,7 +94,7 @@ div.wel-demo{display:flex;align-items:center;justify-content:space-between;gap:1
 }
 
 /* the dial */
-.dial{position:relative;aspect-ratio:1;direction:ltr;flex:none;border-radius:50%;transform-origin:0 0;box-shadow:0 34px 60px -26px #000;--t:1.1s cubic-bezier(.4,.05,.15,1)}
+.dial{position:relative;container-type:inline-size;aspect-ratio:1;direction:ltr;flex:none;border-radius:50%;transform-origin:0 0;box-shadow:0 34px 60px -26px #000;--t:1.1s cubic-bezier(.4,.05,.15,1)}
 .dial>i{position:absolute;border-radius:50%}
 .d-case{inset:0;background:conic-gradient(from 20deg,#8b8f8d,#24272b 8%,#4f5456 20%,#15171a 33%,#9a9e9b 47%,#2c3033 57%,#17191c 69%,#6a6f70 82%,#202326 92%,#8b8f8d);box-shadow:0 0 0 1px #000}
 .d-case,.d-face{transform:rotate(var(--tilt,0deg));transition:transform .5s ease-out}
@@ -117,8 +117,9 @@ div.wel-demo{display:flex;align-items:center;justify-content:space-between;gap:1
 .d-crest.wide{inset:36.5% 22.5% 36.5%;border-radius:0;overflow:visible}
 .d-crest.wide.plate{inset:38% 23.5%;border-radius:3px;overflow:hidden}
 .d-crest.wide.plate img{width:86%;height:86%}
-.d-crest span{font:400 calc(var(--d-w,220px)*.17)/1 var(--d);color:#f3f3f0;letter-spacing:.02em}
-.d-sign{position:absolute;inset-inline:36.5%;top:75%;line-height:0}
+.d-crest span{font:400 36px/1 var(--d);font-size:17cqw;color:#f3f3f0;letter-spacing:.02em}
+.d-sign{position:absolute;inset-inline:30.5%;top:75.5%;line-height:0}
+.d-sign.ar{inset-inline:37%;top:71%}
 .d-sign svg{position:static;width:100%;height:auto}
 /* it comes to life: one turn of the hand when the page opens, a slow breath while the organisation has the last quarter,
    a glow when the circle closes */

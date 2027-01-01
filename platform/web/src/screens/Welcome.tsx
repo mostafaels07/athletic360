@@ -119,7 +119,7 @@ export function Welcome({ code }: { code?: string }) {
   const e = enamel(org?.brand?.colour), wide = useWide(), long = typeof view.h !== 'string' && name.length > 24;
   return (
     <div className="wel" style={{ '--glow': org ? e.glow : 'transparent' } as CSSProperties} data-stage={view.at}>
-      <header className="wel-top"><Logo h={17} /><button className="wel-lang" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}>{s.lang === 'en' ? 'العربية' : 'English'}</button></header>
+      <header className="wel-top"><Logo h={20} ar={s.lang === 'ar'} /><button className="wel-lang" onClick={() => s.setLang(s.lang === 'en' ? 'ar' : 'en')}>{s.lang === 'en' ? 'العربية' : 'English'}</button></header>
       {view.at === 'look' && <div className="wel-look"><span>{tr('This is what your people see.', 'ده اللي ناسك بيشوفوه.')}</span><button className="btn sm" onClick={() => history.back()}>{tr('Back', 'رجوع')}</button><button className="btn sm ghost" onClick={() => setAlsoMe(true)}>{tr('I am joining too', 'أنا كمان هنضم')}</button></div>}
       <main className={`wel-in ${view.small ? 'form' : ''}`}>
         <Dial name={org?.name ?? ''} brand={org?.brand} turn={view.turn} step={view.at} small={view.small && !wide} wait={view.wait} wake={!moved && (view.at === 'number' || view.at === 'look')} label={org ? tr(`${name} and Athlete 360°`, `${name} مع Athlete 360°`) : 'Athlete 360°'} />

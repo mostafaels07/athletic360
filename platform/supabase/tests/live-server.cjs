@@ -23,6 +23,14 @@ module.exports = async function live(db, pgrst, extra = () => false) {
     }
     if (pathname === '/auth/v1/user') { const u = who(req.headers.authorization); return u?.sub && sql(`select 1 from auth.users where id = '${u.sub}'`) ? say(res, 200, { id: u.sub, aud: 'authenticated', role: 'authenticated' }) : say(res, 403, { error_code: 'user_not_found' }); }
     if (pathname === '/auth/v1/logout') return say(res, 204);
+    // Signing in with a number: the code is always 246810. Like the real service, it keeps a number without its plus.
+    if (pathname === '/auth/v1/otp' || pathname === '/auth/v1/verify') { let sent = ''; req.on('data', (d) => { sent += d; }).on('end', () => {
+      const { phone, token } = JSON.parse(sent), n = phone.replace(/\D/g, ''), id = () => sql(`select id from auth.users where ltrim(phone, '+') = '${n}'`);
+      if (pathname.endsWith('otp')) { if (!id()) sql(`insert into auth.users (id, phone) values (gen_random_uuid(), '${n}')`); return say(res, 200, { message_id: 'x' }); }
+      if (token !== '246810' || !id()) return say(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' });
+      sql(`update auth.users set phone_confirmed_at = now() where id = '${id()}'`); const user = { id: id(), aud: 'authenticated', role: 'authenticated', phone: n };
+      return say(res, 200, { access_token: jwt({ sub: user.id, role: 'authenticated', aud: 'authenticated' }), refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user });
+    }); return undefined; }
     if (extra(req, res)) return undefined;
     const f = path.join(dist, pathname === '/' ? 'index.html' : path.basename(pathname));
     if (!fs.existsSync(f)) return say(res, 404);

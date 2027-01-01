@@ -68,15 +68,16 @@ export function typeLabel(t: PassportRecord['type'], tr: (e: string, a: string) 
 }
 
 /* ---------- logo ---------- */
-export function Logo({ h = 20 }: { h?: number }) {
+/** Our name; `ar`: in Arabic letters, which stand taller. */
+export function Logo({ h = 20, ar }: { h?: number; ar?: boolean }) {
   return (
-    <svg viewBox="0 0 738.4 100" height={h} aria-label="Athlete 360°" role="img" style={{ direction: 'ltr' }}>
-      <use href="#a3wm" />
+    <svg viewBox={ar ? '0 0 320.1 145.3' : '0 0 1065 106.6'} height={h * (ar ? 1.8 : 0.74)} aria-label="Athlete 360°" role="img" style={{ direction: 'ltr' }}>
+      <use href={ar ? '#a3ar' : '#a3wm'} />
     </svg>
   );
 }
 export function Mono({ h = 28 }: { h?: number }) {
-  return <svg viewBox="0 0 315.7 100" height={h} aria-hidden="true"><use href="#a3mono" /></svg>;
+  return <svg viewBox="0 0 80 100" height={h} aria-hidden="true"><use href="#a3mono" /></svg>;
 }
 
 /* ---------- icons (stroke) ---------- */
