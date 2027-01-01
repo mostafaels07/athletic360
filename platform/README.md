@@ -57,6 +57,7 @@ supabase/
     ..._push.sql         which phones want which notifications, and what is waiting for them
     ..._delete_account.sql       "Delete my account": the plan shown first, then the deletion
     ..._consent.sql      results are stored only with consent; what people read and agree to in a study
+    ..._plain_text.sql   no Unicode tricks in names, phone numbers, codes and notes
     ..._imports.sql      a file sent twice is stored once; the files of one day become one session
   functions/
     import-results/      the import for a program that sends files; the import screen reads them in the browser
@@ -65,7 +66,7 @@ supabase/
     _shared/             the import (table.ts, import.ts), WhatsApp, the web push encryption and the words on the lock screen + Deno tests
   seed.sql               fictional demo data generated from the preview (never load into the live project)
   scripts/               seed-from-preview.mjs, make-push-keys.mjs, backup.py (one file with everything, loaded back and compared)
-  tests/                 database tests (217 role checks, 44 attack checks, who sees what, 63 invitation-link checks), deletion tests and live-mode browser tests
+  tests/                 database tests (217 role checks, 58 attack checks, who sees what, 63 invitation-link checks, 83 Unicode checks), deletion tests and live-mode browser tests
 services/report-pdf/     optional: Node + Playwright service that prints the same report on a server
 ```
 
@@ -148,7 +149,8 @@ runs in **live mode**: phone-code sign-in and the real database.
 
 Tests (local, no real data)
 - `PGHOST=... supabase/tests/run.sh` builds a throwaway database from the migrations and the demo seed
-  and checks 217 allowed/refused cases across all roles, then 44 attacks, who sees what, and 63 checks on invitation links (`05_invite_links.sql`).
+  and checks 217 allowed/refused cases across all roles, then 58 attacks, who sees what, 63 checks on invitation links (`05_invite_links.sql`)
+  and 83 on Unicode tricks (`06_unicode.sql`). `00_dates.sql` first moves the sample data's coming sessions and open invitations on, so the tests mean the same on any day.
 - `PGHOST=... node supabase/tests/deletion.mjs` deletes each of the 15 sample people in the preview and in the database
   and compares what is left, table by table.
 - `deno test supabase/functions/_shared/` checks the import, the WhatsApp message and the push encryption.
@@ -156,6 +158,7 @@ Tests (local, no real data)
 - `node web/checks/import.cjs OUTDIR` takes files of several kinds through the import screen on a phone, down to the finished report.
 - `node web/checks/standards.cjs` checks the standards against the published numbers, and how visits and sides are compared (no browser).
   With `--table` it prints every standard by sport, sex and age. Run it after changing `norms.ts` or `compare.ts`.
+- `node web/checks/text.cjs` checks the rules for names and phone numbers; with `PGHOST` and `PGDATABASE` also that the database gives the same answers.
 - `node web/checks/stores.cjs OUTDIR` checks what the app stores ask for, in both languages, home screen and no connection included.
 - `node web/checks/overflow.cjs [OUTDIR]` opens every screen of every role at four phone widths in both languages, presses its buttons,
   and fails if anything is wider than the phone, scrolls sideways, or splits a word. Run it after any screen change (about a minute).
@@ -226,6 +229,7 @@ than the 30 days that the app and the website promise.
 ## The real project
 
 Supabase project **Athlete 360** (`zqshghqlzyyxyajllizh`, Frankfurt, free plan), with made-up people only for now.
+- Publishing: only the public files go to `gh-pages`, see the README at the top of the repository.
 - `web/scripts/publish.mjs` writes both pages after `npm run build`: `platform/` on sample data and `platform/live/` on this database.
 - The migrations are recorded in `supabase_migrations.schema_migrations` under their file names, so `supabase db push` adds only new ones.
 - The seed was loaded there for testing. Remove its people, and the test phone numbers in Authentication, before the first real athlete.
@@ -248,5 +252,10 @@ again and again, impossible values, making yourself head office, scripts in name
   trust an id, a price or a role that comes from the browser. The tests run with Supabase's open defaults, so a forgotten revoke fails.
 - Limits: 3 sessions ahead per athlete (the lab can book more), 10 athletes per account, 50 new items a day per athlete from one person, 5 MB per import file.
   A day at most: 5 access requests per athlete from one person, 200 invitations per person, 5 testing-day requests per organisation.
+- **No Unicode tricks.** Who someone is and what they may do is decided by ids and the confirmed phone number, compared byte for byte. No database
+  function changes upper or lower case, and the app does it only to search a list. A name has Latin or Arabic letters only, because other
+  alphabets hold letters that look exactly like ours; hidden characters and text that runs backwards are taken out of names and notes by a trigger on
+  each table. A new column for a name: add it to an `a_names` trigger (`app.names_row`); for free text: `a_tidy` (`app.tidy_row`). A typed
+  phone number goes through `app.phone`, which gives the right number or nothing. In the app: `web/src/data/text.ts`.
 - Never store a phone number in a row that someone else can read. When the account is known, its id is enough.
 - Only the public (anon or publishable) key goes into the page; the app refuses to start with the secret one. Secrets live in Supabase, never in this repository.

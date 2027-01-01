@@ -1,19 +1,10 @@
 import { setting } from './backend';
+import { normalisePhone } from './text';
 
 /** Pages of the public website that both app stores want inside the app. */
 export type SitePage = 'privacy' | 'terms' | 'faq' | 'delete-account';
 export const siteLink = (page: SitePage, lang: 'en' | 'ar') =>
   `${setting('siteUrl') || 'https://mostafaels07.github.io/athletic360/'}${lang === 'ar' ? 'ar/' : ''}${page}/`;
-
-/** Egyptian mobile numbers to E.164 (+20...). Other countries must be typed with +. */
-export function normalisePhone(p: string): string {
-  const d = p.replace(/[^\d+]/g, '');
-  if (d.startsWith('+')) return d;
-  if (d.startsWith('00')) return '+' + d.slice(2);
-  if (d.startsWith('20')) return '+' + d;
-  if (d.startsWith('0')) return '+20' + d.slice(1);
-  return '+20' + d;
-}
 
 /** The address of an invitation: this same page, then #/join/<code>. The part after # never reaches a web server. */
 export const joinLink = (code: string) => `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}#/join/${code}`;

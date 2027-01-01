@@ -1,4 +1,5 @@
-import { controls, labTeam, activeMembership, samePhone, sentTo, today, type Session } from './access';
+import { controls, labTeam, activeMembership, sentTo, today, type Session } from './access';
+import { cleanName, samePhone, tidy } from './text';
 import type { Account, Affiliation, AuditEvent, DB, Invitation, InviteLink, WorkspaceKind } from './types';
 
 // Invitation links. Staff send them from their own WhatsApp; the platform sends nothing by itself.
@@ -104,7 +105,7 @@ export const demo = {
     const m = activeMembership(d, k.session);
     const purpose = m?.role === 'clinician' ? 'claim_passport' : 'affiliation';
     if (!m || !(purpose === 'claim_passport' || ((m.role === 'admin' || m.role === 'staff') && ORG_KINDS.includes(d.workspaces.find((w) => w.id === m.workspaceId)!.kind)))) return null;
-    const expiresAt = new Date(Date.now() + 14 * 864e5).toISOString(), recipientName = i.name.trim() || undefined, note = i.note.trim() || undefined;
+    const expiresAt = new Date(Date.now() + 14 * 864e5).toISOString(), recipientName = cleanName(i.name) || undefined, note = tidy(i.note).trim() || undefined;
     const same = d.invitations.find((x) => x.fromWorkspaceId === m.workspaceId && x.purpose === purpose && !x.athleteId && x.status === 'pending' && samePhone(x.recipientContact, i.contact) && (purpose === 'affiliation' || x.fromAccountId === m.accountId));
     if (same) { Object.assign(same, { expiresAt, recipientName: recipientName ?? same.recipientName, note: note ?? same.note }); return same.id; }
     const id = uid('inv');

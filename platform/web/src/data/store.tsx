@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { seed } from './seed';
 import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, RecordValue, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
 import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
-import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, samePhone, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
+import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
+import { cleanName, samePhone } from './text';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
 import { demo, linkInfo, type Kit, type LinkInfo } from './invites';
 import { showDemoNews } from './push';
@@ -251,8 +252,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createAccount(input) {
         const accId = uid('acc'), wsId = uid('ws'), memId = uid('m');
         mutate((d) => {
-          d.accounts.push({ id: accId, name: input.name, phone: input.phone, locale: lang, verifiedAt: day() });
-          d.workspaces.push({ id: wsId, kind: 'personal', name: input.name });
+          d.accounts.push({ id: accId, name: cleanName(input.name), phone: input.phone, locale: lang, verifiedAt: day() });
+          d.workspaces.push({ id: wsId, kind: 'personal', name: cleanName(input.name) });
           d.memberships.push({ id: memId, accountId: accId, workspaceId: wsId, role: input.kind === 'self' ? 'athlete' : 'guardian', status: 'active', start: day() });
           d.audit.unshift({ id: uid('au'), at: today(), actorAccountId: accId, action: 'create', targetType: 'account', targetId: accId, outcome: 'ok' });
         });
@@ -274,7 +275,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       createPassport(input) {
         const n = db.seq;
-        const a: Athlete = { id: uid('ath'), code: `A360-${String(n).padStart(4, '0')}`, firstName: input.firstName, lastName: input.lastName, dob: input.dob, sex: input.sex, sports: [input.sport], createdAt: day() };
+        const a: Athlete = { id: uid('ath'), code: `A360-${String(n).padStart(4, '0')}`, firstName: cleanName(input.firstName), lastName: cleanName(input.lastName), dob: input.dob, sex: input.sex, sports: [input.sport], createdAt: day() };
         mutate((d) => {
           d.seq = n + 1;
           d.athletes.push(a);
@@ -495,7 +496,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       async addLocation(i) {
         if (!head()) return false;
-        mutate((d) => { const id = uid('loc'); d.locations.push({ id, ...i, kind: 'lab' }); audit(d, { action: 'create', targetType: 'location', targetId: id }); });
+        mutate((d) => { const id = uid('loc'); d.locations.push({ id, name: cleanName(i.name), nameAr: cleanName(i.nameAr), area: cleanName(i.area), areaAr: cleanName(i.areaAr), kind: 'lab' }); audit(d, { action: 'create', targetType: 'location', targetId: id }); });
         return true;
       },
       async inviteStaff(i) {
@@ -613,7 +614,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return Promise.resolve(did);
       },
       addTeam(input) {
-        mutate((d) => { d.teams.push({ id: uid('tm'), workspaceId: m()!.workspaceId, ...input }); audit(d, { action: 'create', targetType: 'team', targetId: input.name }); });
+        mutate((d) => { d.teams.push({ id: uid('tm'), workspaceId: m()!.workspaceId, ...input, name: cleanName(input.name) }); audit(d, { action: 'create', targetType: 'team', targetId: input.name }); });
       },
       moveAthlete(athleteId, toTeamId) {
         mutate((d) => {

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore, type Lang } from '../data/store';
 import type { Athlete, PassportRecord } from '../data/types';
 import { metric, SPORTS } from '../data/metrics';
+import { nameOk } from '../data/text';
 
 /* ---------- routing (hash based, works on any static host) ---------- */
 export function useRoute(): string[] {
@@ -129,6 +130,10 @@ export function Pill({ k, children, dot }: { k?: 'ok' | 'warn' | 'ac' | 'sp'; ch
 }
 export function Stat({ v, l, sub }: { v: ReactNode; l: ReactNode; sub?: ReactNode }) {
   return <div className="stat"><div className="v num">{v}</div><div className="l">{l}</div>{sub && <div className="xs mu" style={{ marginTop: 4 }}>{sub}</div>}</div>;
+}
+/** Shown under a name that cannot be used: other alphabets hold letters that look exactly like ours. */
+export function NameHint({ names, lang }: { names: string[]; lang: Lang }) {
+  return names.every((x) => !x.trim() || nameOk(x)) ? null : <div className="banner ac" role="alert">{lang === 'ar' ? 'اكتب الأسماء بحروف عربية أو إنجليزية بس.' : 'Write names in Arabic or English letters only.'}</div>;
 }
 export function Empty({ children }: { children: ReactNode }) { return <div className="empty">{children}</div>; }
 export function Av({ name, lg, ac }: { name: string; lg?: boolean; ac?: boolean }) { return <div className={`av ${lg ? 'lg' : ''} ${ac ? 'ac' : ''}`}>{initials(name)}</div>; }

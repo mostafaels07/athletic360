@@ -3,8 +3,9 @@ import { useStore } from '../data/store';
 import { activeMembership } from '../data/access';
 import { invitationState, LINK_DAYS, linkOpen } from '../data/invites';
 import { inviteMessage, joinLink, whatsappLink, type Inviting } from '../data/links';
+import { nameOk, normalisePhone } from '../data/text';
 import type { Invitation } from '../data/types';
-import { Av, Empty, Icon, Pill, aName, age, fmtDate } from '../ui/ui';
+import { Av, Empty, Icon, NameHint, Pill, aName, age, fmtDate } from '../ui/ui';
 
 // Inviting people, for an organisation's office, clinicians and the lab team.
 // The platform makes the link and writes the message. The person sends it from their own WhatsApp.
@@ -142,7 +143,8 @@ export function PersonLink({ title }: { title: string }) {
         <label className="f">{s.tr('Mobile of the adult athlete or parent', 'موبايل الرياضي البالغ أو ولي الأمر')}<input className="in" dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+20 1xx xxx xxxx" /></label>
       </div>
       <label className="f">{s.tr('Your note (optional)', 'ملاحظة منك (اختياري)')}<input className="in" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-      <button className="btn pri" disabled={phone.replace(/\D/g, '').length < 9} onClick={async () => { const id = await s.invitePerson({ name, contact: phone, note }); if (id) setReady(id); }}>{s.tr('Make the private link', 'اعمل اللينك الخاص')}</button>
+      <NameHint names={[name]} lang={s.lang} />
+      <button className="btn pri" disabled={!normalisePhone(phone) || (!!name.trim() && !nameOk(name))} onClick={async () => { const id = await s.invitePerson({ name, contact: phone, note }); if (id) setReady(id); }}>{s.tr('Make the private link', 'اعمل اللينك الخاص')}</button>
     </div>
   );
 }

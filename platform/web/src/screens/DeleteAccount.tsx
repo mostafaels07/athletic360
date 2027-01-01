@@ -61,7 +61,7 @@ function Plan() {
     s.tr('Copies in our backups, until they are replaced: at most 30 days', 'نسخ في النسخ الاحتياطية بتاعتنا لحد ما تتبدل: 30 يوم بالكتير'),
   ].filter(Boolean);
   const reports = p.passports.map((x) => s.db.athletes.find((a) => a.id === x.id)).filter((a) => a && s.db.records.some((r) => r.athleteId === a.id && r.type === 'test_result' && r.visibility === 'published'));
-  const sure = word.trim().toUpperCase().replace(/[أإآ]/g, 'ا') === s.tr('DELETE', 'امسح');
+  const sure = s.lang === 'ar' ? /^[اأإآ]مسح$/.test(word.trim()) : /^delete$/i.test(word.trim());
   const erase = async () => { setBusy(true); if (await s.deleteAccount()) go('/delete-account/done'); else setBusy(false); };
   const lines = (of: string[], icon: string) => of.map((x) => <div key={x} className="li" style={{ alignItems: 'flex-start' }}><Icon n={icon} /><div className="grow sm">{x}</div></div>);
 
