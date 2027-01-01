@@ -27,6 +27,8 @@ export function normalisePhone(p: string): string {
   const n = d.startsWith('+') ? d : d.startsWith('00') ? '+' + d.slice(2) : d.startsWith('20') ? '+' + d : '+20' + d.replace(/^0/, '');
   return /^\+[1-9][0-9]{7,14}$/.test(n) ? n : '';
 }
+/** A number that can get a message: an Egyptian one has to be a whole mobile number. */
+export const canMessage = (n: string) => !!n && (!n.startsWith('+20') || /^\+201[0125][0-9]{8}$/.test(n));
 export const samePhone = (a: string, b: string) => { const n = normalisePhone(a); return !!n && n === normalisePhone(b); };
 
 /** For searching a list on the screen only: a person still picks who it is. */

@@ -3,15 +3,16 @@ import { seed } from './seed';
 import type { AccessGrant, AuditEvent, Booking, ContentReport, DB, GrantAction, Invitation, PassportRecord, PushKind, RecordValue, Role, ScheduleRule, Team, Athlete, StudyObservation, StudyText } from './types';
 import { applyRule, bookingProblem, cairoToUtc, fillSlots, managesSchedule, overlaps, syncBlocked } from './schedule';
 import { activeMembership, blockedByFamily, controls, canRead, canDo, labTeam, mayPublish, mayShare, mayStore, reportRecipients, sentTo, shown, studyOpen, studyTextOk, type Session, today, wantsStudies } from './access';
-import { cleanName, samePhone } from './text';
+import { cleanName, normalisePhone, samePhone } from './text';
 import { eraseAccount, planDeletion, type DeletionPlan } from './deletion';
-import { demo, linkInfo, type Kit, type LinkInfo } from './invites';
+import { demo, linkInfo, newAccount, newPassport, STAFF_ROLES, type Kit, type LinkInfo, type NewOrg, type NewPerson } from './invites';
+import type { Brand } from './brand';
 import { showDemoNews } from './push';
 
 // Preview store: keeps everything in this browser (localStorage). Go 2 swaps these
 // actions for calls to the real back end with the same names and arguments.
 
-const DB_KEY = 'a360-platform-db-v6';
+const DB_KEY = 'a360-platform-db-v7';
 const SES_KEY = 'a360-platform-session-v1';
 const LANG_KEY = 'a360-platform-lang';
 
@@ -45,8 +46,12 @@ export interface Store {
   mode: 'demo' | 'live';
   /** live mode: text a sign-in code to this phone. */
   sendCode(phone: string): Promise<boolean>;
-  /** live mode: check the code. Returns whether the person still needs to create an account. */
+  /** Checks the code. Returns whether the person still needs to create an account. */
   verifyCode(phone: string, code: string): Promise<'signed_in' | 'needs_account' | 'wrong_code'>;
+  /** The number that was just confirmed with a code and has no account yet. */
+  confirmed: string | null;
+  /** live mode: reads again what somebody is waiting for on the page of an invitation. */
+  refresh(): void;
   busy: boolean;
   /** live mode: the connection dropped. What was loaded before stays on the screen. */
   offline: boolean;
@@ -66,7 +71,8 @@ export interface Store {
   deleteAccount(): Promise<boolean>;
   createAccount(input: { name: string; phone: string; kind: 'self' | 'guardian' }): void;
   switchMembership(membershipId: string): void;
-  setActiveAthlete(athleteId: string): void;
+  /** Whose passport is open. Then to that page, or home. */
+  setActiveAthlete(athleteId: string, page?: string): void;
   createPassport(input: { firstName: string; lastName: string; dob: string; sex: 'F' | 'M'; sport: string; relationship: 'self' | 'guardian' }): Promise<Athlete | null>;
   // grants and invitations
   approveRequest(grantId: string, opts: { itemIds: string[]; expiry: string; actions: GrantAction[] }): void;
@@ -92,6 +98,18 @@ export interface Store {
   requestJoin(code: string, athleteIds: string[]): Promise<boolean>;
   withdrawJoin(requestId: string): Promise<boolean>;
   respondLink(invitationId: string, athleteIds: string[], accept: boolean): Promise<boolean>;
+  /** From the page of an invitation: the account if there is none yet, the passport, and the request or the yes. All of it or nothing. */
+  joinNew(code: string, person: NewPerson): Promise<boolean>;
+  /** An organisation's own logo and colour. Its office changes them, and the lab team for all. */
+  brandOf(workspaceId: string): Promise<Brand | null>;
+  saveBrand(workspaceId: string, brand: Brand): Promise<boolean>;
+  /** Lab team: a new academy, club, school or group, with a private link for its administrator. */
+  addOrganisation(org: NewOrg): Promise<{ workspaceId: string; invitationId: string } | null>;
+  /** A private link that gives one number a role in an organisation, and the answer to it. */
+  inviteOrgStaff(input: { workspaceId: string; role: Role; name: string; contact: string }): Promise<string | null>;
+  answerStaffLink(code: string, accept: boolean, name: string): Promise<boolean>;
+  /** Preview only: the organisation says yes, so that one person can see the whole way. */
+  previewYes(requestIds: string[]): void;
   /** The family leaves an organisation, or its office takes an athlete off the list. Its people lose their access. */
   endAffiliation(affiliationId: string): Promise<boolean>;
   // bookings
@@ -165,6 +183,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(() => load<Session | null>(SES_KEY, () => null));
   const [lang, setLangState] = useState<Lang>(() => load<Lang>(LANG_KEY, () => 'en'));
   const [toast, setToast] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState<string | null>(null);
 
   useEffect(() => { save(DB_KEY, JSON.stringify(db)); }, [db]);
   useEffect(() => { save(SES_KEY, JSON.stringify(session)); }, [session]);
@@ -216,18 +235,26 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const name = (accountId: string) => db.accounts.find((a) => a.id === accountId)?.name ?? '';
     const athleteName = (id: string) => { const a = db.athletes.find((x) => x.id === id); return a ? `${a.firstName} ${a.lastName}` : ''; };
 
-    const kit: Kit = { session, notify, audit };
     /** Runs one of the invitation actions on a copy, keeps the copy when it was allowed. */
-    const run = async <T,>(fn: (d: DB) => T): Promise<T> => {
-      const d = structuredClone(db), r = fn(d);
-      if (r) setDb(d); else setToast(tr('Not allowed.', 'غير مسموح.'));
+    const run = async <T,>(fn: (d: DB, kit: Kit) => T): Promise<T> => {
+      const kit: Kit = { session, notify, audit: (x, e) => audit(x, { actorAccountId: kit.session?.accountId, ...e } as Parameters<typeof audit>[1]) }, d = structuredClone(db), r = fn(d, kit);
+      if (!r) { setToast(tr('Not allowed.', 'غير مسموح.')); return r; }
+      setDb(d);
+      if (kit.session !== session) { setSession(kit.session); setConfirmed(null); }
       return r;
     };
 
     return {
       mode: 'demo' as const, busy: false, offline: false, db: view, session, lang, tr, toast,
+      confirmed, refresh() { /* nothing to read again */ },
       sendCode: async () => true,
-      verifyCode: async () => 'signed_in' as const,
+      async verifyCode(phone, code) {
+        if (!/^\d{6}$/.test(code)) return 'wrong_code';
+        const acc = db.accounts.find((a) => samePhone(a.phone, phone));
+        if (!acc) { setConfirmed(normalisePhone(phone)); return 'needs_account'; }
+        this.signIn(acc.id);
+        return 'signed_in';
+      },
       setLang: setLangState,
       say: setToast,
       signIn(accountId) {
@@ -250,14 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return true;
       },
       createAccount(input) {
-        const accId = uid('acc'), wsId = uid('ws'), memId = uid('m');
-        mutate((d) => {
-          d.accounts.push({ id: accId, name: cleanName(input.name), phone: input.phone, locale: lang, verifiedAt: day() });
-          d.workspaces.push({ id: wsId, kind: 'personal', name: cleanName(input.name) });
-          d.memberships.push({ id: memId, accountId: accId, workspaceId: wsId, role: input.kind === 'self' ? 'athlete' : 'guardian', status: 'active', start: day() });
-          d.audit.unshift({ id: uid('au'), at: today(), actorAccountId: accId, action: 'create', targetType: 'account', targetId: accId, outcome: 'ok' });
-        });
-        setSession({ accountId: accId, membershipId: memId });
+        void run((d, kit) => newAccount(d, kit, { name: input.name, phone: input.phone, lang, role: input.kind === 'self' ? 'athlete' : 'guardian' }));
         if (!location.hash.startsWith('#/join/')) location.hash = '#/onboard';
       },
       switchMembership(membershipId) {
@@ -268,23 +288,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setSession({ ...session, membershipId });
         location.hash = '#/';
       },
-      setActiveAthlete(athleteId) {
+      setActiveAthlete(athleteId, page = '/') {
         if (!session || !controls(db, session.accountId, athleteId)) return;
         setSession({ ...session, activeAthleteId: athleteId });
-        location.hash = '#/';
+        location.hash = '#' + page;
       },
       createPassport(input) {
-        const n = db.seq;
-        const a: Athlete = { id: uid('ath'), code: `A360-${String(n).padStart(4, '0')}`, firstName: cleanName(input.firstName), lastName: cleanName(input.lastName), dob: input.dob, sex: input.sex, sports: [input.sport], createdAt: day() };
-        mutate((d) => {
-          d.seq = n + 1;
-          d.athletes.push(a);
-          d.authorities.push({ id: uid('au'), athleteId: a.id, controllerAccountId: session!.accountId, relationship: input.relationship, verifiedAt: day(), validUntil: input.relationship === 'guardian' ? `${+a.dob.slice(0, 4) + 18}${a.dob.slice(4)}` : undefined });
-          d.consents.push({ id: uid('c'), subjectAthleteId: a.id, givenBy: session!.accountId, purpose: 'data_processing', version: '1.0', grantedAt: day() });
-          audit(d, { action: 'create', targetType: 'athlete', targetId: a.id, athleteId: a.id });
-        });
-        setSession((s) => (s ? { ...s, activeAthleteId: a.id } : s));
-        return Promise.resolve(a);
+        return run((d, kit) => newPassport(d, kit, input));
       },
       approveRequest(grantId, opts) {
         mutate((d) => {
@@ -374,17 +384,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         });
         return Promise.resolve(inv.id);
       },
-      async linkInfo(code) { return linkInfo(db, session, code); },
-      makeInviteLink: (ws, team, days) => run((d) => demo.makeLink(d, kit, ws, team, days)),
-      stopInviteLink: (id) => run((d) => demo.stopLink(d, kit, id)),
-      decideJoins: (ids, ok, team) => run((d) => demo.decide(d, kit, ids, ok, team)),
-      invitePerson: (i) => run((d) => demo.invitePerson(d, kit, i)),
-      cancelInvitation: (id) => run((d) => demo.cancel(d, kit, id)),
-      async openOwnSpace(kind) { const id = await run((d) => demo.ownSpace(d, kit, kind)); setSession((x) => (x ? { ...x, membershipId: id } : x)); return true; },
-      requestJoin: (code, ids) => run((d) => demo.ask(d, kit, code, ids)),
-      withdrawJoin: (id) => run((d) => demo.withdraw(d, kit, id)),
-      respondLink: (id, ids, ok) => run((d) => demo.respond(d, kit, id, ids, ok)),
-      endAffiliation: (id) => run((d) => demo.leave(d, kit, id)),
+      async linkInfo(code) { return linkInfo(db, session, code, confirmed); },
+      makeInviteLink: (ws, team, days) => run((d, kit) => demo.makeLink(d, kit, ws, team, days)),
+      stopInviteLink: (id) => run((d, kit) => demo.stopLink(d, kit, id)),
+      decideJoins: (ids, ok, team) => run((d, kit) => demo.decide(d, kit, ids, ok, team)),
+      invitePerson: (i) => run((d, kit) => demo.invitePerson(d, kit, i)),
+      cancelInvitation: (id) => run((d, kit) => demo.cancel(d, kit, id)),
+      openOwnSpace: (kind) => run((d, kit) => { kit.session = { ...session!, membershipId: demo.ownSpace(d, kit, kind) }; return true; }),
+      requestJoin: (code, ids) => run((d, kit) => demo.ask(d, kit, code, ids)),
+      withdrawJoin: (id) => run((d, kit) => demo.withdraw(d, kit, id)),
+      respondLink: (id, ids, ok) => run((d, kit) => demo.respond(d, kit, id, ids, ok)),
+      endAffiliation: (id) => run((d, kit) => demo.leave(d, kit, id)),
+      joinNew: (code, person) => run((d, kit) => demo.joinNew(d, kit, code, confirmed, person, lang)),
+      async brandOf(workspaceId) { const b = db.brands.find((x) => x.workspaceId === workspaceId); return b ? { colour: b.colour, logo: b.logo, plate: b.plate } : null; },
+      saveBrand: (workspaceId, brand) => run((d, kit) => demo.saveBrand(d, kit, workspaceId, brand)),
+      addOrganisation: (org) => run((d, kit) => demo.addOrg(d, kit, org)),
+      inviteOrgStaff: (i) => run((d, kit) => demo.inviteStaff(d, kit, i)),
+      answerStaffLink: (code, accept, name) => run((d, kit) => demo.answerStaff(d, kit, code, confirmed, accept, name, lang)),
+      previewYes(ids) {
+        void run((d, kit) => {
+          const office = d.memberships.find((x) => x.workspaceId === d.joinRequests.find((j) => j.id === ids[0])?.workspaceId && x.role === 'admin' && x.status === 'active');
+          return !!office && demo.decide(d, { ...kit, session: { accountId: office.accountId, membershipId: office.id } }, ids, true);
+        });
+      },
       respondAffiliation(invitationId, accept, shareSummary) {
         mutate((d) => {
           const inv = d.invitations.find((i) => i.id === invitationId);
@@ -630,7 +652,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       endStaff(membershipId) {
         mutate((d) => {
-          const mm = d.memberships.find((x) => x.id === membershipId); if (!mm) return;
+          const mm = d.memberships.find((x) => x.id === membershipId), me = m(), kind = d.workspaces.find((w) => w.id === mm?.workspaceId)?.kind;
+          // Their own administrator, or the lab team in any other organisation. The lab's own team stays with head office.
+          if (!mm || !me || mm.id === me.id || !((mm.workspaceId === me.workspaceId && ['admin', 'lab_admin', 'coordinator'].includes(me.role)) || (labTeam(d, session) && STAFF_ROLES[kind!]?.includes(mm.role)))) return;
           mm.status = 'ended'; mm.end = day();
           if (mm.workspaceId === 'ws_lab' && !d.memberships.some((x) => x.accountId === mm.accountId && x.workspaceId === 'ws_lab' && x.status === 'active')) d.scheduleManagers.filter((x) => x.accountId === mm.accountId && !x.end).forEach((x) => { x.end = day(); });
           audit(d, { action: 'update', targetType: 'membership', targetId: membershipId, reason: 'Staff access ended' });
@@ -764,10 +788,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markRead() { mutate((d) => d.notifications.forEach((n) => { if (n.accountId === session?.accountId) n.read = true; })); },
       log(e) { mutate((d) => audit(d, e)); },
       openAthlete() { /* the preview already holds everything */ },
-      reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); location.hash = '#/'; },
+      reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); setConfirmed(null); location.hash = '#/'; },
       read: (r: PassportRecord) => canRead(db, session, r),
     };
-  }, [db, view, session, lang, tr, toast]);
+  }, [db, view, session, lang, tr, toast, confirmed]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

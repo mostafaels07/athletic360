@@ -49,7 +49,7 @@ const PASSES = ['en', 'ar'].flatMap((lang) => [{ lang, widths: WIDTHS }, ...[0, 
 
 async function pass({ lang, widths, half }, found, count) {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: widths[0], height: 780 }, isMobile: true, hasTouch: true });
+  const ctx = await b.newContext({ viewport: { width: widths[0], height: 780 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => found.set('PAGEERR ' + e.message, []));
   const look = async (where) => {
@@ -66,12 +66,18 @@ async function pass({ lang, widths, half }, found, count) {
   await p.reload(); await p.waitForTimeout(150);
   if (half === undefined) {
     await look(`${lang} sign-in`);
-    await p.goto(url + '#/join/g5b0c9e2a7d4f41c8a36e'); await p.reload(); await p.waitForTimeout(150); await look(`${lang} invitation`);
+    // The invitation page, step by step.
+    const step = async (n) => { await p.locator(`.wel[data-stage=${n}]`).waitFor({ timeout: 4000 }); await p.waitForTimeout(150); await look(`${lang} invitation ${n}`); }, go = () => p.locator('.wel .btn.pri').click();
+    for (const l of ['not-a-link', 'g5b0c9e2a7d4f41c8a36e', 'squashacademy']) { await p.goto(url + '#/join/' + l); await p.reload(); await step(l === 'not-a-link' ? 'closed' : 'number'); }
+    await p.locator('input[name=tel]').fill('010'); await go(); await look(`${lang} invitation half a number`);
+    await p.locator('input[name=tel]').fill('010 9999 1111'); await go(); await step('code'); await p.locator('input[name=code]').fill('123456'); await step('who'); await go(); await look(`${lang} invitation missing`);
+    await p.locator('.wel input[autocomplete=name]').fill('Heba Abdelrahman'); for (const n of [0, 1]) await p.locator('.wel-two input').nth(n).fill('Abdelrahman'); for (const [n, v] of ['5', '5', '2014'].entries()) await p.locator('.wel-birth input').nth(n).fill(v);
+    await p.locator('.wel-choice').nth(1).locator('button').first().click(); await p.locator('.wel-agree input').check(); await go(); await step('waiting'); await p.locator('[data-preview-yes]').click(); await step('accepted');
   }
   for (const id of personas.filter((_, i) => half === undefined || i % 2 === half)) {
     await p.evaluate(() => localStorage.setItem('a360-platform-session-v1', 'null'));
     await p.goto(url + '#/'); await p.reload();
-    const name = await p.evaluate((i) => JSON.parse(localStorage.getItem('a360-platform-db-v6')).accounts.find((a) => a.id === i).name, id);
+    const name = await p.evaluate((i) => JSON.parse(localStorage.getItem('a360-platform-db-v7')).accounts.find((a) => a.id === i).name, id);
     await p.locator('button.persona', { hasText: name }).first().click();
     await p.waitForTimeout(80);
     const links = await p.$$eval('.side nav a', (as) => as.map((a) => a.getAttribute('href').slice(1)));

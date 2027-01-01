@@ -1,5 +1,5 @@
 import { samePhone } from './text';
-import type { AccessGrant, Account, Athlete, DB, Invitation, Membership, PassportRecord, Role, GrantAction, Study, StudyPart, StudyText } from './types';
+import type { AccessGrant, Account, Athlete, DB, Invitation, Membership, PassportRecord, Role, GrantAction, Study, StudyPart, StudyText, WorkspaceKind } from './types';
 
 // Access rules from "Athlete360 User Journeys". In the preview they run in the browser;
 // in go 2 the same rules move to the database (row-level security), where they are enforced.
@@ -167,6 +167,10 @@ export function rosterFor(db: DB, s: Session | null): { athlete: Athlete; grants
   return [...map.values()];
 }
 
+export const KIND_LABEL: Record<WorkspaceKind, [string, string]> = {
+  personal: ['Personal', 'شخصي'], lab: ['Lab', 'معمل'], coach: ['Independent coach', 'مدرب مستقل'], club: ['Club', 'نادي'], academy: ['Academy', 'أكاديمية'], school: ['School', 'مدرسة'], group: ['Training group', 'مجموعة تدريب'],
+  physio: ['Physiotherapy', 'علاج طبيعي'], rehab: ['Rehab centre', 'مركز تأهيل'], university: ['University', 'جامعة'], study: ['Research study', 'دراسة بحثية'],
+};
 export const ROLE_LABEL: Record<Role, [string, string]> = {
   athlete: ['Athlete', 'رياضي'],
   guardian: ['Parent or guardian', 'ولي أمر'],

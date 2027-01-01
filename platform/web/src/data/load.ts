@@ -11,7 +11,7 @@ export function toCamel<T>(row: Record<string, unknown>): T {
   return o as T;
 }
 
-export type Table = Exclude<keyof DB, 'seq'>;
+export type Table = Exclude<keyof DB, 'seq' | 'brands'>;
 
 /** Database table, its unique column (pages follow it) and, where not everything may be read, the columns. */
 const SOURCE: Record<Table, { from: string; key?: string; cols?: string }> = {
@@ -32,7 +32,7 @@ const SOURCE: Record<Table, { from: string; key?: string; cols?: string }> = {
 };
 export const ALL_TABLES = Object.keys(SOURCE) as Table[];
 
-export const emptyDb = (): DB => ({ ...(Object.fromEntries(ALL_TABLES.map((t) => [t, []])) as unknown as Omit<DB, 'seq'>), seq: 0 });
+export const emptyDb = (): DB => ({ ...(Object.fromEntries(ALL_TABLES.map((t) => [t, []])) as unknown as Omit<DB, 'seq' | 'brands'>), brands: [], seq: 0 });
 
 const LOG: Table[] = ['notifications', 'audit'];
 const CALENDAR: Table[] = ['slots', 'bookings', 'scheduleRules', 'scheduleBlocks', ...LOG];
@@ -62,6 +62,7 @@ export const ACTION_TABLES: Partial<Record<string, readonly Table[]>> = {
   request_testing_day: [...LOG],
   make_invite_link: ['inviteLinks', ...LOG],
   stop_invite_link: ['inviteLinks', ...LOG],
+  save_brand: [...LOG],
   mark_read: ['notifications'],
 };
 

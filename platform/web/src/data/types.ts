@@ -11,6 +11,7 @@ export type WorkspaceKind =
   | 'club'
   | 'academy'
   | 'school'
+  | 'group'           // a training group without a club: runners, a private squad
   | 'physio'          // physiotherapy practice
   | 'rehab'           // rehabilitation centre
   | 'university'
@@ -43,6 +44,14 @@ export interface Workspace {
   verifiedAt?: ISODate;
   parentId?: ID;           // a study belongs to a university
   sports?: string[];
+}
+
+/** An organisation's own look, on the pages it shares with Athlete 360° (see brand.ts). */
+export interface OrgBrand {
+  workspaceId: ID;
+  colour?: string;         // #rrggbb
+  logo?: string;           // small square picture, data:image/webp or png, made on the device by readLogo()
+  plate?: string;          // #rrggbb behind the logo, when the logo would not show on the enamel
 }
 
 export interface Membership {
@@ -409,5 +418,6 @@ export interface DB {
   notifications: Notification[];
   accountBlocks: AccountBlock[];
   contentReports: ContentReport[];
+  brands: OrgBrand[];      // preview only: the live app asks for one at a time (store.brandOf)
   seq: number;             // next athlete code number
 }

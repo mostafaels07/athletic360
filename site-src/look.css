@@ -30,7 +30,9 @@ nav .in{height:72px}
 nav .btn{min-height:42px;padding:0 20px}
 nav .btn.nbook{background:none;border:1px solid rgba(243,243,240,.45);color:var(--ink)}nav .btn.nbook:hover{background:var(--ac);border-color:var(--ac);color:var(--on)}
 nav .btn.gh{border-color:transparent;padding:0 8px}
-.logo .lw{height:17px}footer .logo .lw{height:20px}
+.logo .lw{height:14px}footer .logo .lw{height:17px}
+nav .logo{flex:none}
+@media(max-width:360px){.logo .lw{height:11px}nav .in{gap:8px}}
 .menu{inset:73px 0 0}
 .mlinks a,[dir=rtl] .mlinks a{font:400 clamp(24px,2.6vw,34px)/1.35 var(--d);text-transform:none;padding:14px 0;border-bottom-color:var(--hl)}
 

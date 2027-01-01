@@ -10,7 +10,7 @@ const t = require(out); let bad = 0;
 const ok = (c, m, more = '') => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c ? '' : ' ' + more)); if (!c) bad++; };
 
 // Where letters change case, and why that is harmless. Anything new has to be added here on purpose.
-const MAY = { 'src/data/text.ts': 'searching a list', 'src/data/load.ts': 'column names of our own tables', 'src/ui/ui.tsx': 'the initials in a picture', 'src/screens/Join.tsx': 'our own word for a role',
+const MAY = { 'src/data/text.ts': 'searching a list', 'src/data/load.ts': 'column names of our own tables', 'src/ui/ui.tsx': 'the initials in a picture',
   'functions/_shared/import.ts': 'column names in a file, shown to the tester', 'functions/_shared/table.ts': 'our own names', 'functions/send-messages/index.ts': 'our own names' };
 const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
 const found = [...files(src).map((f) => [f, 'src/' + path.relative(src, f)]), ...files(root).map((f) => [f, 'functions/' + path.relative(root, f)])]

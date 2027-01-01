@@ -5,6 +5,7 @@ import { useStore, type Lang } from '../data/store';
 import type { Athlete, PassportRecord } from '../data/types';
 import { metric, SPORTS } from '../data/metrics';
 import { nameOk } from '../data/text';
+import { MARK_BOX, NAME_BOX } from './symbols';
 
 /* ---------- routing (hash based, works on any static host) ---------- */
 export function useRoute(): string[] {
@@ -68,15 +69,16 @@ export function typeLabel(t: PassportRecord['type'], tr: (e: string, a: string) 
 }
 
 /* ---------- logo ---------- */
+/** Our name. Every place gives it the same width as before, whatever the shape of the drawing in symbols.ts. */
 export function Logo({ h = 20 }: { h?: number }) {
   return (
-    <svg viewBox="0 0 738.4 100" height={h} aria-label="Athlete 360°" role="img" style={{ direction: 'ltr' }}>
+    <svg viewBox={`0 0 ${NAME_BOX.join(' ')}`} height={+(h * 7.39 * NAME_BOX[1] / NAME_BOX[0]).toFixed(2)} aria-label="Athlete 360°" role="img" style={{ direction: 'ltr' }}>
       <use href="#a3wm" />
     </svg>
   );
 }
 export function Mono({ h = 28 }: { h?: number }) {
-  return <svg viewBox="0 0 315.7 100" height={h} aria-hidden="true"><use href="#a3mono" /></svg>;
+  return <svg viewBox={`0 0 ${MARK_BOX.join(' ')}`} height={h} aria-hidden="true"><use href="#a3mono" /></svg>;
 }
 
 /* ---------- icons (stroke) ---------- */

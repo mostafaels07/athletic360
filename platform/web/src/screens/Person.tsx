@@ -9,7 +9,7 @@ import { ReportList } from './Common';
 import { ReportActions } from './ReportActions';
 import { Activity } from './People';
 import { ReportProblem } from './Safety';
-import { OpenLinks, Organisations } from './Join';
+import { Asked, OpenLinks, Organisations } from './Join';
 import { MyStudies, StudyInvite } from './Study';
 import { series, visits } from '../data/compare';
 import { METRICS, metric } from '../data/metrics';
@@ -70,7 +70,7 @@ export function Home() {
   return (
     <div className="col">
       <ActingFor a={a} />
-      <OpenLinks />
+      <OpenLinks /><Asked a={a} />
       <div className="row top sb wrap">
         <div>
           <div className="xs mu">{a.code} · {a.sports.map((x) => sport(x, s.lang)).join(', ')} · {ageGroup(a.dob)}</div>

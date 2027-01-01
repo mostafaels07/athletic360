@@ -1,4 +1,5 @@
 import { addDays, cairoDay, cairoToUtc, timesFor, weekday } from './schedule';
+import { SAMPLE_CREST } from './sample-crest';
 import type { DB, PassportRecord, RecordValue, Slot, Study, StudyEnrollment, StudyObservation, StudyIdentityLink } from './types';
 
 // Sample data for the front-end preview. Every person, club, school, clinic and
@@ -111,7 +112,7 @@ export function seed(): DB {
       { id: 'ws_lab', kind: 'lab', name: 'Athlete 360° Lab', nameAr: 'معمل Athlete 360°', verifiedAt: '2026-01-01' },
       { id: 'ws_maya', kind: 'coach', name: 'Maya Samir Coaching', nameAr: 'تدريب مايا سمير', verifiedAt: '2026-01-15', sports: ['squash', 'athletics'] },
       { id: 'ws_club', kind: 'club', name: 'Nile Racquet Club', nameAr: 'نادي النيل للراكيت', verifiedAt: '2026-01-10', sports: ['squash', 'tennis', 'padel', 'athletics'] },
-      { id: 'ws_academy', kind: 'academy', name: 'Delta Squash Academy', nameAr: 'أكاديمية دلتا للإسكواش', verifiedAt: '2026-01-12', sports: ['squash'] },
+      { id: 'ws_academy', kind: 'academy', name: 'The Squash Academy', nameAr: 'أكاديمية الإسكواش', verifiedAt: '2026-01-12', sports: ['squash'] },
       { id: 'ws_school', kind: 'school', name: 'Cairo Horizons School', nameAr: 'مدرسة آفاق القاهرة', verifiedAt: '2026-09-01' },
       { id: 'ws_physio', kind: 'physio', name: 'Motion Physio Clinic', nameAr: 'عيادة موشن للعلاج الطبيعي', verifiedAt: '2026-04-04' },
       { id: 'ws_rehab', kind: 'rehab', name: 'Ramses Rehabilitation Center', nameAr: 'مركز رمسيس للتأهيل', verifiedAt: '2026-06-01' },
@@ -222,8 +223,11 @@ export function seed(): DB {
       { id: 'inv5', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 100 555 0613', createdAt: '2026-12-12T10:00:00Z', expiresAt: '2027-01-12T10:00:00Z', status: 'pending', note: 'Invitation to take part, participant P-013' },
       { id: 'inv6', purpose: 'study', fromAccountId: 'acc_hesham', fromWorkspaceId: 'ws_study', recipientContact: '+20 122 555 0131', recipientAccountId: 'acc_mona', createdAt: '2026-12-14T10:00:00Z', expiresAt: '2027-01-14T10:00:00Z', status: 'pending', note: 'Growth, maturity and jump power in U15 racket sports' },
     ],
-    // A link the academy shared in its WhatsApp group, and one parent who used it.
-    inviteLinks: [{ id: 'g5b0c9e2a7d4f41c8a36e', workspaceId: 'ws_academy', teamId: 'tm_a_u13', createdBy: 'acc_hany', createdAt: '2026-12-20T09:00:00Z', expiresAt: '2027-06-30T21:00:00Z' }],
+    // The academy's own look, on every page it shares with Athlete 360°.
+    brands: [{ workspaceId: 'ws_academy', colour: '#1034a6', logo: SAMPLE_CREST }],
+    // Links the academy shared in its WhatsApp groups: everyone, and one squad. One parent used the second.
+    inviteLinks: [{ id: 'squashacademy', workspaceId: 'ws_academy', createdBy: 'acc_hany', createdAt: '2026-12-28T09:00:00Z', expiresAt: '2027-12-31T21:00:00Z' },
+      { id: 'g5b0c9e2a7d4f41c8a36e', workspaceId: 'ws_academy', teamId: 'tm_a_u13', createdBy: 'acc_hany', createdAt: '2026-12-20T09:00:00Z', expiresAt: '2027-06-30T21:00:00Z' }],
     joinRequests: [{ id: 'jr1', linkId: 'g5b0c9e2a7d4f41c8a36e', workspaceId: 'ws_academy', teamId: 'tm_a_u13', athleteId: 'ath_laila', askedBy: 'acc_mona', createdAt: '2026-12-21T17:20:00Z', status: 'pending' }],
     locations: [
       { id: 'loc_newcairo', name: 'Athlete 360° Lab, New Cairo', nameAr: 'معمل Athlete 360°، القاهرة الجديدة', area: 'New Cairo', areaAr: 'القاهرة الجديدة', kind: 'lab' },

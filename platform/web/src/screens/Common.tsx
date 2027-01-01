@@ -6,6 +6,7 @@ import { byDate, compareRows, visits } from '../data/compare';
 import type { Athlete, PassportRecord } from '../data/types';
 import { navFor, tabsFor } from '../nav';
 import { siteLink, type SitePage } from '../data/links';
+import { OpenLinks } from './Join';
 import { OnThisPhone, PhoneHint } from './Phone';
 import { ReportActions } from './ReportActions';
 import { ReportDetail } from './ReportDetail';
@@ -42,7 +43,8 @@ export function Account() {
           </button>
         ); })}
       </div>
-      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && sentTo(i, me)).map((i) => (
+      <OpenLinks />
+      {s.db.invitations.filter((i) => i.purpose === 'staff' && i.role && i.status === 'pending' && i.fromAccountId !== me.id && sentTo(i, me) && s.db.workspaces.find((w) => w.id === i.fromWorkspaceId)?.kind === 'lab').map((i) => (
         <div key={i.id} className="card hi" data-staff-invite={i.id}>
           <h3>{s.tr('Join the lab team', 'انضم لفريق المعمل')}</h3>
           <p style={{ marginTop: 0 }}>{s.db.workspaces.find((w) => w.id === i.fromWorkspaceId)?.name} · {s.tr(...ROLE_LABEL[i.role!])}{i.locationIds?.length ? ` · ${s.tr('in charge of the schedule at', 'مسؤول عن مواعيد')} ${i.locationIds.map((q) => s.db.locations.find((l) => l.id === q)).map((l) => (s.lang === 'ar' ? l?.areaAr : l?.area)).join(', ')}` : ''}</p>
@@ -63,7 +65,7 @@ export function Account() {
       <BlockedPeople />
       <div className="card" style={{ padding: '4px 14px' }}>
         <SiteLinks list />
-        <a className="li click" href="#/delete-account" style={{ color: 'var(--ac2)' }}><Icon n="trash" /><div className="grow">{s.tr('Delete my account', 'امسح حسابي')}</div><Icon n="arrow" s={16} /></a>
+        <a className="li click" href="#/delete-account" style={{ color: 'var(--bad)' }}><Icon n="trash" /><div className="grow">{s.tr('Delete my account', 'امسح حسابي')}</div><Icon n="arrow" s={16} /></a>
       </div>
       <p className="xs mu" style={{ margin: 0 }}>{s.tr('Athlete 360° measures physical performance. It is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Ask a doctor about your health, and before you act on a result.', 'Athlete 360° بيقيس الأداء البدني. مش جهاز طبي ومش بيشخص أو يعالج أو يشفي أو يمنع أي حالة طبية. اسأل دكتور عن صحتك، وقبل ما تتصرف بناءً على نتيجة.')}</p>
       <div className="row wrap">

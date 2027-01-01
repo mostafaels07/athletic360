@@ -7,7 +7,7 @@ import { Icon, Logo, useRoute, aName } from './ui/ui';
 import { navFor, tabsFor } from './nav';
 import { People } from './screens/People';
 import { SignIn, Onboard } from './screens/SignIn';
-import { Join } from './screens/Join';
+import { Welcome } from './screens/Welcome';
 import * as Person from './screens/Person';
 import * as Pro from './screens/Pro';
 import * as Org from './screens/Org';
@@ -25,7 +25,6 @@ function Screen({ kind, role, r }: { kind: WorkspaceKind; role: Role; r: string[
   if (a === 'account') return <Common.Account />;
   if (a === 'notifications') return <Common.Notifications />;
   if (a === 'onboard') return <Onboard />;
-  if (a === 'join') return <Join key={b} code={b} />;
   if (a === 'delete-account') return <DeleteAccount done={false} />;
   if (role === 'athlete' || role === 'guardian') {
     switch (a) {
@@ -122,6 +121,7 @@ export function App() {
   // PDF service: render one report and nothing else (see platform/services/report-pdf).
   const print = window.__A360_PRINT__;
   if (print) return s.busy || !s.session ? <div className="print-wait" /> : <main className="main print-only"><Common.Report id={print.athleteId} /></main>;
+  if (r[0] === 'join') return <><Welcome key={r[1]} code={r[1]} />{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
   if (s.offline && !s.session) return (
     <div className="auth"><div className="auth-box col" style={{ maxWidth: 460 }} data-offline>
       <Logo h={22} /><h1>{s.tr('No connection', 'مفيش اتصال')}</h1>
@@ -130,7 +130,7 @@ export function App() {
     </div></div>
   );
   if (s.mode === 'live' && s.busy && !s.session) return <div className="auth"><div className="auth-box"><p className="mu">{s.tr('Loading…', 'جاري التحميل…')}</p></div></div>;
-  if (!s.session || !m || !me) return <>{r[0] === 'delete-account' ? <DeleteAccount done={r[1] === 'done'} /> : <SignIn join={r[0] === 'join' ? r[1] : undefined} />}{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
+  if (!s.session || !m || !me) return <>{r[0] === 'delete-account' ? <DeleteAccount done={r[1] === 'done'} /> : <SignIn />}{s.toast && <div className="toast" role="status">{s.toast}</div>}</>;
   const ws = s.db.workspaces.find((w) => w.id === m.workspaceId)!;
   const nav = navFor(ws.kind, m.role);
   const here = '/' + (r[0] ?? '');
