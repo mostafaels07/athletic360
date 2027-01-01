@@ -252,14 +252,20 @@ def age_groups(c):
 
 # ---------------------------------------------------------------- page bodies
 def home(c):
-    hero = HERO
-    hero = sub1(hero, '<div class="abar"><span data-ar="ابدأ من هنا:">Start here:</span>', '<div class="abar"><span data-ar="ابدأ من هنا:">Start here:</span>' + '<!--CHIPS-->')
-    hero = re.sub(r'<!--CHIPS-->.*?</div>', '<!--CHIPS--></div>', hero, count=1, flags=re.S)
-    chips = ''.join('<a href="%s" data-ar="%s">%s</a>' % (c.u(k), ar, en) for k, en, ar in [
-        ('athletes', "I'm an athlete", 'أنا رياضي'), ('parents', "I'm a parent", 'أنا ولي أمر'),
-        ('professionals', "I'm a coach or physio", 'أنا مدرب أو أخصائي علاج'), ('organisations', 'Club, academy or school', 'نادٍ أو أكاديمية أو مدرسة')])
-    hero = hero.replace('<!--CHIPS-->', chips)
-    hero = sub1(hero, 'data-ar="احجز تقييمك الأول">Book your first assessment', 'data-ar="احجز قياسك">Book a test')
+    lab = re.search(r'<div class="lab".*?</svg><span[^>]*>Top speed m/s</span></div>\s*</div>\s*</div>', HERO, re.S).group(0)
+    hero = ('<header class="band hero" id="top"><div class="hmedia" id="heroMedia" aria-hidden="true" data-slot="W01 W02"></div><div class="in"><div class="hgrid">\n<div>'
+            + el('div', 'Sports performance laboratory, Egypt', 'مختبر قياس الأداء الرياضي، مصر', 'class="tag"')
+            + el('h1', 'The measure of an <em>athlete</em>', 'للبطولة <em>مقياس</em>')
+            + lead('Speed, power, balance and growth, measured on Italian TecnoBody systems, the technology chosen by AS Roma and Atalanta. Every result is kept in one passport.',
+                   'السرعة والقدرة والتوازن والنمو، نقيسها بأجهزة TecnoBody الإيطالية، التكنولوجيا التي اختارها روما وأتالانتا. وكل نتيجة محفوظة في جواز واحد.')
+            + '<div class="cta">' + btn(c.u('book'), 'Book a test', 'احجز قياسك') + btn(c.u('sample-report'), 'See a sample report', 'شاهد نموذج التقرير', True) + '</div></div>\n'
+            + '<div><div class="dial" role="img" aria-label="%s"><i class="d-case"></i><i class="d-ring"></i><i class="d-face"></i><svg id="dialSvg" viewBox="0 0 800 800" aria-hidden="true"></svg><i class="d-glass"></i></div>' % ('قرص قياس يوقّت سباق ٢٠ متراً' if c.lang == 'ar' else 'A measuring dial timing a 20 metre sprint')
+            + el('p', 'One turn of the dial is 20 metres. Demonstration figures.', 'دورة كاملة للعقرب تساوي ٢٠ متراً. أرقام توضيحية.', 'class="dcap"')
+            + '</div></div></div><div class="tick" aria-hidden="true"><div id="tick"></div></div></header>\n')
+    craft = band('<div>' + h2('Finals are decided in hundredths. So is progress.', 'النهائيات تحسمها أجزاء من الثانية. والتقدم أيضاً.')
+                 + lead('Most of what an athlete gains is too small for the eye to see. Light gates, force plates and motion sensors catch it, and the same protocol every time tells a real gain from a lucky day.',
+                        'أغلب ما يكسبه الرياضي أصغر من أن تراه العين. بوابات الضوء ومنصات القوة وحساسات الحركة تلتقطه، ونفس البروتوكول في كل مرة يميّز التقدم الحقيقي من يوم محظوظ.')
+                 + '</div>' + lab, 'band craft')
     explore = band(h2('Explore', 'اكتشف') + lead('Each part of the service has its own page.', 'لكل جزء من الخدمة صفحة خاصة.') + '<div class="xgrid">' + ''.join(
         '<a class="xcard" href="%s"><span class="xk" data-ar="%s">%s</span><b data-ar="%s">%s</b><span class="xd" data-ar="%s">%s</span><span class="xa" aria-hidden="true">&rarr;</span></a>' % (c.u(k), ka, ke, ta, te, da, de)
         for k, ke, ka, te, ta, de, da in [
@@ -271,7 +277,7 @@ def home(c):
             ('professionals', 'Coaches and physios', 'المدربون والأخصائيون', 'Your athletes\' data', 'بيانات لاعبيك', 'See shared results, set goals and add notes. Free account.', 'شاهد النتائج المشاركة وحدد الأهداف وأضف الملاحظات. حساب مجاني.'),
         ]) + '</div>')
     faq = sub1(SEC['faq'], '<div id="faqs"></div>', '<div id="faqs"></div>\n <p style="margin-top:18px"><a class="btn gh" href="%s" data-ar="كل الأسئلة">All questions</a></p>' % c.u('faq'))
-    return (hero + SEC['partner'] + SEC['method'] + band(h2('Five age groups', 'خمس فئات عمرية') + lead('From your first test at 8 to staying strong after 55. Tap a group to see what it tests.', 'من أول قياس في عمر ٨ إلى البقاء قوياً بعد ٥٥. اضغط على الفئة لترى ماذا نقيس فيها.') + groups_strip(c), 'band', 'background:var(--p1)') + explore + aud_section(c) + SEC['days'] + faq
+    return (hero + craft + SEC['partner'] + SEC['method'] + band(h2('Five age groups', 'خمس فئات عمرية') + lead('From your first test at 8 to staying strong after 55. Tap a group to see what it tests.', 'من أول قياس في عمر ٨ إلى البقاء قوياً بعد ٥٥. اضغط على الفئة لترى ماذا نقيس فيها.') + groups_strip(c), 'band', 'background:var(--p1)') + explore + aud_section(c) + SEC['days'] + faq
             + cta_band(c, 'Ready for your first number?', 'جاهز لأول رقم؟', 'Book a test in a few minutes and pay at the lab. Questions first? Ask us on WhatsApp.', 'احجز قياسك في دقائق والدفع في المعمل. عندك سؤال؟ كلمنا على واتساب.'))
 
 def athletes(c):
@@ -479,7 +485,7 @@ CSS = '''
 a.lang{display:inline-flex;align-items:center;text-decoration:none}
 nav .nsign{background:transparent}
 @media(max-width:700px){nav .nsign,nav .nbook{display:none}}
-.phero{padding-top:clamp(32px,5vw,72px);padding-bottom:clamp(36px,5vw,72px);background:radial-gradient(120% 80% at 80% 0%,#2a0f0d 0%,var(--bg) 60%)}
+.phero{padding-top:clamp(32px,5vw,72px);padding-bottom:clamp(36px,5vw,72px);background:radial-gradient(120% 80% at 80% 0%,#14160f 0%,var(--bg) 60%)}
 .phero h1{font-size:clamp(40px,6vw,80px);max-width:16ch}
 [dir=rtl] .phero h1{font-size:clamp(34px,5vw,64px)}
 .crumbs{font-size:14px;color:var(--mu);margin:0 0 14px}.crumbs a{color:var(--mu)}
@@ -550,6 +556,9 @@ body.mopen{overflow:hidden}
 [dir=rtl] .pmark{right:auto;left:5vw}
 @media(max-width:900px){.pmark{display:none}}
 '''
+
+LOOK = open(os.path.join(HERE, 'look.css'), encoding='utf-8').read()
+DIAL_JS = '<script>' + open(os.path.join(HERE, 'dial.js'), encoding='utf-8').read() + '</script>\n'
 
 ORG_JS = r'''
 <script>
@@ -676,7 +685,7 @@ def head(c):
     h = sub1(h, 'href="fonts/fonts.css"', 'href="%sfonts/fonts.css"' % pre)
     h = h.replace('href="apple-touch-icon.png"', 'href="%sapple-touch-icon.png"' % pre).replace('content="thumb.png"', 'content="%sthumb.png"' % (BASE))
     h = re.sub(r'<meta name="claude:search" content="[^"]*">', '', h)
-    h = sub1(h, '</style>', CSS + '</style>')
+    h = sub1(h, '</style>', CSS + LOOK + '</style>')
     return h
 
 def iso(t):
@@ -691,7 +700,7 @@ def build_page(key, lang):
     body = fix_links(body, c)
     # localise the bilingual markup for the first paint (the script also does it, but search engines read this)
     page = (head(c) + '</head>\n<body class="pg-%s">\n' % (key or 'home') + SYMBOLS + '\n' + nav(c) + '\n<main>\n' + body + '</main>\n' + footer(c) + '\n' + WA + '\n' + mbar(c)
-            + site_js(c) + JS + ORG_JS + '</body>\n</html>\n')
+            + site_js(c) + (JS.replace('/* ---- render all ---- */', DIAL_JS[8:-10] + '/* ---- render all ---- */', 1) if key == '' else JS) + ORG_JS + '</body>\n</html>\n')
     page = re.sub(r'data-ar="([^"]*)"', lambda m: 'data-ar="%s"' % iso(m.group(1)), page)
     d = os.path.join(OUT, 'ar' if lang == 'ar' else '', key)
     os.makedirs(d, exist_ok=True)
