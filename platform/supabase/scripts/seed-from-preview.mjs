@@ -40,6 +40,7 @@ for (const a of db.accounts) lines.push(`insert into auth.users (id, phone, phon
 ins('accounts', db.accounts, (a) => ({ ...a, phone: '+' + digits(a.phone), authUserId: uuidFor(a.id) }));
 ins('workspaces', db.workspaces);
 ins('memberships', db.memberships);
+ins('org_brands', db.brands);
 ins('athletes', db.athletes);
 ins('authorities', db.authorities);
 ins('teams', db.teams);

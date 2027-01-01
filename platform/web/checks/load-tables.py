@@ -24,7 +24,7 @@ def names(text):
     return {table[t] for t in re.findall(r"'(\w+)'", text)}
 def names_raw(k): return re.sub(r'\.\.\.(\w+)', lambda m: lists[m[1]], lists[k])
 
-never_shown = {'whatsapp_messages', 'counters'}
+never_shown = {'whatsapp_messages', 'counters', 'org_brands'}  # a logo is read when a page shows it (brandOf)
 access = {'accounts', 'workspaces', 'memberships', 'athletes', 'authorities', 'invitations', 'affiliations', 'grants', 'episodes', 'enrollments', 'studies'}
 bad = 0
 entries = re.findall(r'^  (\w+): (\[.*?\]|CALENDAR),$', src[src.index('ACTION_TABLES'):], re.M)

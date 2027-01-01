@@ -37,8 +37,9 @@ export const IVORY = '#f3f3f0', NIGHT = '#0b0c0f';
 export interface Enamel { face: string; hi: string; lo: string; own: string; glow: string }
 /** The dial in their colour: deep enough for ivory print on it, whatever they chose. `own` is their exact colour, for the thin line around it. */
 export function enamel(colour?: string): Enamel {
-  const own = isColour(colour) ? colour! : GRAPHITE, x = toLch(own);
+  const own = isColour(colour) ? colour! : GRAPHITE, x = toLch(own), deg = ((x.h * 180) / Math.PI + 360) % 360;
+  const h = deg > 76 && deg < 122 && x.c > 0.05 ? 1.17 : x.h; // a deep yellow is olive; on a watch it is tobacco brown
   const l = Math.min(0.4, Math.max(0.28, x.l > 0.7 ? 0.4 : x.l - 0.03)), c = Math.min(x.c, 0.15);
-  const face = fromLch({ l, c, h: x.h }), [r, g, b] = rgb(face);
-  return { face, hi: fromLch({ l: l + 0.12, c: c * 0.92, h: x.h }), lo: fromLch({ l: l - 0.15, c: c * 0.7, h: x.h }), own, glow: `rgba(${r},${g},${b},.34)` };
+  const face = fromLch({ l, c, h }), [r, g, b] = rgb(face);
+  return { face, hi: fromLch({ l: l + 0.12, c: c * 0.92, h }), lo: fromLch({ l: l - 0.15, c: c * 0.7, h }), own, glow: `rgba(${r},${g},${b},.34)` };
 }

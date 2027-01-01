@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DB=a360_test_$$ OUT=$(mktemp -d)
-TESTS=(02_access_rules 03_attacks 04_who_sees_what 05_invite_links 06_unicode)
+TESTS=(02_access_rules 03_attacks 04_who_sees_what 05_invite_links 06_unicode 07_shared_brand)
 end() { for t in "" "${TESTS[@]/#/_}"; do psql -q -d postgres -c "drop database if exists \"$DB$t\" with (force)" >/dev/null 2>&1; done; rm -rf "$OUT"; }
 trap end EXIT
 # The same language rules as the real project (ICU), because they decide what counts as a letter or a digit.

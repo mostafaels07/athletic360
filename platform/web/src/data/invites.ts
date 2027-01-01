@@ -75,6 +75,8 @@ export function linkInfo(db: DB, s: Session | null, code: string, phone?: string
   };
 }
 
+/** An organisation that is already here with one of these names. */
+export const sameOrg = (db: DB, i: { name: string; nameAr: string }) => db.workspaces.find((w) => ORG_KINDS.includes(w.kind) && (w.name === cleanName(i.name) || w.nameAr === cleanName(i.nameAr)));
 /** What the preview's store lends to these actions. */
 export interface Kit {
   session: Session | null; // an action may move the person to their own space, or make their account
@@ -156,7 +158,7 @@ export const demo = {
       Object.assign(j, { status: accept ? 'accepted' : 'declined', teamId: teamId ?? j.teamId, decidedBy: k.session!.accountId, decidedAt: today() });
       if (accept) joinOrg(d, j.athleteId, j.workspaceId, j.teamId);
       family(d, j.athleteId).forEach((id) => k.notify(d, id, accept ? `${w.name} approved ${name}.` : `${w.name} did not approve ${name}. Please ask them.`,
-        accept ? `${w.nameAr ?? w.name} وافقت على ${name}.` : `${w.nameAr ?? w.name} ماوافقتش على ${name}. من فضلك اسألهم.`, '/access', j.athleteId));
+        accept ? `${w.nameAr ?? w.name} وافقت على ${name}.` : `${w.nameAr ?? w.name} ماوافقتش على ${name}. من فضلك اسألهم.`, `/join/${j.linkId}`, j.athleteId));
       k.audit(d, { action: accept ? 'approve' : 'decline', targetType: 'join_request', targetId: j.id, athleteId: j.athleteId, reason: w.name });
     });
     return true;
@@ -200,7 +202,8 @@ export const demo = {
       if (!phone || !nameOk(i.name, 2)) return false;
       newAccount(d, k, { name: i.name, phone, lang, role: i.relationship === 'self' ? 'athlete' : 'guardian' });
     } else useOwnSpace(d, k, i.relationship);
-    const a = newPassport(d, k, i);
+    // Tapped twice: the same passport, not a second one.
+    const a = d.athletes.find((x) => x.firstName === cleanName(i.firstName) && x.lastName === cleanName(i.lastName) && x.dob === i.dob && controls(d, k.session!.accountId, x.id)) ?? newPassport(d, k, i);
     return l.kind === 'group' ? demo.ask(d, k, code, [a.id]) : demo.respond(d, k, code, [a.id], true);
   },
   ask(d: DB, k: Kit, code: string, athleteIds: string[]): boolean {
@@ -230,7 +233,7 @@ export const demo = {
   respond(d: DB, k: Kit, id: string, athleteIds: string[], accept: boolean): boolean {
     const i = d.invitations.find((x) => x.id === id), me = d.accounts.find((a) => a.id === k.session?.accountId);
     if (!i || !me || i.purpose === 'staff' || i.athleteId || invitationState(i) !== 'pending' || !sentTo(i, me)) return false;
-    useOwnSpace(d, k, 'guardian');
+    if (accept) useOwnSpace(d, k, 'guardian');
     if (accept && (!athleteIds.length || !athleteIds.every((x) => acts(d, k.session, x)))) return false;
     if (accept) athleteIds.forEach((x) => {
       if (i.purpose === 'affiliation') {
@@ -256,7 +259,7 @@ export const demo = {
   },
   /** The lab team adds an academy, club, school or group: its name, its look, and a private link for its administrator. */
   addOrg(d: DB, k: Kit, i: NewOrg): { workspaceId: string; invitationId: string } | null {
-    if (!labTeam(d, k.session) || !ORG_KINDS.includes(i.kind) || !nameOk(i.name, 2, 80) || !nameOk(i.nameAr, 2, 80)) return null;
+    if (!labTeam(d, k.session) || !ORG_KINDS.includes(i.kind) || !nameOk(i.name, 2, 80) || !nameOk(i.nameAr, 2, 80) || sameOrg(d, i)) return null;
     const workspaceId = uid('ws');
     d.workspaces.push({ id: workspaceId, kind: i.kind, name: cleanName(i.name), nameAr: cleanName(i.nameAr), verifiedAt: day(), sports: i.sports });
     demo.saveBrand(d, k, workspaceId, i.brand);
@@ -270,9 +273,11 @@ export const demo = {
     if (!hiresFor(d, k.session, i.workspaceId) || !kind || !STAFF_ROLES[kind]?.includes(i.role)) return null;
     const expiresAt = new Date(Date.now() + 14 * 864e5).toISOString(), recipientName = cleanName(i.name) || undefined;
     const same = d.invitations.find((x) => x.purpose === 'staff' && x.fromWorkspaceId === i.workspaceId && x.status === 'pending' && samePhone(x.recipientContact, i.contact));
-    if (same) { Object.assign(same, { expiresAt, role: i.role, recipientName: recipientName ?? same.recipientName }); return same.id; }
+    if (same) { Object.assign(same, { expiresAt, role: i.role, recipientName: recipientName ?? same.recipientName, fromAccountId: k.session!.accountId }); return same.id; }
     const id = uid('inv');
     d.invitations.unshift({ id, purpose: 'staff', fromAccountId: k.session!.accountId, fromWorkspaceId: i.workspaceId, recipientContact: i.contact, recipientName, recipientAccountId: d.accounts.find((a) => samePhone(a.phone, i.contact))?.id, role: i.role, createdAt: today(), expiresAt, status: 'pending' });
+    const w = d.workspaces.find((x) => x.id === i.workspaceId)!, to = d.invitations[0].recipientAccountId;
+    if (to) k.notify(d, to, `${w.name} wants you on its team.`, `${w.nameAr ?? w.name} عايزينك في فريقهم.`, `/join/${id}`);
     k.audit(d, { action: 'invite', targetType: 'invitation', targetId: id, reason: 'staff' });
     return id;
   },
@@ -291,8 +296,8 @@ export const demo = {
       if (!have) d.memberships.push({ id: m, accountId: me!.id, workspaceId: w.id, role: i.role, status: 'active', start: day() });
       k.session = { ...k.session!, membershipId: m };
     }
-    const who = me?.name ?? i.recipientName ?? '';
-    k.notify(d, i.fromAccountId, `${who} ${accept ? 'joined' : 'declined to join'} ${w.name}.`.trim(), `${who} ${accept ? 'انضم لـ' : 'رفض الانضمام لـ'} ${w.nameAr ?? w.name}.`.trim(), labTeamOf(d, i.fromAccountId) ? '/people/organisations' : '/staff');
+    const who = me?.name ?? i.recipientName;
+    k.notify(d, i.fromAccountId, `${who ?? 'The person you invited'} ${accept ? 'joined' : 'declined to join'} ${w.name}.`, `${who ?? 'الشخص اللي دعيته'} ${accept ? 'انضم لـ' : 'رفض الانضمام لـ'} ${w.nameAr ?? w.name}.`, labTeamOf(d, i.fromAccountId) ? '/people/organisations' : '/staff');
     k.audit(d, { action: accept ? 'accept' : 'decline', targetType: 'invitation', targetId: id });
     return true;
   },

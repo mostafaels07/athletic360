@@ -24,7 +24,7 @@ const REFRESH_AFTER = 2 * 60e3;
  *  checks/load-tables.py compares this list with the database functions. */
 const TELLS = new Set(['approve_request', 'decline_request', 'offer_grant', 'accept_offer', 'revoke_grant', 'request_access', 'respond_affiliation',
   'add_record', 'publish_record', 'move_booking', 'cancel_booking', 'set_schedule_manager', 'invite_staff', 'respond_staff', 'report_content', 'close_report', 'request_testing_day', 'invite', 'respond_study', 'leave_study',
-  'decide_joins', 'invite_person', 'request_join', 'respond_link', 'end_affiliation']);
+  'decide_joins', 'invite_person', 'request_join', 'respond_link', 'end_affiliation', 'join_new', 'invite_org_staff', 'answer_staff_link', 'add_organisation']);
 /** The request never reached the server. Every browser words it differently. */
 const noConnection = (msg: string) => !navigator.onLine || /failed to fetch|load failed|network/i.test(msg);
 
@@ -138,6 +138,8 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
     /** The database has queued a WhatsApp message; this asks the server to send it now. */
     const sendMessages = (recordId?: string) => sb.functions.invoke<{ status: string }>('send-messages', { body: { recordId } });
     const goHome = () => { location.hash = '#/'; };
+    /** Joining happens from the person's own space, also for somebody who opened the link at work. */
+    const atHome = async () => ['athlete', 'guardian'].includes(db.memberships.find((m) => m.id === session?.membershipId)?.role ?? '') || did('open_own_space', { p_kind: 'guardian' });
 
     return {
       mode: 'live', busy, offline, db: view, session, lang, tr, toast, confirmed,
@@ -206,9 +208,9 @@ export function RemoteStoreProvider({ children }: { children: ReactNode }) {
       invitePerson(i) { return call<string>('invite_person', { p_name: i.name, p_contact: i.contact, p_note: i.note }); },
       cancelInvitation(i) { return did('cancel_invitation', { p_invitation: i }); },
       openOwnSpace(kind) { return did('open_own_space', { p_kind: kind }); },
-      requestJoin(code, ids) { return did('request_join', { p_link: code, p_athletes: ids }); },
+      async requestJoin(code, ids) { return (await atHome()) && did('request_join', { p_link: code, p_athletes: ids }); },
       withdrawJoin(j) { return did('withdraw_join', { p_request: j }); },
-      respondLink(i, ids, ok) { return did('respond_link', { p_invitation: i, p_athletes: ids, p_accept: ok }); },
+      async respondLink(i, ids, ok) { return (!ok || await atHome()) && did('respond_link', { p_invitation: i, p_athletes: ids, p_accept: ok }); },
       endAffiliation(a) { return did('end_affiliation', { p_affiliation: a }); },
       async joinNew(code, i) { return !!(await call<string>('join_new', { p_link: code, p_name: i.name, p_locale: lang, p_first: i.firstName, p_last: i.lastName, p_dob: i.dob, p_sex: i.sex, p_sport: i.sport, p_relationship: i.relationship })); },
       async brandOf(ws) {

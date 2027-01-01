@@ -62,6 +62,7 @@ export const ACTION_TABLES: Partial<Record<string, readonly Table[]>> = {
   request_testing_day: [...LOG],
   make_invite_link: ['inviteLinks', ...LOG],
   stop_invite_link: ['inviteLinks', ...LOG],
+  save_brand: [...LOG],
   mark_read: ['notifications'],
 };
 
