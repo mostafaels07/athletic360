@@ -76,6 +76,7 @@ div.wel-demo{display:flex;align-items:center;justify-content:space-between;gap:1
 .wel-foot{padding:16px 20px 26px;font-size:13px;color:var(--mu);display:grid;gap:10px;text-align:center}
 .wel-foot div{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
 .wel-foot a{padding:6px 0}
+.wel-foot .wel-link{margin:0;padding:9px 0}
 
 /* a computer: the instrument on one side, the words on the other */
 @media(min-width:900px){

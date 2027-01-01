@@ -788,7 +788,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       markRead() { mutate((d) => d.notifications.forEach((n) => { if (n.accountId === session?.accountId) n.read = true; })); },
       log(e) { mutate((d) => audit(d, e)); },
       openAthlete() { /* the preview already holds everything */ },
-      reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); location.hash = '#/'; },
+      reset() { try { localStorage.removeItem(DB_KEY); } catch { /* ignore */ } setDb(seed()); setSession(null); setConfirmed(null); location.hash = '#/'; },
       read: (r: PassportRecord) => canRead(db, session, r),
     };
   }, [db, view, session, lang, tr, toast, confirmed]);

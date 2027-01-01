@@ -127,9 +127,21 @@ export function Welcome({ code }: { code?: string }) {
         {view.body && <div className="wel-body" key={view.at}>{view.body}</div>}
       </main>
       {(view.at === 'number' || view.at === 'look') && <About clinic={org?.clinic} />}
-      <footer className="wel-foot">{s.mode === 'demo' && <p>{tr('Preview with made-up people, saved in this browser only.', 'نسخة تجريبية بناس من خيالنا، محفوظة في المتصفح ده بس.')}</p>}<div><SiteLinks /></div></footer>
+      <footer className="wel-foot">{s.mode === 'demo' && <OtherSides onAgain={() => { s.reset(); sentTo(null); setMoved(false); setAnswered(null); setAdding(false); setAlsoMe(false); go('/join/squashacademy'); window.scrollTo(0, 0); }} />}<div><SiteLinks /></div></footer>
     </div>
   );
+}
+
+/** The sample version only: the same invitation from the office that sends it, and from the lab team that adds organisations. */
+function OtherSides({ onAgain }: { onAgain(): void }) {
+  const s = useStore(), { tr } = s;
+  const as = (accountId: string, page: string) => { s.signIn(accountId); go(page); window.scrollTo(0, 0); };
+  return <>
+    <p>{tr('Preview with made-up people, saved in this browser only. Look at the other sides too:', 'نسخة تجريبية بناس من خيالنا، محفوظة في المتصفح ده بس. شوف كمان النواحي التانية:')}</p>
+    <div data-sides><button className="wel-link" onClick={() => as('acc_hany', '/invites')}>{tr('The academy’s office', 'إدارة الأكاديمية')}</button>
+      <button className="wel-link" onClick={() => as('acc_nadia', '/people/organisations')}>{tr('Our lab team', 'فريق المعمل بتاعنا')}</button>
+      <button className="wel-link" onClick={onAgain}>{tr('Start again', 'ابدأ من الأول')}</button></div>
+  </>;
 }
 
 /** A computer has room for the whole dial at every step. */
